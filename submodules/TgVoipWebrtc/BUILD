@@ -380,6 +380,10 @@ objc_library(
         "//third-party/libyuv",
         "//third-party/td:TdBinding",
         "//third-party/wamr:wamr",
+        # GHOST: call audio effects of SharedCallAudioDevice (W3-3)
+        "//Ghostgram/Features/CallsMedia/CallAudio:GGCallAudio",
+        # GHOST: frame hook of the camera capturer for Ghostgram call masks (W3-2)
+        "//Ghostgram/Features/CameraMasks:GGCallFrameBridge",
         "//third-party/svt-av1:svt_av1",
     ],
     sdk_frameworks = [

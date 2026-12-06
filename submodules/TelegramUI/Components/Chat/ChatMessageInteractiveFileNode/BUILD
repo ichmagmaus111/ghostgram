@@ -5,7 +5,10 @@ swift_library(
     module_name = "ChatMessageInteractiveFileNode",
     srcs = glob([
         "Sources/**/*.swift",
-    ]),
+    ]) + [
+        # GHOST: word bubbles and the transcription quote (W3-1)
+        "//Ghostgram/Features/Voice:ChatMessageInteractiveFileNodeSources",
+    ],
     copts = [
         "-warnings-as-errors",
     ],
@@ -47,6 +50,11 @@ swift_library(
         "//submodules/AnimatedCountLabelNode",
         "//submodules/AudioWaveform",
         "//submodules/DeviceProximity",
+        # GHOST: transcription for everyone, word timings, quote (W3-1)
+        "//Ghostgram/GGCore:GGCore",
+        "//Ghostgram/Features/Voice:GGVoiceTranscription",
+        "//submodules/TextFormat:TextFormat",
+        "//submodules/LocalizedPeerData:LocalizedPeerData",
         "//submodules/TelegramUI/Components/StaticGlassBackground",
     ],
     visibility = [

@@ -116,7 +116,7 @@ func _internal_applyMaxReadIndexInteractively(transaction: Transaction, stateMan
             if let message = transaction.getMessage(id) {
                 for attribute in message.attributes {
                     if let attribute = attribute as? AutoremoveTimeoutMessageAttribute {
-                        if (attribute.countdownBeginTime == nil || attribute.countdownBeginTime == 0) && !message.containsSecretMedia {
+                        if (attribute.countdownBeginTime == nil || attribute.countdownBeginTime == 0) && !message.ggRawContainsSecretMedia { // GHOST: raw — media shown as ordinary (GGRestrictionHooks.secretMediaDisplay) must not start its timer on read
                             transaction.updateMessage(message.id, update: { currentMessage in
                                 var storeForwardInfo: StoreMessageForwardInfo?
                                 if let forwardInfo = currentMessage.forwardInfo {
@@ -184,7 +184,7 @@ func applySecretOutgoingMessageReadActions(transaction: Transaction, id: Message
         if message.flags.intersection([.Unsent, .Sending, .Failed]).isEmpty {
             for attribute in message.attributes {
                 if let attribute = attribute as? AutoremoveTimeoutMessageAttribute {
-                    if (attribute.countdownBeginTime == nil || attribute.countdownBeginTime == 0) && !message.containsSecretMedia {
+                    if (attribute.countdownBeginTime == nil || attribute.countdownBeginTime == 0) && !message.ggRawContainsSecretMedia { // GHOST: raw — media shown as ordinary (GGRestrictionHooks.secretMediaDisplay) must not start its timer on read
                         transaction.updateMessage(message.id, update: { currentMessage in
                             var storeForwardInfo: StoreMessageForwardInfo?
                             if let forwardInfo = currentMessage.forwardInfo {

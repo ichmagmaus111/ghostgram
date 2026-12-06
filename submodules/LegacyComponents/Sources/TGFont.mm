@@ -5,8 +5,27 @@
 
 #import <map>
 
+// GHOST: custom font family (set once at launch, before any legacy screen exists)
+static TGFontSubstitutionBlock TGFontSubstitution = nil;
+
+void TGFontSetSubstitution(TGFontSubstitutionBlock block)
+{
+    TGFontSubstitution = [block copy];
+}
+
+static UIFont *TGSubstitutedFont(CGFloat size, NSInteger weight, bool italic)
+{
+    TGFontSubstitutionBlock block = TGFontSubstitution;
+    return block != nil ? block(size, weight, italic) : nil;
+}
+
 UIFont *TGSystemFontOfSize(CGFloat size)
 {
+    // GHOST: custom font family
+    UIFont *substituted = TGSubstitutedFont(size, 0, false);
+    if (substituted != nil)
+        return substituted;
+    
     static bool useSystem = false;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^
@@ -22,6 +41,11 @@ UIFont *TGSystemFontOfSize(CGFloat size)
 
 UIFont *TGMediumSystemFontOfSize(CGFloat size)
 {
+    // GHOST: custom font family
+    UIFont *substituted = TGSubstitutedFont(size, 2, false);
+    if (substituted != nil)
+        return substituted;
+    
     static bool useSystem = false;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^
@@ -38,6 +62,11 @@ UIFont *TGMediumSystemFontOfSize(CGFloat size)
 
 UIFont *TGSemiboldSystemFontOfSize(CGFloat size)
 {
+    // GHOST: custom font family
+    UIFont *substituted = TGSubstitutedFont(size, 3, false);
+    if (substituted != nil)
+        return substituted;
+    
     static bool useSystem = false;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^
@@ -54,6 +83,11 @@ UIFont *TGSemiboldSystemFontOfSize(CGFloat size)
 
 UIFont *TGBoldSystemFontOfSize(CGFloat size)
 {
+    // GHOST: custom font family
+    UIFont *substituted = TGSubstitutedFont(size, 4, false);
+    if (substituted != nil)
+        return substituted;
+    
     static bool useSystem = false;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^
@@ -69,6 +103,11 @@ UIFont *TGBoldSystemFontOfSize(CGFloat size)
 
 UIFont *TGLightSystemFontOfSize(CGFloat size)
 {
+    // GHOST: custom font family
+    UIFont *substituted = TGSubstitutedFont(size, 1, false);
+    if (substituted != nil)
+        return substituted;
+    
     static bool useSystem = false;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^
@@ -93,6 +132,11 @@ UIFont *TGUltralightSystemFontOfSize(CGFloat size)
 
 UIFont *TGItalicSystemFontOfSize(CGFloat size)
 {
+    // GHOST: custom font family
+    UIFont *substituted = TGSubstitutedFont(size, 0, true);
+    if (substituted != nil)
+        return substituted;
+    
     return [UIFont italicSystemFontOfSize:size];
 }
 

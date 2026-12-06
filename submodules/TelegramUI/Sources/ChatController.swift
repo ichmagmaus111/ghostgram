@@ -83,6 +83,8 @@ import PremiumUI
 import ImageTransparency
 import StickerPackPreviewUI
 import TextNodeWithEntities
+import GGHooks // GHOST: chat screen points
+import GGFeaturesShared // GHOST: Swiftgram-parity settings (W5-SG)
 import EntityKeyboard
 import ChatTitleView
 import EmojiStatusComponent
@@ -2576,6 +2578,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             if !entities.isEmpty {
                 attributes.append(TextEntitiesMessageAttribute(entities: entities))
             }
+            attributes.append(contentsOf: GGChatScreenHooks.collectBotButtonReplyAttributes()) // GHOST: a reply with a bot button's text goes out verbatim (GGChatScreenHooks.botButtonReplyAttributes)
             let replyMessageSubject = sourceMessageId.flatMap {
                 EngineMessageReplySubject(messageId: $0, quote: nil, innerSubject: nil)
             } ?? strongSelf.presentationInterfaceState.interfaceState.replyMessageSubject?.subjectModel
@@ -6792,7 +6795,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 ), resources: ChatLookThemeResources(mediaBox: accountManager.mediaBox), cache: chatLookCache)
                 let chatTheme = resolution.chatTheme
                 let useDarkAppearance = resolution.useDarkAppearance
-                let presentationData = presentationData.withUpdated(theme: resolution.look.theme).withUpdated(chatWallpaper: resolution.look.wallpaper).withChatBubbleCorners(resolution.look.bubbleCorners)
+                var presentationData = presentationData.withUpdated(theme: resolution.look.theme).withUpdated(chatWallpaper: resolution.look.wallpaper).withChatBubbleCorners(resolution.look.bubbleCorners) // GHOST: var — see below
+                // GHOST: a chat's own theme goes through the features' theme chain too (GGThemeHooks.presentationData)
+                presentationData = GGThemeHooks.transformSubstitutedPresentationData(presentationData)
                 
                 let isFirstTime = !strongSelf.didSetPresentationData
                 strongSelf.presentationData = presentationData
@@ -7587,6 +7592,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     override public func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         self.forwardSideListAppearance(.willAppear, animated: animated)
+        // GHOST: chat screen observers, e.g. chat lock cover (GGChatScreenHooks.lifecycle)
+        GGChatScreenHooks.notify(.willAppear, screen: ggChatScreen(self))
 
         // The companion slides in with the chat, and out with it (hidden only once it is gone).
         self.chatDisplayNode.companionIsVisible = true
@@ -7762,6 +7769,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     override public func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         self.forwardSideListAppearance(.didAppear, animated: animated)
+        // GHOST: chat screen observers (GGChatScreenHooks.lifecycle)
+        GGChatScreenHooks.notify(.didAppear, screen: ggChatScreen(self))
+        // GHOST: «Показать закреп» from a profile menu: the closed pinned bar comes back (GGExtrasPinnedRequests)
+        if let ggPeerId = self.chatLocation.peerId, GGExtrasPinnedRequests.take(peerId: ggPeerId) { self.updateChatPresentationInterfaceState(animated: true, interactive: true, { $0.updatedInterfaceState({ $0.withUpdatedMessageActionsState({ value in var value = value; value.closedPinnedMessageId = nil; return value }) }) }) }
         self.prewarmSideListPanel()
         // The chat's unread counters are on screen again: asked again if it was away.
         self.context.account.viewTracker.updateMessageCounterContextShown(context: self.messageCounterContext, isShown: true)
@@ -8221,6 +8232,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     override public func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         self.forwardSideListAppearance(.willDisappear, animated: animated)
+        // GHOST: chat screen observers (GGChatScreenHooks.lifecycle)
+        GGChatScreenHooks.notify(.willDisappear, screen: ggChatScreen(self))
 
         self.walletTransferAnimationsVisible = false
         
@@ -10267,6 +10280,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     }
     
     func displayMediaRecordingTooltip() {
+        if GGExtrasPolicy.hidesRecordingTooltip { return } // GHOST: «Без подсказки записи» (GGExtrasPolicy)
         guard let peer = self.presentationInterfaceState.renderedPeer?.peer else {
             return
         }

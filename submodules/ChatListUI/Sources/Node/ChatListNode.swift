@@ -331,6 +331,7 @@ public struct ChatListNodeState: Equatable {
     public var selectedPeerMap: [EnginePeer.Id: EnginePeer]
     public var selectedThreadIds: Set<Int64>
     public var archiveStoryState: StoryState?
+    public var ggAccessoryPeerIds: Set<EnginePeer.Id> = Set() // GHOST: chats a feature decorates in place of the preview (GGChatListHooks.accessoryPeers)
     
     public init(
         presentationData: ChatListPresentationData,
@@ -405,6 +406,9 @@ public struct ChatListNodeState: Equatable {
             return false
         }
         if lhs.archiveStoryState != rhs.archiveStoryState {
+            return false
+        }
+        if lhs.ggAccessoryPeerIds != rhs.ggAccessoryPeerIds { // GHOST: see ggAccessoryPeerIds
             return false
         }
         return true
@@ -1550,6 +1554,7 @@ public final class ChatListNode: ListViewImpl {
     public private(set) var isUnreadOnly: Bool = false
     private let chatListDisposable = MetaDisposable()
     private var activityStatusesDisposable: Disposable?
+    private var ggAccessoryPeersDisposable: Disposable? // GHOST: see ChatListNodeState.ggAccessoryPeerIds
     
     private let scrollToTopOptionPromise = Promise<ChatListGlobalScrollOption>(.none)
     public var scrollToTopOption: Signal<ChatListGlobalScrollOption, NoError> {
@@ -2442,7 +2447,7 @@ public final class ChatListNode: ListViewImpl {
         let chatListFilters: Signal<[ChatListFilter]?, NoError>
         if case .chatList = mode {
             chatListFilters = combineLatest(queue: .mainQueue(),
-                context.engine.peers.updatedChatListFilters(),
+                ggChatListFolders(context.engine.peers.updatedChatListFilters(), context: context), // GHOST: no tag of a hidden folder on chat rows (GGChatListHooks.folders)
                 context.engine.data.subscribe(
                     TelegramEngine.EngineData.Item.ChatList.FiltersDisplayTags()
                 )
@@ -2502,7 +2507,7 @@ public final class ChatListNode: ListViewImpl {
             
             let innerIsMainTab = location == .chatList(groupId: .root) && chatListFilter == nil
             
-            var (rawEntries, isLoading) = chatListNodeEntriesForView(view: update.list, state: state, savedMessagesPeer: savedMessagesPeer, foundPeers: state.foundPeers, hideArchivedFolderByDefault: hideArchivedFolderByDefault, displayArchiveIntro: displayArchiveIntro, mode: mode, chatListLocation: location, contacts: contacts, accountPeerId: accountPeerId, isMainTab: innerIsMainTab)
+            var (rawEntries, isLoading) = chatListNodeEntriesForView(view: update.list, state: state, savedMessagesPeer: savedMessagesPeer, foundPeers: state.foundPeers, hideArchivedFolderByDefault: hideArchivedFolderByDefault, displayArchiveIntro: displayArchiveIntro, mode: mode, chatListLocation: location, contacts: contacts, accountPeerId: accountPeerId, isMainTab: innerIsMainTab, ggContext: context) // GHOST: promoted chat policy (GGChatListHooks.hidesPromoChat)
             if isSideList, case .savedMessagesChats = location, let parentPeer = accountIsPremiumAndPeer.parentPeer, let allThreadsEntry = chatListSideListAllThreadsEntry(entries: rawEntries, parentPeer: parentPeer) {
                 rawEntries.append(allThreadsEntry)
                 rawEntries.sort()
@@ -3239,6 +3244,17 @@ public final class ChatListNode: ListViewImpl {
             }
         })
         
+        // GHOST: rows of chats a feature decorates (download status) re-lay out when the set changes (GGChatListHooks.accessoryPeers)
+        if case .chatList = location, let ggAccessoryPeers = ggChatListAccessoryPeers(context: context) {
+            self.ggAccessoryPeersDisposable = (ggAccessoryPeers |> deliverOnMainQueue).startStrict(next: { [weak self] peerIds in
+                self?.updateState { state in
+                    var state = state
+                    state.ggAccessoryPeerIds = peerIds
+                    return state
+                }
+            })
+        }
+        
         self.reorderItem = { [weak self] fromIndex, toIndex, transactionOpaqueState -> Signal<Bool, NoError> in
             guard let strongSelf = self, let filteredEntries = (transactionOpaqueState as? ChatListOpaqueTransactionState)?.chatListView.filteredEntries else {
                 return .single(false)
@@ -3522,6 +3538,7 @@ public final class ChatListNode: ListViewImpl {
         self.pollFilterUpdatesDisposable?.dispose()
         self.chatFilterUpdatesDisposable?.dispose()
         self.updateIsMainTabDisposable?.dispose()
+        self.ggAccessoryPeersDisposable?.dispose() // GHOST: see ggAccessoryPeersDisposable
     }
     
     func updateFilter(_ filter: ChatListFilter?) {

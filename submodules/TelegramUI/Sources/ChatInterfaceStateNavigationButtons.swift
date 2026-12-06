@@ -7,6 +7,7 @@ import TelegramPresentationData
 import AccountContext
 import ChatPresentationInterfaceState
 import ChatNavigationButton
+import GGAppearanceSettings // GHOST: chat top bar options
 
 func leftNavigationButtonForChatInterfaceState(_ presentationInterfaceState: ChatPresentationInterfaceState, subject: ChatControllerSubject?, strings: PresentationStrings, currentButton: ChatNavigationButton?, target: Any?, selector: Selector?) -> ChatNavigationButton? {
     if let _ = presentationInterfaceState.interfaceState.selectionState {
@@ -72,6 +73,15 @@ func leftNavigationButtonForChatInterfaceState(_ presentationInterfaceState: Cha
                 return ChatNavigationButton(action: .dismiss, buttonItem: buttonItem)
             }
         }
+    }
+    
+    // GHOST: no back button in chats (appearance.chatTopBar.hideBackButton): an empty spacer takes its
+    // place (an empty title has no width, so no glass pill is drawn); the edge swipe still goes back
+    if GGAppearanceSnapshot.current.hideBackButton, case .standard(.default) = presentationInterfaceState.mode {
+        if let currentButton, currentButton.action == .spacer {
+            return currentButton
+        }
+        return ChatNavigationButton(action: .spacer, buttonItem: UIBarButtonItem(title: "", style: .plain, target: nil, action: nil))
     }
     
     return nil
@@ -249,11 +259,11 @@ func rightNavigationButtonForChatInterfaceState(context: AccountContext, present
     }
     
     if case .scheduledMessages = presentationInterfaceState.subject {
-        return chatInfoNavigationButton
+        return ggChatInfoButton(chatInfoNavigationButton) // GHOST: chat top bar: hide the avatar (W2-4)
     }
     
     if case .standard(.previewing) = presentationInterfaceState.mode {
-        return chatInfoNavigationButton
+        return ggChatInfoButton(chatInfoNavigationButton) // GHOST: chat top bar: hide the avatar (W2-4)
     } else if let peerId = presentationInterfaceState.chatLocation.peerId {
         if presentationInterfaceState.accountPeerId == peerId {
             var displaySearchButton = false
@@ -263,7 +273,7 @@ func rightNavigationButtonForChatInterfaceState(context: AccountContext, present
             }
             
             if case .scheduledMessages = presentationInterfaceState.subject {
-                return chatInfoNavigationButton
+                return ggChatInfoButton(chatInfoNavigationButton) // GHOST: chat top bar: hide the avatar (W2-4)
             } else {
                 displaySearchButton = true
             }
@@ -282,7 +292,7 @@ func rightNavigationButtonForChatInterfaceState(context: AccountContext, present
         }
     }
 
-    return chatInfoNavigationButton
+    return ggChatInfoButton(chatInfoNavigationButton) // GHOST: chat top bar: hide the avatar (W2-4)
 }
 
 func secondaryRightNavigationButtonForChatInterfaceState(context: AccountContext, presentationInterfaceState: ChatPresentationInterfaceState, strings: PresentationStrings, currentButton: ChatNavigationButton?, target: Any?, selector: Selector?, chatInfoNavigationButton: ChatNavigationButton?, moreInfoNavigationButton: ChatNavigationButton?, sideListKind: ChatSideListKind?) -> ChatNavigationButton? {
@@ -310,4 +320,9 @@ func secondaryRightNavigationButtonForChatInterfaceState(context: AccountContext
     }
     
     return nil
+}
+
+// GHOST: no peer avatar in the chat header (appearance.chatTopBar.hideAvatar)
+private func ggChatInfoButton(_ button: ChatNavigationButton?) -> ChatNavigationButton? {
+    return GGAppearanceSnapshot.current.hideAvatar ? nil : button
 }

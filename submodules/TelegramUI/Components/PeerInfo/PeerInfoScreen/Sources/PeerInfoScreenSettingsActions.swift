@@ -244,6 +244,8 @@ extension PeerInfoScreenNode {
                     }
                 }
                 
+                // GHOST: one account limit for every check (GGLimitHooks.accountLimit; Ghostgram: 100 with and without Premium)
+                maximumAvailableAccounts = GGLimitHooks.maximumNumberOfAccounts(upstream: maximumAvailableAccounts)
                 if count >= maximumAvailableAccounts {
                     var replaceImpl: ((ViewController) -> Void)?
                     let controller = PremiumLimitScreen(context: strongSelf.context, subject: .accounts, count: Int32(count), action: {

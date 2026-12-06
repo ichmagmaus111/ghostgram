@@ -2,6 +2,7 @@
 #define OngoingCallContext_h
 
 #import <Foundation/Foundation.h>
+#import <GGCallAudio/GGCallAudio.h> // GHOST: call audio effects of SharedCallAudioDevice (Ghostgram calls)
 #import <TgVoipWebrtc/BroadcastAudioCoreC.h>
 
 #if TARGET_OS_IOS
@@ -81,6 +82,9 @@
 
 /// Stops the real device for good and ignores every later activation change.
 - (void)stop;
+
+// GHOST: silent mute, soundboard, voice effect and recording tap of this device only (GGCallAudio)
+@property (nonatomic, strong, readonly) GGCallAudioEffects * _Nonnull ggAudioEffects;
 
 @end
 

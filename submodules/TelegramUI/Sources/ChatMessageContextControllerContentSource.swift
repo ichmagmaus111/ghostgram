@@ -13,6 +13,7 @@ import DustEffect
 import TooltipUI
 import TelegramNotices
 import ChatMessageItemCommon
+import GGAppearanceSettings // GHOST: no background blur under the message menu
  
 final class ChatMessageContextLocationContentSource: ContextLocationContentSource {
     private let controller: ViewController
@@ -31,7 +32,10 @@ final class ChatMessageContextLocationContentSource: ContextLocationContentSourc
 final class ChatMessageContextExtractedContentSource: ContextExtractedContentSource {
     let keepInPlace: Bool = false
     let ignoreContentTouches: Bool = false
-    let blurBackground: Bool = true
+    // GHOST: no background blur under the message menu (appearance.messages.noSelectionBlur)
+    var blurBackground: Bool {
+        return !GGAppearanceSnapshot.current.noSelectionBlur
+    }
     let centerVertically: Bool
     let keepDefaultContentTouches: Bool
     
@@ -448,7 +452,10 @@ final class ChatViewOnceMessageContextExtractedContentSource: ContextExtractedCo
 final class ChatMessageReactionContextExtractedContentSource: ContextExtractedContentSource {
     let keepInPlace: Bool = false
     let ignoreContentTouches: Bool = true
-    let blurBackground: Bool = true
+    // GHOST: no background blur under the message menu (appearance.messages.noSelectionBlur)
+    var blurBackground: Bool {
+        return !GGAppearanceSnapshot.current.noSelectionBlur
+    }
     let actionsHorizontalAlignment: ContextActionsHorizontalAlignment = .center
     
     private weak var chatNode: ChatControllerNode?

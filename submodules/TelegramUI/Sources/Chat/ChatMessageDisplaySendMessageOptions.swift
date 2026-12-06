@@ -284,7 +284,8 @@ func chatMessageDisplaySendMessageOptions(selfController: ChatControllerImpl, no
                     hasTimers: false,
                     sendPaidMessageStars: selfController.presentationInterfaceState.sendPaidMessageStars,
                     isMonoforum: selfController.presentationInterfaceState.renderedPeer?.peer?.isMonoForum ?? false,
-                    aiRewrite: aiRewrite
+                    aiRewrite: aiRewrite,
+                    additionalItems: ggSendMenuItems(selfController) // GHOST: features' items in the Send menu (GGChatScreenHooks.sendMenuItems)
                 )),
                 hasEntityKeyboard: hasEntityKeyboard,
                 gesture: gesture,

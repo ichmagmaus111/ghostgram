@@ -1510,7 +1510,7 @@ final class GiftOptionsScreenComponent: Component {
             }
             let hasAnyGifts = hasGenericGifts || hasTransferGifts
             
-            if isSelfGift || isChannelGift || isPremiumDisabled {
+            if isSelfGift || isChannelGift || isPremiumDisabled || { return true }() /* GHOST: без подарков Premium (как в Swiftgram) */ {
                 if !self.premiumItems.isEmpty {
                     for (_, itemView) in self.premiumItems {
                         itemView.view?.removeFromSuperview()

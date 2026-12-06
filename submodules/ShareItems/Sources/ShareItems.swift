@@ -12,6 +12,7 @@ import LegacyComponents
 import ShareItemsImpl
 import UIKit
 import SSignalKit
+import ImageCompression // GHOST: Ghostgram's outgoing photo settings (GGOutgoingImageHooks)
 
 public enum UnpreparedShareItemContent {
     case contact(DeviceContactExtendedData)
@@ -70,8 +71,10 @@ private func preparedShareItem(postbox: Postbox, network: Network, to peerId: Pe
         )
     } else if let image = value["image"] as? UIImage {
         let nativeImageSize = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
-        let dimensions = nativeImageSize.fitted(CGSize(width: 1280.0, height: 1280.0))
-        if let scaledImage = scalePhotoImage(image, dimensions: dimensions), let imageData = scaledImage.jpegData(compressionQuality: 0.52) {
+        let ggMaxSide = GGOutgoingImageHooks.maxSide(1280.0, hd: false) // GHOST: size, watermark and JPEG quality of Ghostgram's outgoing photo settings
+        let ggQuality = GGOutgoingImageHooks.jpegQuality(0.52, hd: false)
+        let dimensions = nativeImageSize.fitted(CGSize(width: ggMaxSide, height: ggMaxSide))
+        if let scaledImage = scalePhotoImage(image, dimensions: dimensions).map({ GGOutgoingImageHooks.transform($0, hd: false) }), let imageData = scaledImage.jpegData(compressionQuality: ggQuality == 0.52 ? 0.52 : CGFloat(ggQuality)) {
             return .single(.preparing(true))
             |> then(
                 standaloneUploadedImage(postbox: postbox, network: network, peerId: peerId, text: "", source: .data(imageData), dimensions: PixelDimensions(width: Int32(dimensions.width), height: Int32(dimensions.height)))
@@ -261,8 +264,10 @@ private func preparedShareItem(postbox: Postbox, network: Network, to peerId: Pe
                     }
                 )
             } else {
-                let scaledImage = scalePhotoImage(image, dimensions: CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale).fitted(CGSize(width: 1280.0, height: 1280.0)))!
-                let imageData = scaledImage.jpegData(compressionQuality: 0.54)!
+                let ggMaxSide = GGOutgoingImageHooks.maxSide(1280.0, hd: false) // GHOST: size, watermark and JPEG quality of Ghostgram's outgoing photo settings
+                let ggQuality = GGOutgoingImageHooks.jpegQuality(0.54, hd: false)
+                let scaledImage = GGOutgoingImageHooks.transform(scalePhotoImage(image, dimensions: CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale).fitted(CGSize(width: ggMaxSide, height: ggMaxSide)))!, hd: false)
+                let imageData = scaledImage.jpegData(compressionQuality: ggQuality == 0.54 ? 0.54 : CGFloat(ggQuality))!
                 return .single(.preparing(true))
                 |> then(
                     standaloneUploadedImage(postbox: postbox, network: network, peerId: peerId, text: "", source: .data(imageData), dimensions: PixelDimensions(width: Int32(scaledImage.size.width), height: Int32(scaledImage.size.height)))

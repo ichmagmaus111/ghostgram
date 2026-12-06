@@ -3,6 +3,8 @@ import UIKit
 import AVFoundation
 import CoreMedia
 import SwiftSignalKit
+// GHOST: Ghostgram frame processor (masks) shared by CameraNeo and the legacy camera
+import GGCameraPipeline
 
 public enum Camera {
     public typealias Preset = AVCaptureSession.Preset
@@ -43,6 +45,8 @@ public enum Camera {
         public let reportAudioLevel: Bool
         public let isRoundVideo: Bool
         public let captureMode: CameraCaptureMode?
+        // GHOST: applied to every frame of the visible camera before preview and recording; nil = upstream
+        public let frameProcessor: GGCameraFrameProcessor?
 
         public init(
             preset: Preset,
@@ -55,7 +59,8 @@ public enum Camera {
             preferLowerFramerate: Bool = false,
             reportAudioLevel: Bool = false,
             isRoundVideo: Bool = false,
-            captureMode: CameraCaptureMode? = nil
+            captureMode: CameraCaptureMode? = nil,
+            frameProcessor: GGCameraFrameProcessor? = nil // GHOST: see `frameProcessor`
         ) {
             self.preset = preset
             self.position = position
@@ -68,6 +73,8 @@ public enum Camera {
             self.reportAudioLevel = reportAudioLevel
             self.isRoundVideo = isRoundVideo
             self.captureMode = captureMode
+            // GHOST: see `frameProcessor`
+            self.frameProcessor = frameProcessor
         }
     }
 

@@ -182,7 +182,7 @@ private final class ReplaceBoostSheetContent: CombinedComponent {
                         }
                     },
                     tapAction: { _, _ in
-                        giftPremium()
+                        if ({ return false }()) { giftPremium() } // GHOST: подарить Premium нельзя (как в Swiftgram)
                     }
                 ),
                 environment: {},

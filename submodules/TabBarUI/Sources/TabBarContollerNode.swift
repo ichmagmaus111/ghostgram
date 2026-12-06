@@ -17,19 +17,22 @@ final class TabBarControllerNode: ASDisplayNode {
         let currentControllerSearchState: ViewController.TabBarSearchState?
         /// The side placement depends on it, and with it the bottom inset the tab gets.
         let itemCount: Int
+        let ggStyle: GGTabBarStyle // GHOST: tab bar organizer style (GGTabBarHooks.style)
         
         init(
             layout: ContainerViewLayout,
             toolbar: Toolbar?,
             isTabBarHidden: Bool,
             currentControllerSearchState: ViewController.TabBarSearchState?,
-            itemCount: Int
+            itemCount: Int,
+            ggStyle: GGTabBarStyle = .upstream // GHOST: see the property
         ) {
             self.layout = layout
             self.toolbar = toolbar
             self.isTabBarHidden = isTabBarHidden
             self.currentControllerSearchState = currentControllerSearchState
             self.itemCount = itemCount
+            self.ggStyle = ggStyle // GHOST: see the property
         }
     }
     
@@ -203,6 +206,11 @@ final class TabBarControllerNode: ASDisplayNode {
         }
     }
     
+    // GHOST: «Скрыть панель вкладок» hides the bar on top of the app's own requests (GGTabBarHooks.style)
+    var isTabBarEffectivelyHidden: Bool {
+        return self.tabBarHidden || ggTabBarStyle().hidesBar
+    }
+    
     /// Where the bar goes in `layout` when it is vertical, nil for the horizontal bar. Every path that lays
     /// out a tab asks this, so they agree on whether the bar's inset applies.
     func sidePlacement(for layout: ContainerViewLayout) -> TabBarSidePlacement? {
@@ -211,7 +219,8 @@ final class TabBarControllerNode: ASDisplayNode {
     
     /// The bottom inset the current tab gets, or nil to leave the tab's own.
     func containerLayoutUpdated(_ layout: ContainerViewLayout, toolbar: Toolbar?, transition: ContainedViewLayoutTransition) -> CGFloat? {
-        let params = Params(layout: layout, toolbar: toolbar, isTabBarHidden: self.tabBarHidden, currentControllerSearchState: self.currentController?.tabBarSearchState, itemCount: self.tabBarItems.count)
+        let ggStyle = ggTabBarStyle() // GHOST: tab bar organizer style, one snapshot per layout
+        let params = Params(layout: layout, toolbar: toolbar, isTabBarHidden: self.tabBarHidden || ggStyle.hidesBar, currentControllerSearchState: self.currentController?.tabBarSearchState, itemCount: self.tabBarItems.count, ggStyle: ggStyle) // GHOST: see above
         if let layoutResult = self.layoutResult, layoutResult.params == params {
             return layoutResult.bottomInset
         } else {
@@ -251,8 +260,11 @@ final class TabBarControllerNode: ASDisplayNode {
         }
 
         var sideInset: CGFloat = 12.0
-        if max(panelsBottomInset, keyboardBottomInset) <= 28.0 {
+        if max(panelsBottomInset + params.ggStyle.bottomOffset, keyboardBottomInset) <= 28.0 { // GHOST: the lifted bar (bottomOffset) counts, as before 13.2
             sideInset = 20.0
+        }
+        if params.ggStyle.isWide { // GHOST: wide tab bar
+            sideInset = 8.0
         }
 
         let tabBarBottomInset: CGFloat
@@ -261,10 +273,10 @@ final class TabBarControllerNode: ASDisplayNode {
             // iOS 27 floats the bar at least 21pt above the bottom edge and from the sides (`minimumPlatterInsets`),
             // and higher by as much as the safe area reaches past the home affordance's 21pt allowance in a 34pt
             // portrait inset.
-            tabBarBottomInset = max(max(21.0, params.layout.insets(options: []).bottom - 13.0), keyboardBottomInset)
-            tabBarSideInset = 21.0
+            tabBarBottomInset = max(max(21.0, params.layout.insets(options: []).bottom - 13.0) + params.ggStyle.bottomOffset, keyboardBottomInset) // GHOST: tab bar lift
+            tabBarSideInset = params.ggStyle.isWide ? sideInset : 21.0 // GHOST: wide tab bar
         } else {
-            tabBarBottomInset = max(panelsBottomInset, keyboardBottomInset)
+            tabBarBottomInset = max(panelsBottomInset + params.ggStyle.bottomOffset, keyboardBottomInset) // GHOST: tab bar lift
             tabBarSideInset = sideInset
         }
 
@@ -339,7 +351,7 @@ final class TabBarControllerNode: ASDisplayNode {
                         }
                     )
                 },
-                search: sidePlacement != nil ? nil : self.currentController?.tabBarSearchState.flatMap { tabBarSearchState in
+                search: sidePlacement != nil ? nil : self.currentController?.tabBarSearchState.flatMap { tabBarSearchState -> TabBarComponent.Search? in
                     return TabBarComponent.Search(
                         isActive: tabBarSearchState.isActive,
                         activate: { [weak self] in
@@ -360,14 +372,15 @@ final class TabBarControllerNode: ASDisplayNode {
                 outerInsets: UIEdgeInsets(top: 0.0, left: tabBarSideInset, bottom: tabBarBottomInset, right: tabBarSideInset),
                 axis: sidePlacement == nil ? .horizontal : .vertical,
                 isCompact: isCompact,
-                usesSystemLayout: !isWide
+                usesSystemLayout: !isWide,
+                ggStyle: params.ggStyle // GHOST: tab bar organizer style
             )),
             environment: {},
             containerSize: sidePlacement?.frame.size ?? CGSize(width: params.layout.size.width - tabBarSideInset * 2.0, height: 100.0)
         )
         let tabBarFrame: CGRect
         if let sidePlacement {
-            tabBarFrame = self.tabBarHidden ? sidePlacement.hiddenFrame(containerWidth: params.layout.size.width) : sidePlacement.frame
+            tabBarFrame = params.isTabBarHidden ? sidePlacement.hiddenFrame(containerWidth: params.layout.size.width) : sidePlacement.frame // GHOST: effective hidden state (params)
         } else {
             let centeredX: CGFloat
             if isSystemLayout {
@@ -376,7 +389,7 @@ final class TabBarControllerNode: ASDisplayNode {
             } else {
                 centeredX = floor((params.layout.size.width - tabBarSize.width) * 0.5)
             }
-            tabBarFrame = CGRect(origin: CGPoint(x: centeredX, y: params.layout.size.height - (self.tabBarHidden ? 0.0 : (tabBarSize.height + tabBarBottomInset))), size: tabBarSize)
+            tabBarFrame = CGRect(origin: CGPoint(x: centeredX, y: params.layout.size.height - (params.isTabBarHidden ? 0.0 : (tabBarSize.height + tabBarBottomInset))), size: tabBarSize) // GHOST: effective hidden state (params)
         }
         
         if let tabBarComponentView = self.tabBarView.view {
@@ -399,7 +412,7 @@ final class TabBarControllerNode: ASDisplayNode {
             tabBarFrameTransition.updateFrame(view: tabBarComponentView, frame: tabBarFrame)
             transition.updateAlpha(layer: tabBarComponentView.layer, alpha: tabBarAlpha)
             // A hidden bar is moved below the screen, not removed: VoiceOver must not reach it there.
-            tabBarComponentView.accessibilityElementsHidden = self.tabBarHidden
+            tabBarComponentView.accessibilityElementsHidden = params.isTabBarHidden // GHOST: effective hidden state (params): «Скрыть панель вкладок» moves it below the screen too
         }
         
         tabBarFrameTransition.updateFrame(node: self.disabledOverlayNode, frame: tabBarFrame)

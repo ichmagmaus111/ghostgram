@@ -212,6 +212,7 @@ public final class AvatarComponent: Component {
             if case .roundedRect = component.clipStyle {
                 clipStyle = .roundedRect
             }
+            clipStyle = ggAvatarClipStyle(clipStyle) // GHOST: square avatars (GGAvatarHooks.shape), as `AvatarNode.setPeer` does
 
             // `AvatarNode.frame`: only a new size lays the content out again, and it redraws the placeholder.
             if !self.contentView.frame.size.equalTo(size) {

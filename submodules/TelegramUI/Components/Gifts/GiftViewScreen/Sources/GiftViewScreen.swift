@@ -2490,14 +2490,18 @@ private final class GiftViewSheetContent: CombinedComponent {
             let sourceView = rightItemView.menuSourceView
             
             guard let arguments = self.subject.arguments else {
+                // GHOST: a gift without arguments: «…» holds only Ghostgram items (GGGiftViewHooks.menuItems)
+                let ggItems = ggGiftViewMenuItems(context: self.context, subject: self.subject, controller: controller)
+                if !ggItems.isEmpty { controller.presentInGlobalOverlay(makeContextController(presentationData: self.context.sharedContext.currentPresentationData.with { $0 }, source: .reference(GiftViewContextReferenceContentSource(controller: controller, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(ggItems))), gesture: nil)) }
                 return
             }
             
             let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
             
             guard case let .unique(gift) = arguments.gift else {
+                var items: [ContextMenuItem] = []
                 if self.canDeleteGift {
-                    let items: [ContextMenuItem] = [
+                    items.append(
                         .action(ContextMenuActionItem(text: presentationData.strings.Gift_View_Context_Delete, textColor: .destructive, icon: { theme in
                             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor)
                         }, action: { [weak self] c, _ in
@@ -2505,7 +2509,10 @@ private final class GiftViewSheetContent: CombinedComponent {
                             
                             self?.deleteGift()
                         }))
-                    ]
+                    )
+                }
+                items.append(contentsOf: ggGiftViewMenuItems(context: self.context, subject: self.subject, controller: controller)) // GHOST: Ghostgram items (GGGiftViewHooks.menuItems)
+                if !items.isEmpty {
                     let contextController = makeContextController(presentationData: presentationData, source: .reference(GiftViewContextReferenceContentSource(controller: controller, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), gesture: nil)
                     controller.presentInGlobalOverlay(contextController)
                 }
@@ -2669,6 +2676,7 @@ private final class GiftViewSheetContent: CombinedComponent {
                     })))
                 }
                 
+                items.append(contentsOf: ggGiftViewMenuItems(context: self.context, subject: self.subject, controller: controller)) // GHOST: Ghostgram items (GGGiftViewHooks.menuItems)
                 let contextController = makeContextController(presentationData: presentationData, source: .reference(GiftViewContextReferenceContentSource(controller: controller, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), gesture: nil)
                 controller.presentInGlobalOverlay(contextController)
             })
@@ -3699,7 +3707,7 @@ private final class GiftViewSheetContent: CombinedComponent {
                 nameHidden = arguments.nameHidden
                 canGiftUpgrade = arguments.prepaidUpgradeHash != nil
                 
-                if case let .peerId(peerId) = uniqueGift?.owner, peerId == component.context.account.peerId {
+                if case let .peerId(peerId) = uniqueGift?.owner, peerId == component.context.account.peerId, !ggGiftViewIsLocalGift(context: component.context, subject: subject) { // GHOST: a local-only (fake) gift gets no transfer / wear / sell (GGGiftViewHooks.isLocalGift)
                     isMyOwnedUniqueGift = true
                 }
                 
@@ -6596,7 +6604,7 @@ private final class GiftViewSheetContent: CombinedComponent {
             ))
             
             var rightControlItems: [GlassControlGroupComponent.Item] = []
-            if uniqueGift != nil && !showWearPreview && !isDismantled {
+            if (uniqueGift != nil || ggGiftViewHasMenu(context: component.context, subject: state.subject)) && !showWearPreview && !isDismantled { // GHOST: «…» also for plain gifts with Ghostgram items (GGGiftViewHooks.menuItems)
                 if let _ = component.subject.arguments?.canCraftDate {
                     rightControlItems.append(GlassControlGroupComponent.Item(
                         id: AnyHashable("craft"),
@@ -6621,7 +6629,7 @@ private final class GiftViewSheetContent: CombinedComponent {
                     }
                 ))
             }
-            if uniqueGift == nil && !showUpgradePreview && state.canDeleteGift {
+            if uniqueGift == nil && !showUpgradePreview && state.canDeleteGift && !rightControlItems.contains(where: { $0.id == AnyHashable("more") }) { // GHOST: one «…» when Ghostgram items already added it
                 rightControlItems.append(GlassControlGroupComponent.Item(
                     id: AnyHashable("more"),
                     content: .animation("anim_morewide"),

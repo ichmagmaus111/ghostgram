@@ -118,7 +118,9 @@ extension ReplayContext {
                 }
             })
             let currentItemIds = transaction.getPeerPinnedThreads(peerId: accountPeerId)
-            if Set(itemIds) == Set(currentItemIds.map(PeerId.init)) {
+            // GHOST: the local tail of Saved Messages pins counts as the server's here (GGPinnedChatsHooks.listFromServer);
+            // setServerSavedChatsPinnedThreads adds it to what it stores itself
+            if Set(ggPinnedSavedPeerIdsFromServer(itemIds, accountPeerId: accountPeerId, transaction: transaction)) == Set(currentItemIds.map(PeerId.init)) {
                 // A local change still queued is kept, its base moved to the pushed order (decision 7; owner, 2026-11-03:
                 // "Fix the loop, both paths (Recommended)"): the push wrote over a local reorder not yet sent.
                 setServerSavedChatsPinnedThreads(transaction: transaction, accountPeerId: accountPeerId, server: itemIds.map { $0.toInt64() })

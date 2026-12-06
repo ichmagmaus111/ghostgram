@@ -157,7 +157,19 @@ public extension Message {
         return nil
     }
     
+    // GHOST: what the screens see. Self-destructing media that a feature shows as ordinary media
+    // (GGRestrictionHooks.secretMediaDisplay) has no timeout here; TelegramCore's own read/consume
+    // logic uses `ggRawMinAutoremoveOrClearTimeout`.
     var minAutoremoveOrClearTimeout: Int32? {
+        let timeout = self.ggRawMinAutoremoveOrClearTimeout
+        if timeout != nil && ggShowsSecretMediaAsRegular(self) {
+            return nil
+        }
+        return timeout
+    }
+
+    // GHOST: the message's own timeout (upstream `minAutoremoveOrClearTimeout`)
+    var ggRawMinAutoremoveOrClearTimeout: Int32? {
         var timeout: Int32?
         for attribute in self.attributes {
             if let attribute = attribute as? AutoremoveTimeoutMessageAttribute {
@@ -183,7 +195,16 @@ public extension Message {
         return timeout
     }
     
+    // GHOST: what the screens see (blur, secret viewer, menus); see `minAutoremoveOrClearTimeout`
     var containsSecretMedia: Bool {
+        let isSecretMedia = self.ggRawContainsSecretMedia
+        return isSecretMedia && !ggShowsSecretMediaAsRegular(self, isSecretMedia: isSecretMedia)
+    }
+
+    // GHOST: the message's own answer (upstream `containsSecretMedia`): a media view timer (view once, or since 13.5
+    // `hasMediaViewTimer`'s rule) on a photo, video or voice. TelegramCore's read/consume logic and features that keep
+    // such media use this one.
+    var ggRawContainsSecretMedia: Bool {
         if !self.hasMediaViewTimer {
             return false
         }

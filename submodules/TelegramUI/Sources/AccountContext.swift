@@ -32,6 +32,7 @@ import WalletConnectScreen
 import AlertUI
 import MetalEngine
 import MessageWidget
+import GGHooks // GHOST: confirmation before an outgoing call (GGCallHooks)
 import ChatListV2Model
 import SettingsModel
 
@@ -1063,6 +1064,8 @@ public final class AccountContextImpl: AccountContext {
     }
     
     public func requestCall(peerId: EnginePeer.Id, isVideo: Bool, completion: @escaping () -> Void) {
+        // GHOST: features may confirm an outgoing call first, then come back here once (GGCallHooks.outgoingCall, SG-C6)
+        if GGCallHooks.interceptOutgoingCall(context: self, peerId: peerId, isVideo: isVideo, proceed: { [weak self] in self?.requestCall(peerId: peerId, isVideo: isVideo, completion: completion) }) { return }
         guard let callResult = self.sharedContext.callManager?.requestCall(context: self, peerId: peerId, isVideo: isVideo, endCurrentIfAny: false) else {
             return
         }

@@ -461,6 +461,8 @@ func applyAudioSessionOutputMode(_ outputMode: AudioSessionOutputMode, type: Man
                 try AVAudioSession.sharedInstance().overrideOutputAudioPort(.none)
         }
     }
+    // GHOST: record voice messages and round videos with the built-in microphone (GGAudioSessionHooks); both session backends come here
+    ggApplyBuiltInMicrophoneIfNeeded(isRecording: type.isRecord, isHeadsetConnected: isHeadsetPluggedIn)
 }
 
 /// The `AVAudioSession` operations `ConcurrentManagedAudioSession` performs, so its tests can

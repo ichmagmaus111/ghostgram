@@ -12,6 +12,7 @@ import TelegramCore
 import MultilineTextComponent
 import LegacyComponents
 import SliderComponent
+import GGFeaturesShared // GHOST: Swiftgram-parity settings (W5-SG)
 
 private func stringForCacheSize(strings: PresentationStrings, size: Int32) -> String {
     if size > 100 {
@@ -83,7 +84,7 @@ final class StorageKeepSizeComponent: Component {
         private weak var state: EmptyComponentState?
         
         override init(frame: CGRect) {
-            self.titles = (0 ..< 4).map { _ in ComponentView<Empty>() }
+            self.titles = (0 ..< 5).map { _ in ComponentView<Empty>() } // GHOST: room for «1 ГБ» (GGExtrasPolicy.maximumCacheSizeValues)
             self.slider = ComponentView<Empty>()
             
             super.init(frame: frame)
@@ -107,12 +108,14 @@ final class StorageKeepSizeComponent: Component {
             }
             
             let height: CGFloat = 96.0
+            let ggValues = Array(GGExtrasPolicy.maximumCacheSizeValues(maximumCacheSizeValues).prefix(self.titles.count)) // GHOST: «1 ГБ» with «Больше вариантов кэша» (GGExtrasPolicy)
+            for i in ggValues.count ..< self.titles.count { self.titles[i].view?.removeFromSuperview() } // GHOST: see ggValues
             
             var titleSizes: [CGSize] = []
-            for i in 0 ..< self.titles.count {
+            for i in 0 ..< ggValues.count { // GHOST: see ggValues
                 let titleSize = self.titles[i].update(
                     transition: .immediate,
-                    component: AnyComponent(Text(text: stringForCacheSize(strings: component.strings, size: maximumCacheSizeValues[i]), font: Font.regular(13.0), color: component.theme.list.itemSecondaryTextColor)),
+                    component: AnyComponent(Text(text: stringForCacheSize(strings: component.strings, size: ggValues[i]), font: Font.regular(13.0), color: component.theme.list.itemSecondaryTextColor)), // GHOST: see ggValues
                     environment: {},
                     containerSize: CGSize(width: 100.0, height: 100.0)
                 )
@@ -145,11 +148,11 @@ final class StorageKeepSizeComponent: Component {
                 component: AnyComponent(
                     SliderComponent(
                         content: .discrete(.init(
-                            valueCount: 4,
-                            value: maximumCacheSizeValues.firstIndex(where: { $0 == component.value }) ?? 0,
+                            valueCount: ggValues.count, // GHOST: see ggValues
+                            value: ggValues.firstIndex(where: { $0 == component.value }) ?? 0, // GHOST: see ggValues
                             markPositions: true,
                             valueUpdated: { value in
-                                let sizeValue = maximumCacheSizeValues[value]
+                                let sizeValue = ggValues[value] // GHOST: see ggValues
                                 component.updateValue(sizeValue)
                             }
                         )),

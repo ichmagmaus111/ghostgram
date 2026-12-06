@@ -38,6 +38,8 @@ public extension Peer {
     }
     
     func restrictionText(platform: String, contentSettings: ContentSettings) -> String? {
+        // GHOST: features may ignore platform restrictions (GGRestrictionHooks.peerRestriction)
+        if !ggPeerRestrictionApplies(self) { return nil }
         var restrictionInfo: PeerAccessRestrictionInfo?
         switch self {
         case let user as TelegramUser:
@@ -55,7 +57,7 @@ public extension Peer {
                 }
                 if rule.appliesTo(platform: platform, contentSettings: contentSettings) {
                     if !contentSettings.ignoreContentRestrictionReasons.contains(rule.reason) {
-                        return rule.text
+                        return ggExtrasRestrictionText(rule.text, reason: rule.reason, platform: rule.platform) // GHOST: «Код ограничения» (GGExtrasCoreHooks.restrictionText)
                     }
                 }
             }
@@ -270,6 +272,8 @@ public extension Peer {
     }
     
     var isCopyProtectionEnabled: Bool {
+        // GHOST: features may lift copy protection (GGRestrictionHooks.copyProtection)
+        if let value = ggCopyProtectionOverride(.peer(self)) { return value }
         switch self {
         case let group as TelegramGroup:
             return group.flags.contains(.copyProtectionEnabled)

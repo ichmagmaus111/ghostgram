@@ -45,6 +45,7 @@ import SliderContextItem
 import SaveProgressScreen
 import DirectMediaImageCache
 import PromptUI
+import GGHooks // GHOST: story points
 import AlertComponent
 
 public final class StoryAvailableReactions: Equatable {
@@ -1960,7 +1961,8 @@ public final class StoryItemSetContainerComponent: Component {
                         } else if component.slice.effectivePeer.id != component.context.account.peerId, !component.slice.item.storyItem.isPending, case let .user(user) = component.slice.peer, let botInfo = user.botInfo, botInfo.flags.contains(.canEdit) {
                             displayFooterViews = false
                         }
-                        if component.slice.item.storyItem.isForwardingDisabled {
+                        // GHOST: features may lift "forwarding disabled" (GGStoryHooks.forwardingDisabled)
+                        if GGStoryHooks.isForwardingDisabled(component.slice.item.storyItem) {
                             canShare = false
                         }
                         
@@ -3405,7 +3407,8 @@ public final class StoryItemSetContainerComponent: Component {
                             }
                         },
                         timeoutAction: nil,
-                        forwardAction: (!isLiveStream && component.slice.item.storyItem.isPublic && !component.slice.item.storyItem.isForwardingDisabled) ? { [weak self] in
+                        // GHOST: features may lift "forwarding disabled" (GGStoryHooks.forwardingDisabled)
+                        forwardAction: (!isLiveStream && component.slice.item.storyItem.isPublic && !GGStoryHooks.isForwardingDisabled(component.slice.item.storyItem)) ? { [weak self] in
                             guard let self else {
                                 return
                             }
@@ -7282,11 +7285,11 @@ public final class StoryItemSetContainerComponent: Component {
                 }
                 
                 let (settings, globalSettings, topSearchPeers, isContact, accountPeer) = result
-                
+
                 guard case let .user(accountUser) = accountPeer else {
                     return
                 }
-                
+
                 var isLiveStream = false
                 if case .liveStream = component.slice.item.storyItem.media {
                     isLiveStream = true
@@ -7553,7 +7556,7 @@ public final class StoryItemSetContainerComponent: Component {
                             }
                             self.beginPictureInPicture()
                         })))
-                    } else if !component.slice.item.storyItem.isForwardingDisabled {
+                    } else if !GGStoryHooks.isForwardingDisabled(component.slice.item.storyItem) { // GHOST: GGStoryHooks.forwardingDisabled
                         let saveText: String = component.strings.Story_Context_SaveToGallery
                         items.append(.action(ContextMenuActionItem(text: saveText, icon: { theme in
                             return generateTintedImage(image: UIImage(bundleImageName: accountUser.isPremium ? "Chat/Context Menu/Download" : "Chat/Context Menu/DownloadLocked"), color: theme.contextMenu.primaryColor)
@@ -7661,6 +7664,8 @@ public final class StoryItemSetContainerComponent: Component {
                 }
                 
                 let (tip, tipSignal) = self.getLinkedStickerPacks()
+                // GHOST: features add items to the story menu, e.g. «Прочитать» (GGStoryHooks.menuItems)
+                items = GGStoryHooks.appendMenuItems(items, context: component.context, peer: component.slice.peer, storyItem: component.slice.item.storyItem)
                 
                 let contextItems = ContextController.Items(id: 0, content: .list(items), tip: tip, tipSignal: tipSignal)
                                 

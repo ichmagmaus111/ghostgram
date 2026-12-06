@@ -9,7 +9,10 @@ swift_library(
     module_name = "Display",
     srcs = glob([
         "Source/**/*.swift",
-    ]),
+    ]) + [
+        # GHOST: font substitution point (GGFontHooks)
+        "//Ghostgram/GGHooks:DisplayHookSources",
+    ],
     copts = [
         "-warnings-as-errors",
     ],
@@ -20,6 +23,8 @@ swift_library(
     	"//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Markdown:Markdown",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
+        # GHOST: hook points
+        "//Ghostgram/GGCore:GGCore",
     ],
     visibility = [
         "//visibility:public",

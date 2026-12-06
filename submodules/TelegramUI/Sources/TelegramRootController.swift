@@ -33,6 +33,7 @@ import PeerInfoScreen
 import PeerInfoStoryGridScreen
 import ShareWithPeersScreen
 import ChatEmptyNode
+import GGHooks // GHOST: root and lifecycle points
 import NewsScreen
 
 private class DetailsChatPlaceholderNode: ASDisplayNode, NavigationDetailsPlaceholderNode {
@@ -268,9 +269,11 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
             strongSelf.pushViewController(debugController(sharedContext: strongSelf.context.sharedContext, context: strongSelf.context))
         }
         controllers.append(accountSettingsController)
+        // GHOST: features may reorder, hide or add tabs (GGRootHooks.tabControllers)
+        controllers = GGRootHooks.arrangeTabs(controllers, context: GGRootTabContext(context: self.context, contacts: contactsController, calls: showCallsTab ? callListController : nil, chatList: chatListController, settings: accountSettingsController))
                 
         let chatsIndex = controllers.firstIndex(where: { $0 === chatListController }) ?? 0
-        tabBarController.setControllers(controllers, selectedIndex: restoreSettignsController != nil ? (controllers.count - 1) : chatsIndex)
+        tabBarController.setControllers(controllers, selectedIndex: GGRootHooks.selectedIndex(controllers, preferred: restoreSettignsController != nil ? accountSettingsController : chatListController, fallback: restoreSettignsController != nil ? (controllers.count - 1) : chatsIndex)) // GHOST: selection after GGRootHooks.tabControllers
         
         self.contactsController = contactsController
         self.callListController = callListController
@@ -279,6 +282,8 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         self.accountSettingsController = accountSettingsController
         self.rootTabController = tabBarController
         self.pushViewController(tabBarController, animated: false)
+        // GHOST: per-account UI machinery of features starts here (GGLifecycleHooks.rootControllersDidLoad)
+        GGLifecycleHooks.notifyRootControllersDidLoad(context: self.context, navigationController: self)
     }
         
     public func updateRootControllers(showCallsTab: Bool, showNewsTab: Bool) {
@@ -297,6 +302,8 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         }
         controllers.append(self.chatListController!)
         controllers.append(self.accountSettingsController!)
+        // GHOST: features may reorder, hide or add tabs (GGRootHooks.tabControllers)
+        controllers = GGRootHooks.arrangeTabs(controllers, context: GGRootTabContext(context: self.context, contacts: self.contactsController!, calls: showCallsTab ? self.callListController : nil, chatList: self.chatListController!, settings: self.accountSettingsController!))
 
         // A removed selected tab would otherwise fall back to index 0 (Contacts): select Chats instead.
         var selectedIndex: Int?
@@ -842,7 +849,7 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
                         defer {
                             EngineTempBox.shared.dispose(tempFile)
                         }
-                        if let imageData = compressImageToJPEG(image, quality: 0.7, tempFilePath: tempFile.path) {
+                        if let imageData = compressImageToJPEG(image, quality: GGOutgoingImageHooks.jpegQuality(0.7, hd: false), tempFilePath: tempFile.path) { // GHOST: photo quality setting (GGOutgoingImageHooks.parameters)
                             media = .image(dimensions: dimensions, data: imageData, stickers: result.stickers)
                         }
                     case let .video(content, firstFrameImage, values, duration, dimensions):

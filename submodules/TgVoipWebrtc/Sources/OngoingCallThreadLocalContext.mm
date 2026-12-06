@@ -156,6 +156,23 @@ public:
 
     virtual ~WrappedAudioDeviceModuleIOS() {
         ActualStop();
+        GGCallAudioCoreRelease(_ggAudioCore); // GHOST: see ggSetAudioCore
+    }
+
+    // GHOST: Ghostgram call audio effects (silent mute, soundboard, voice effect, recording tap), set
+    // once on the worker thread before the device starts; every block below passes through it.
+    void ggSetAudioCore(GGCallAudioCore *core) {
+        GGCallAudioCoreRetain(core);
+        GGCallAudioCoreRelease(_ggAudioCore);
+        _ggAudioCore = core;
+    }
+
+    // GHOST: see ggSetAudioCore; returns the block to hand to the transports
+    const void *ggProcessCapture(const void *samples, size_t frames, size_t bytesPerFrame, size_t channels, uint32_t sampleRate) {
+        if (_ggAudioCore == nullptr || bytesPerFrame != channels * sizeof(int16_t)) {
+            return samples;
+        }
+        return GGCallAudioCoreProcessCapture(_ggAudioCore, (const int16_t *)samples, frames, channels, sampleRate);
     }
 
     virtual int32_t ActiveAudioLayer(AudioLayer *audioLayer) const override {
@@ -477,6 +494,7 @@ public:
         bool keyPressed,
         uint32_t& newMicLevel
     ) override {
+        audioSamples = ggProcessCapture(audioSamples, nSamples, nBytesPerSample, nChannels, samplesPerSec); // GHOST: call audio effects (set once before the device starts, so read without the mixer's lock)
         _mixer.forEachTransport([&](webrtc::AudioTransport *transport) {
             transport->RecordedDataIsAvailable(
                 audioSamples,
@@ -507,6 +525,7 @@ public:
         uint32_t& newMicLevel,
         std::optional<int64_t> estimatedCaptureTimeNS
     ) override {
+        audioSamples = ggProcessCapture(audioSamples, nSamples, nBytesPerSample, nChannels, samplesPerSec); // GHOST: call audio effects (set once before the device starts, so read without the mixer's lock)
         _mixer.forEachTransport([&](webrtc::AudioTransport *transport) {
             transport->RecordedDataIsAvailable(
                 audioSamples,
@@ -536,7 +555,12 @@ public:
         int64_t* elapsed_time_ms,
         int64_t* ntp_time_ms
     ) override {
-        return _mixer.needMorePlayData(nSamples, nBytesPerSample, nChannels, samplesPerSec, audioSamples, nSamplesOut, elapsed_time_ms, ntp_time_ms);
+        const auto result = _mixer.needMorePlayData(nSamples, nBytesPerSample, nChannels, samplesPerSec, audioSamples, nSamplesOut, elapsed_time_ms, ntp_time_ms); // GHOST: kept for the tap below
+        // GHOST: what is played goes to the call recording tap (GGCallAudio)
+        if (_ggAudioCore != nullptr && nSamplesOut != 0 && nBytesPerSample == nChannels * sizeof(int16_t)) {
+            GGCallAudioCoreTapPlayout(_ggAudioCore, (const int16_t *)audioSamples, nSamplesOut, nChannels, samplesPerSec);
+        }
+        return result;
     }
 
     virtual void PullRenderData(
@@ -666,6 +690,7 @@ public:
 private:
     bool _isStarted = false;
     tgcalls_ios::SharedAudioDeviceMixer _mixer;
+    GGCallAudioCore *_ggAudioCore = nullptr; // GHOST: see ggSetAudioCore
 };
 
 class WrappedChildAudioDeviceModule : public tgcalls::DefaultWrappedAudioDeviceModule {
@@ -748,6 +773,11 @@ public:
         return webrtc::make_ref_counted<WrappedChildAudioDeviceModule>(_audioDeviceModule, isActive);
     }
     
+    // GHOST: Ghostgram call audio effects of the owning SharedCallAudioDevice
+    void ggSetAudioCore(GGCallAudioCore *core) {
+        _audioDeviceModule->ggSetAudioCore(core);
+    }
+    
     virtual void start() override {
         RTC_DCHECK(tgcalls::StaticThreads::getThreads()->getWorkerThread()->IsCurrent());
         if (_legacyBehavior) {
@@ -819,6 +849,7 @@ static std::atomic<bool> sharedCallAudioDeviceLegacyBehavior{false};
 
 @implementation SharedCallAudioDevice {
     std::shared_ptr<tgcalls::ThreadLocalObject<tgcalls::SharedAudioDeviceModule>> _audioDeviceModule;
+    GGCallAudioEffects *_ggAudioEffects; // GHOST: call audio effects of this device
     bool _legacyBehavior;
     bool _didReceiveAudioSessionState;
     bool _isAudioSessionActive;
@@ -854,11 +885,21 @@ static std::atomic<bool> sharedCallAudioDeviceLegacyBehavior{false};
                 handler(started, failure.empty() ? nil : [NSString stringWithUTF8String:failure.c_str()], failedAttempts);
             }
         };
-        _audioDeviceModule.reset(new tgcalls::ThreadLocalObject<tgcalls::SharedAudioDeviceModule>(tgcalls::StaticThreads::getThreads()->getWorkerThread(), [disableRecording, enableSystemMute, legacyBehavior, onStartResult]() mutable {
-            return std::static_pointer_cast<tgcalls::SharedAudioDeviceModule>(std::make_shared<SharedAudioDeviceModuleImpl>(disableRecording, enableSystemMute, legacyBehavior, onStartResult));
+        // GHOST: the device's call audio effects (GGCallAudio)
+        _ggAudioEffects = [[GGCallAudioEffects alloc] init];
+        GGCallAudioEffects *ggAudioEffects = _ggAudioEffects;
+        _audioDeviceModule.reset(new tgcalls::ThreadLocalObject<tgcalls::SharedAudioDeviceModule>(tgcalls::StaticThreads::getThreads()->getWorkerThread(), [disableRecording, enableSystemMute, legacyBehavior, onStartResult, ggAudioEffects]() mutable {
+            auto impl = std::make_shared<SharedAudioDeviceModuleImpl>(disableRecording, enableSystemMute, legacyBehavior, onStartResult);
+            impl->ggSetAudioCore(ggAudioEffects.core); // GHOST: see above
+            return std::static_pointer_cast<tgcalls::SharedAudioDeviceModule>(impl);
         }));
     }
     return self;
+}
+
+// GHOST: see _ggAudioEffects
+- (GGCallAudioEffects * _Nonnull)ggAudioEffects {
+    return _ggAudioEffects;
 }
 
 - (void)dealloc {

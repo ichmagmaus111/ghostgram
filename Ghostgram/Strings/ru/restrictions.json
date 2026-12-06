@@ -1,0 +1,19 @@
+{
+  "restrictions.copy.failed#few": "{count} сообщения не отправлены копией: медиа не удалось скачать.",
+  "restrictions.copy.failed#many": "{count} сообщений не отправлено копией: медиа не удалось скачать.",
+  "restrictions.copy.failed#one": "{count} сообщение не отправлено копией: медиа не удалось скачать.",
+  "restrictions.copy.failed#other": "{count} сообщения не отправлено копией: медиа не удалось скачать.",
+  "restrictions.copy.sent": "Отправлено копией",
+  "restrictions.copy.unsupported#few": "{count} сообщения нельзя отправить копией (опросы, игры и подобное).",
+  "restrictions.copy.unsupported#many": "{count} сообщений нельзя отправить копией (опросы, игры и подобное).",
+  "restrictions.copy.unsupported#one": "{count} сообщение нельзя отправить копией (опросы, игры и подобное).",
+  "restrictions.copy.unsupported#other": "{count} сообщения нельзя отправить копией (опросы, игры и подобное).",
+  "restrictions.copy.unsupportedTitle": "Не всё удалось скопировать",
+  "restrictions.keptMedia.failed": "Не удалось отметить медиа открытым",
+  "restrictions.keptMedia.markOpened": "Отметить открытым",
+  "restrictions.keptMedia.markedOpened": "Отправитель увидит, что медиа открыто",
+  "restrictions.menu.blockAds": "Без рекламы",
+  "restrictions.menu.blockAdsInfo": "Спонсорские сообщения в каналах, ботах и видео не загружаются",
+  "restrictions.menu.revealSpoilers": "Анти-спойлер",
+  "restrictions.menu.revealSpoilersInfo": "Текст и медиа под спойлером видны сразу"
+}

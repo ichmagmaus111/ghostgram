@@ -858,7 +858,7 @@ public final class ManagedAudioSessionImpl: NSObject, ManagedAudioSession {
     }
     
     private func setupOutputMode(_ outputMode: AudioSessionOutputMode, type: ManagedAudioSessionType) throws {
-        try applyAudioSessionOutputMode(outputMode, type: type, isHeadsetPluggedIn: self.isHeadsetPluggedInValue)
+        try applyAudioSessionOutputMode(outputMode, type: type, isHeadsetPluggedIn: self.isHeadsetPluggedInValue) // GHOST: the built-in microphone hook is inside (GGAudioSessionHooks)
     }
     
     private func activate() {

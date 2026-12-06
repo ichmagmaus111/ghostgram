@@ -53,6 +53,10 @@ func setServerPinnedItemIds(transaction: Transaction, groupId: PeerGroupId, serv
         Logger.shared.log("State", "pinned chats \(groupId.rawValue): the server's list read is older than the sync's write answered since; taking the write's")
         server = written
     }
+    // GHOST: features keep a local tail of pins beyond the server's limit (GGPinnedChatsHooks.listFromServer). Every
+    // writer of the server's list comes here since 13.5 (reset, chat-list page, pinned-order push); the tail joins
+    // `server`, so the merge below keeps it and the queued entry's base holds it, as the stored list did in 13.2.
+    server = ggPinnedItemIdsFromServer(server, groupId: groupId, local: local, transaction: transaction)
     let logPeerId = pinnedChatsLogPeerId(groupId)
     var queued: (index: Int32, base: [PinnedItemId])?
     transaction.operationLogEnumerateEntries(peerId: logPeerId, tag: OperationLogTags.SynchronizePinnedChats, { entry in
@@ -88,7 +92,9 @@ private let pinnedSavedChatsLogPeerId = PeerId(namespace: PeerId.Namespace._inte
 /// its base are kept and the entry's base becomes `server`; with none the server's order is written as it is (the
 /// truth-server plan's decision 7; owner, 2026-11-03: "Fix the loop, both paths (Recommended)"). A page wrote the
 /// server's order over a local pin still queued, which its sync then read as no change.
-func setServerSavedChatsPinnedThreads(transaction: Transaction, accountPeerId: PeerId, server serverThreadIds: [Int64]) {
+func setServerSavedChatsPinnedThreads(transaction: Transaction, accountPeerId: PeerId, server readServerThreadIds: [Int64]) {
+    // GHOST: features keep a local tail of «Избранное» pins (GGPinnedChatsHooks.listFromServer), as above
+    let serverThreadIds = ggPinnedSavedThreadIdsFromServer(readServerThreadIds, peerId: accountPeerId, accountPeerId: accountPeerId, transaction: transaction)
     let server = serverThreadIds.map { PinnedItemId.peer(PeerId($0)) }
     var queued: (index: Int32, base: [PinnedItemId])?
     transaction.operationLogEnumerateEntries(peerId: pinnedSavedChatsLogPeerId, tag: OperationLogTags.SynchronizePinnedSavedChats, { entry in

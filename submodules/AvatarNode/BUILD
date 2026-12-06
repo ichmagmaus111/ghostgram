@@ -5,7 +5,10 @@ swift_library(
     module_name = "AvatarNode",
     srcs = glob([
         "Sources/**/*.swift",
-    ]),
+    ]) + [
+        # GHOST: avatar shape point (square avatars, W2-5)
+        "//Ghostgram/Features/Interface:AvatarNodePointSources",
+    ],
     copts = [
         "-warnings-as-errors",
     ],
@@ -24,6 +27,8 @@ swift_library(
         "//submodules/ComponentFlow",
         "//submodules/TelegramUI/Components/Stories/AvatarStoryIndicatorComponent",
         "//submodules/DirectMediaImageCache",
+        # GHOST: hook points
+        "//Ghostgram/GGCore:GGCore",
         "//submodules/AvatarPlaceholderColors",
     ],
     visibility = [

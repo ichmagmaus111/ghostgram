@@ -1,6 +1,7 @@
 import Foundation
 import SwiftSignalKit
 import Postbox
+import GGCore // GHOST: hook points (GGHookPoint.isEmpty)
 internal import TelegramApi
 
 /// What the reset's transaction writes from the network.
@@ -348,6 +349,9 @@ private func writeAccountReset(postbox: Postbox, network: Network, accountPeerId
             if !keptAboveTop.isEmpty {
                 Logger.shared.log("State", "account reset: kept the stored messages above the tops of \(keptAboveTop.sorted()) (channels, and private chats or basic groups with the account's stored pts past the reset's)")
             }
+            // GHOST: a message a feature already keeps after its deletion stays (GGUpdateHooks.keptMessages). Others are
+            // not captured here: the tail may hold a message newer than the answer, which is not deleted at all
+            if !ghostTail.isEmpty && !GGUpdateHooks.keptMessages.isEmpty { let ggKept = ggMessageIdsAlreadyKept(ghostTail, transaction: transaction); ghostTail = ghostTail.filter { !ggKept.contains($0) } }
             if !ghostTail.isEmpty {
                 let deletedIds = deleteStoredMessagesAsReceivedDeletion(transaction: transaction, mediaBox: postbox.mediaBox, ids: ghostTail)
                 Logger.shared.log("State", "account reset: deleted \(deletedIds.count) stored message(s) above the fetched top messages")

@@ -1,0 +1,23 @@
+{
+  "restrictions.copy.failed#few": "لم تُرسل {count} رسائل كنسخة: تعذّر تنزيل الوسائط.",
+  "restrictions.copy.failed#many": "لم تُرسل {count} رسالة كنسخة: تعذّر تنزيل الوسائط.",
+  "restrictions.copy.failed#one": "لم تُرسل رسالة واحدة كنسخة: تعذّر تنزيل الوسائط.",
+  "restrictions.copy.failed#other": "لم تُرسل {count} رسالة كنسخة: تعذّر تنزيل الوسائط.",
+  "restrictions.copy.failed#two": "لم تُرسل رسالتان كنسخة: تعذّر تنزيل الوسائط.",
+  "restrictions.copy.failed#zero": "لم تُرسل {count} رسالة كنسخة: تعذّر تنزيل الوسائط.",
+  "restrictions.copy.sent": "أُرسلت كنسخة",
+  "restrictions.copy.unsupported#few": "لا يمكن إرسال {count} رسائل كنسخة (الاستطلاعات والألعاب وما شابه).",
+  "restrictions.copy.unsupported#many": "لا يمكن إرسال {count} رسالة كنسخة (الاستطلاعات والألعاب وما شابه).",
+  "restrictions.copy.unsupported#one": "لا يمكن إرسال رسالة واحدة كنسخة (الاستطلاعات والألعاب وما شابه).",
+  "restrictions.copy.unsupported#other": "لا يمكن إرسال {count} رسالة كنسخة (الاستطلاعات والألعاب وما شابه).",
+  "restrictions.copy.unsupported#two": "لا يمكن إرسال رسالتين كنسخة (الاستطلاعات والألعاب وما شابه).",
+  "restrictions.copy.unsupported#zero": "لا يمكن إرسال {count} رسالة كنسخة (الاستطلاعات والألعاب وما شابه).",
+  "restrictions.copy.unsupportedTitle": "تعذّر نسخ بعض الرسائل",
+  "restrictions.keptMedia.failed": "تعذّر وضع علامة «مفتوحة» على الوسائط",
+  "restrictions.keptMedia.markOpened": "وضع علامة «مفتوحة»",
+  "restrictions.keptMedia.markedOpened": "سيرى المرسل أن الوسائط فُتحت",
+  "restrictions.menu.blockAds": "بدون إعلانات",
+  "restrictions.menu.blockAdsInfo": "لا تُحمَّل الرسائل المموّلة في القنوات والبوتات ومقاطع الفيديو",
+  "restrictions.menu.revealSpoilers": "إظهار المحتوى المخفي",
+  "restrictions.menu.revealSpoilersInfo": "يظهر النص والوسائط المخفية مباشرة دون الحاجة إلى النقر"
+}

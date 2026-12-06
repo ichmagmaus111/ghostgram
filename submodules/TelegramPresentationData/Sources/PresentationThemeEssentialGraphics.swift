@@ -192,6 +192,11 @@ public final class PrincipalThemeEssentialGraphics {
     
     public let dateStaticBackground: UIImage
     public let dateFloatingBackground: UIImage
+
+    // GHOST: liquid-glass bubbles (2026-11-09): the bubbles' fill (its first colour, opaque) and the theme's side
+    public let ggIncomingFillColor: UIColor
+    public let ggOutgoingFillColor: UIColor
+    public let ggIsDark: Bool
     
     public let radialIndicatorFileIconIncoming: UIImage
     public let radialIndicatorFileIconOutgoing: UIImage
@@ -210,6 +215,10 @@ public final class PrincipalThemeEssentialGraphics {
         
         let incoming: PresentationThemeBubbleColorComponents = wallpaper.isEmpty ? theme.message.incoming.bubble.withoutWallpaper : theme.message.incoming.bubble.withWallpaper
         let outgoing: PresentationThemeBubbleColorComponents = wallpaper.isEmpty ? theme.message.outgoing.bubble.withoutWallpaper : theme.message.outgoing.bubble.withWallpaper
+        // GHOST: liquid-glass bubbles tint their glass with the bubble's own colour (ChatMessageBackground)
+        self.ggIncomingFillColor = (incoming.fill.first ?? UIColor(white: presentationTheme.overallDarkAppearance ? 0.15 : 1.0, alpha: 1.0)).withAlphaComponent(1.0)
+        self.ggOutgoingFillColor = (outgoing.fill.first ?? UIColor(white: presentationTheme.overallDarkAppearance ? 0.15 : 1.0, alpha: 1.0)).withAlphaComponent(1.0)
+        self.ggIsDark = presentationTheme.overallDarkAppearance
 
         var incomingGradientColors: [UIColor]?
         if Set(incoming.fill.map(\.argb)).count > 1 {

@@ -5,11 +5,17 @@ swift_library(
     module_name = "ChatMessageItemImpl",
     srcs = glob([
         "Sources/**/*.swift",
-    ]),
+    ]) + [
+        # GHOST: online dot on authors' avatars (W2-4)
+        "//Ghostgram/Features/Appearance:ChatMessageItemImplSources",
+    ],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
+        # GHOST: appearance snapshot, online dot (W2-4)
+        "//Ghostgram/Features/Appearance:GGAppearanceSettings",
+        "//submodules/PeerOnlineMarkerNode:PeerOnlineMarkerNode",
         "//submodules/TelegramUI/Components/StaticGlassBackground",
         "//submodules/TelegramUI/Components/GlassBackgroundComponent",
         "//submodules/AsyncDisplayKit",

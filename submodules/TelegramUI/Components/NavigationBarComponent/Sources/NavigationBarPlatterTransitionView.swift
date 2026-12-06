@@ -1006,13 +1006,19 @@ public final class NavigationBarPlatterTransitionView: UIView {
             add(platter.glass.layer, "bounds", bounds)
         }
         let glassSizes = glassFrames.map { CGSize(width: max(0.0, $0.width), height: max(0.0, $0.height)) }
-        platter.glass.animateShape(sizes: glassSizes, cornerRadii: zip(glassSizes, times).map { platter.cornerRadius(size: $0.0, at: $0.1) }, timing: timing, isDark: platter.isDark, tintColor: platter.tint)
+        // GHOST: shaped buttons (square avatars) keep their glass through the morph (nil = Telegram's shape, `Platter.roundness`)
+        let ggGlassItems: [(view: UIView, height: CGFloat, presence: [CGFloat])] = platter.items.map { items in (view: items.view, height: items.frame.height, presence: times.map { 1.0 - max(0.0, min(1.0, items.appearance.value(at: $0))) }) }
+        let ggRadii = ggNavigationGlassCornerRadii(sizes: glassSizes, items: ggGlassItems) // GHOST: see above
+        platter.glass.animateShape(sizes: glassSizes, cornerRadii: zip(glassSizes, times).enumerated().map { min(platter.cornerRadius(size: $0.element.0, at: $0.element.1), ggRadii?[$0.offset] ?? .greatestFiniteMagnitude) } /* GHOST: see above */, timing: timing, isDark: platter.isDark, tintColor: platter.tint)
         if let fadingContainer = platter.fadingContainer, let fadingGlass = platter.fadingGlass, let fadingTint = platter.fadingTint {
             add(fadingContainer.layer, "opacity", zip(times, dematerializations).map { NSNumber(value: Float(max(0.0, min(1.0, platter.tintFade.value(at: $0.0))) * (1.0 - $0.1))) })
             fadingContainer.animateSize(width: platter.width, height: platter.height, timing: timing, isDark: platter.isDark)
             add(fadingGlass.layer, "position", glassCenters)
             add(fadingGlass.layer, "bounds", bounds)
+            let ggFadingSizes = times.map { CGSize(width: max(0.0, platter.width.value(at: $0)), height: max(0.0, platter.height.value(at: $0))) } // GHOST: see above
+            if let ggRadii = ggNavigationGlassCornerRadii(sizes: ggFadingSizes, items: ggGlassItems) { fadingGlass.animateShape(sizes: ggFadingSizes, cornerRadii: ggRadii, timing: timing, isDark: platter.isDark, tintColor: fadingTint) } else { // GHOST: see above
             fadingGlass.animateShape(width: platter.width, height: platter.height, timing: timing, isDark: platter.isDark, tintColor: fadingTint)
+            } // GHOST: see above
         }
         if let glowView = platter.glowView {
             glowView.animate(sizes: glassFrames.map { $0.size }, glows: times.map { platter.glow.value(at: $0) }, timing: timing, isDark: platter.isDark)
@@ -1129,12 +1135,13 @@ public final class NavigationBarPlatterTransitionView: UIView {
             glassFrame = frame
             platter.glass.frame = bounds
         }
-        platter.glass.update(size: glassFrame.size, cornerRadius: platter.cornerRadius(size: glassFrame.size, at: self.time), isDark: platter.isDark, tintColor: platter.tint, isInteractive: false, transition: .immediate)
+        let ggGlassItems: [(view: UIView, height: CGFloat, presence: [CGFloat])] = platter.items.map { items in (view: items.view, height: items.frame.height, presence: [1.0 - max(0.0, min(1.0, items.appearance.value(at: self.time)))]) } // GHOST: square avatars keep their glass
+        platter.glass.update(size: glassFrame.size, cornerRadius: min(platter.cornerRadius(size: glassFrame.size, at: self.time), ggNavigationGlassCornerRadii(sizes: [glassFrame.size], items: ggGlassItems)?.first ?? .greatestFiniteMagnitude) /* GHOST: see above */, isDark: platter.isDark, tintColor: platter.tint, isInteractive: false, transition: .immediate)
         if let fadingContainer = platter.fadingContainer, let fadingGlass = platter.fadingGlass, let fadingTint = platter.fadingTint {
             fadingContainer.layer.opacity = Float(max(0.0, min(1.0, platter.tintFade.value(at: self.time))) * (1.0 - d))
             fadingContainer.update(size: frame.size, isDark: platter.isDark, transition: .immediate)
             fadingGlass.frame = bounds
-            fadingGlass.update(size: frame.size, cornerRadius: min(frame.width, frame.height) * 0.5, isDark: platter.isDark, tintColor: fadingTint, isInteractive: false, transition: .immediate)
+            fadingGlass.update(size: frame.size, cornerRadius: ggNavigationGlassCornerRadii(sizes: [frame.size], items: ggGlassItems)?.first ?? min(frame.width, frame.height) * 0.5 /* GHOST: square avatars keep their glass */, isDark: platter.isDark, tintColor: fadingTint, isInteractive: false, transition: .immediate)
         }
         platter.itemsHost.alpha = 1.0 - d
         if let glowView = platter.glowView {

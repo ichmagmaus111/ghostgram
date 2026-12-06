@@ -35,6 +35,9 @@ private func pendingThreadReadItems(_ entry: PreferencesEntry?) -> [PendingThrea
 /// by `managedThreadReadPushes`: `messages.readSavedHistory` for a monoforum (the thread is the sub-peer),
 /// `messages.readDiscussion` otherwise.
 func addPendingThreadRead(transaction: Transaction, peerId: PeerId, threadId: Int64, maxId: Int32) {
+    // GHOST: features may keep a topic / thread read on the device (GGPresenceHooks.sendReadReceipt): nothing is queued,
+    // so nothing goes to the server. Every interactive thread read comes here since 13.5 (R-6)
+    if !ggShouldSendThreadReadReceipt(transaction: transaction, peerId: peerId, threadId: threadId, maxId: maxId) { return }
     transaction.updatePreferencesEntry(key: PreferencesKeys.pendingThreadReads, { entry in
         var items = pendingThreadReadItems(entry)
         if let index = items.firstIndex(where: { $0.peerId == peerId.toInt64() && $0.threadId == threadId }) {

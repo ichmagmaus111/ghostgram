@@ -22,6 +22,7 @@ import AvatarPlaceholderColors
 import CoreServices
 import ImageIO
 import UniformTypeIdentifiers
+import GGFeaturesShared // GHOST: Swiftgram-parity settings read by the extension (W5-SG)
 
 private let queue = Queue()
 
@@ -730,6 +731,26 @@ private struct NotificationContent: CustomStringConvertible {
     }
 }
 
+// GHOST: the content point decides before generate(): it writes the text into attributedBody (custom emoji) and donates a Siri intent with it (GGNotificationServiceHooks.content)
+private extension NotificationContent {
+    func ggGenerate() -> UNNotificationContent {
+        switch ggNotificationPreparation(title: self.title, subtitle: self.subtitle, body: self.body, userInfo: self.userInfo) {
+        case .unchanged:
+            return self.generate()
+        case .hidden:
+            return UNNotificationContent()
+        case let .hiddenBody(text):
+            var content = self
+            content.body = text
+            content.customEmoji = []
+            content.resolvedEmojiFiles = [:]
+            content.attachments = []
+            content.isLockedMessage = text
+            return content.generate()
+        }
+    }
+}
+
 private func getCurrentRenderedTotalUnreadCount(accountManager: AccountManager<TelegramAccountManagerTypes>, postbox: Postbox) -> Signal<(Int32, RenderedTotalUnreadCountType), NoError> {
     let counters = postbox.transaction { transaction -> ChatListTotalUnreadState in
         return transaction.getTotalUnreadState(groupId: .root)
@@ -797,6 +818,9 @@ private final class NotificationServiceHandler {
             return nil
         }
 
+        // GHOST: Ghostgram core and the shared part of the features, before any account opens (FOUNDATION_SPEC §2)
+        ggNotificationServiceDidStart(appGroupPath: appGroupUrl.path)
+
         let rootPath = rootPathForBasePath(appGroupUrl.path)
 
         TempBox.initializeShared(basePath: rootPath, processType: "notification", launchSpecificId: Int64.random(in: Int64.min ... Int64.max))
@@ -813,6 +837,8 @@ private final class NotificationServiceHandler {
         let appVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "unknown"
 
         self.accountManager = setupAccountManager(basePath: rootPath + "/accounts-metadata", isTemporary: true, isReadOnly: false, useCaches: false, removeDatabaseOnError: false)
+        // GHOST: Ghostgram's own requests follow the user's SOCKS5 proxy (GGNetwork, W1-1 bridge)
+        ggCoreAttachProxySettings(accountManager: self.accountManager)
 
         let deviceSpecificEncryptionParameters = BuildConfig.deviceSpecificEncryptionParameters(rootPath, baseAppBundleId: baseAppBundleId)
         self.encryptionParameters = ValueBoxEncryptionParameters(forceEncryptionIfNoSet: false, key: ValueBoxEncryptionParameters.Key(data: deviceSpecificEncryptionParameters.key)!, salt: ValueBoxEncryptionParameters.Salt(data: deviceSpecificEncryptionParameters.salt)!)
@@ -932,8 +958,7 @@ private final class NotificationServiceHandler {
             guard let strongSelf = self, let recordId = recordId else {
                 Logger.shared.log("NotificationService \(episode)", "Couldn't find a matching decryption key")
 
-                let content = NotificationContent(isLockedMessage: nil)
-                updateCurrentContent(content)
+                // GHOST: a failure, not a drop: no content, so the original push is shown (GGEmptyNotifications)
                 completed()
 
                 return
@@ -954,8 +979,7 @@ private final class NotificationServiceHandler {
                 guard let stateManager = stateManager else {
                     Logger.shared.log("NotificationService \(episode)", "Didn't receive stateManager")
 
-                    let content = NotificationContent(isLockedMessage: nil)
-                    updateCurrentContent(content)
+                    // GHOST: a failure, not a drop: no content, so the original push is shown (GGEmptyNotifications)
                     completed()
                     return
                 }
@@ -971,7 +995,7 @@ private final class NotificationServiceHandler {
                 // extension runs out of time, already names the account. Only when it is named:
                 // every transaction here takes the database write lock the app may hold.
                 let recipientAccountName: Signal<String?, NoError>
-                if notificationsNameRecipientAccount(records: records.records, notificationsFromAllAccounts: inAppNotificationSettings.displayNotificationsFromAllAccounts, isCurrentAccount: isCurrentAccount) {
+                if notificationsNameRecipientAccount(records: records.records, notificationsFromAllAccounts: inAppNotificationSettings.displayNotificationsFromAllAccounts, isCurrentAccount: isCurrentAccount) && !GGExtrasPolicy.hidesRecipientAccountInNotifications { // GHOST: «Не называть аккаунт в уведомлениях» (GGExtrasPolicy)
                     recipientAccountName = stateManager.postbox.transaction { transaction -> String? in
                         return notificationRecipientAccountName(accountPeer: transaction.getPeer(accountPeerId).flatMap(EnginePeer.init))
                     }
@@ -985,8 +1009,7 @@ private final class NotificationServiceHandler {
                     recipientAccountName
                 ) |> deliverOn(strongSelf.queue)).start(next: { notificationsKey, notificationSoundList, recipientAccountName in
                     guard let strongSelf = self else {
-                        let content = NotificationContent(isLockedMessage: nil)
-                        updateCurrentContent(content)
+                        // GHOST: a failure, not a drop: no content, so the original push is shown (GGEmptyNotifications)
                         completed()
 
                         return
@@ -994,8 +1017,7 @@ private final class NotificationServiceHandler {
                     guard let notificationsKey = notificationsKey else {
                         Logger.shared.log("NotificationService \(episode)", "Didn't receive decryption key")
 
-                        let content = NotificationContent(isLockedMessage: nil)
-                        updateCurrentContent(content)
+                        // GHOST: a failure, not a drop: no content, so the original push is shown (GGEmptyNotifications)
                         completed()
 
                         return
@@ -1003,8 +1025,7 @@ private final class NotificationServiceHandler {
                     guard let decryptedPayload = decryptedNotificationPayload(key: notificationsKey, data: payloadData) else {
                         Logger.shared.log("NotificationService \(episode)", "Couldn't decrypt payload")
 
-                        let content = NotificationContent(isLockedMessage: nil)
-                        updateCurrentContent(content)
+                        // GHOST: a failure, not a drop: no content, so the original push is shown (GGEmptyNotifications)
                         completed()
 
                         return
@@ -1012,8 +1033,7 @@ private final class NotificationServiceHandler {
                     guard let payloadJson = try? JSONSerialization.jsonObject(with: decryptedPayload, options: []) as? [String: Any] else {
                         Logger.shared.log("NotificationService \(episode)", "Couldn't process payload as JSON")
 
-                        let content = NotificationContent(isLockedMessage: nil)
-                        updateCurrentContent(content)
+                        // GHOST: a failure, not a drop: no content, so the original push is shown (GGEmptyNotifications)
                         completed()
 
                         return
@@ -1211,6 +1231,7 @@ private final class NotificationServiceHandler {
                         if let aps = payloadJson["aps"] as? [String: Any], var peerId = peerId {
                             var content: NotificationContent = NotificationContent(isLockedMessage: isLockedMessage)
                             content.recipientAccountName = recipientAccountName
+                            ggMarkNotificationContent(&content.userInfo, payload: payloadJson) // GHOST: pinned / mention flags for GGNotificationServiceHooks.content
                             if let alert = aps["alert"] as? [String: Any] {
                                 if let topicTitleValue = payloadJson["topic_title"] as? String {
                                     topicTitle = topicTitleValue
@@ -1532,6 +1553,7 @@ private final class NotificationServiceHandler {
 
                                 let pollCompletion: (NotificationContent, Message?) -> Void = { content, storedMessage in
                                     var content = content
+                                    ggMarkNotificationContent(&content.userInfo, media: storedMessage?.media.first) // GHOST: a «pinned» service message (GGNotificationServiceHooks.content); 13.5 passes the fetched message, 13.2 passed its first media
 
                                     queue.async {
                                         guard let strongSelf = self, let stateManager = strongSelf.stateManager else {
@@ -2473,15 +2495,17 @@ private final class NotificationServiceHandler {
                         case let .deleteMessage(ids):
                             Logger.shared.log("NotificationService \(episode)", "Will delete messages \(ids)")
                             let mediaBox = stateManager.postbox.mediaBox
+                            let ggDeletedIds = Atomic<[MessageId]>(value: ids) // GHOST: a kept message keeps its banner (GGUpdateHooks.messagesWillBeDeleted)
                             let _ = (stateManager.postbox.transaction { transaction -> Void in
-                                _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, deleteMedia: true)
+                                // GHOST: features may keep deleted messages; the extension hands them to the app (GGUpdateHooks.messagesWillBeDeleted)
+                                _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ggDeletedIds.modify { _ in GGUpdateHooks.messageIdsToDelete(ids, source: .remoteUpdate, transaction: transaction, accountPeerId: stateManager.accountPeerId) }, deleteMedia: true)
                             }
                             |> deliverOn(strongSelf.queue)).start(completed: {
                                 UNUserNotificationCenter.current().getDeliveredNotifications(completionHandler: { notifications in
                                     var removeIdentifiers: [String] = []
                                     for notification in notifications {
                                         if let peerIdString = notification.request.content.userInfo["peerId"] as? String, let peerIdValue = Int64(peerIdString), let messageIdString = notification.request.content.userInfo["msg_id"] as? String, let messageIdValue = Int32(messageIdString) {
-                                            for id in ids {
+                                            for id in ggDeletedIds.with({ $0 }) { // GHOST: only really deleted messages lose their banner
                                                 if PeerId(peerIdValue) == id.peerId && messageIdValue == id.id {
                                                     removeIdentifiers.append(notification.request.identifier)
                                                 }
@@ -2686,6 +2710,7 @@ final class NotificationService: UNNotificationServiceExtension {
     private let content = Atomic<NotificationContent?>(value: nil)
     private var contentHandler: ((UNNotificationContent) -> Void)?
     private var episode: String?
+    private var ggRequestIdentifier = "" // GHOST: the push whose empty placeholder is removed once delivered (GGEmptyNotifications)
     
     override init() {
         super.init()
@@ -2697,6 +2722,7 @@ final class NotificationService: UNNotificationServiceExtension {
         
         self.initialContent = request.content
         self.contentHandler = contentHandler
+        self.ggRequestIdentifier = request.identifier // GHOST: see ggRequestIdentifier
 
         self.impl = nil
 
@@ -2720,10 +2746,11 @@ final class NotificationService: UNNotificationServiceExtension {
                         
                         strongSelf.contentHandler = nil
                         
+                        // GHOST: features may rewrite the delivered content (GGNotificationServiceHooks.content); an empty one goes as a placeholder that is removed (GGEmptyNotifications)
                         if let content = content.with({ $0 }) {
-                            contentHandler(content.generate())
+                            ggDeliverNotificationContent(ggNotificationContent(content.ggGenerate()), requestIdentifier: request.identifier, to: contentHandler) // GHOST: see above; the decision is taken before generate() too
                         } else if let initialContent = strongSelf.initialContent {
-                            contentHandler(initialContent)
+                            ggDeliverNotificationContent(ggNotificationContent(initialContent), requestIdentifier: request.identifier, to: contentHandler) // GHOST: see above
                         }
                     } else {
                         Logger.shared.log("NotificationService \(episode)", "Attempted to repeatedly complete handling notification")
@@ -2747,10 +2774,11 @@ final class NotificationService: UNNotificationServiceExtension {
             
             Logger.shared.log("NotificationService \(self.episode ?? "???")", "Completing due to serviceExtensionTimeWillExpire")
             
+            // GHOST: features may rewrite the delivered content (GGNotificationServiceHooks.content); an empty one goes as a placeholder that is removed (GGEmptyNotifications)
             if let content = self.content.with({ $0 }) {
-                contentHandler(content.generate())
+                ggDeliverNotificationContent(ggNotificationContent(content.ggGenerate()), requestIdentifier: self.ggRequestIdentifier, to: contentHandler) // GHOST: see above; the decision is taken before generate() too
             } else if let initialContent = self.initialContent {
-                contentHandler(initialContent)
+                ggDeliverNotificationContent(ggNotificationContent(initialContent), requestIdentifier: self.ggRequestIdentifier, to: contentHandler) // GHOST: see above
             }
         }
     }

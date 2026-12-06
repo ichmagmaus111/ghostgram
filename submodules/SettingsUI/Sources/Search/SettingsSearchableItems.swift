@@ -59,6 +59,8 @@ enum SettingsSearchableItemIcon {
     case myProfile
     case gift
     case powerSaving
+    // GHOST: Ghostgram rows in Telegram's settings search (GGSettingsSearchBridge.swift)
+    case ghostgram
 }
 
 public enum SettingsSearchableItemPresentation {
@@ -4465,6 +4467,9 @@ func settingsSearchableItems(
         
         let helpItems = helpSearchableItems(context: context)
         allItems.append(contentsOf: helpItems)
+        
+        // GHOST: Ghostgram menu rows (GGSettingsSearchBridge.swift)
+        allItems.append(contentsOf: ggSettingsSearchableItems(context: context))
                 
         let deleteAccount = SettingsSearchableItem(
             id: "delete-account",

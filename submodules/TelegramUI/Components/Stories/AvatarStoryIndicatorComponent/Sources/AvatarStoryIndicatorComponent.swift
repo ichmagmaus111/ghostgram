@@ -5,6 +5,19 @@ import ComponentFlow
 import HierarchyTrackingLayer
 import TelegramPresentationData
 
+// GHOST: a rounded square from the middle of its top edge, clockwise on screen — the progress ring of a
+// rounded-rect avatar (square avatars) fills and dashes along it.
+private func ggRoundedRingPathFromTop(_ rect: CGRect, cornerRadius: CGFloat) -> CGPath {
+    let path = CGMutablePath()
+    path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+    path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.minY), tangent2End: CGPoint(x: rect.maxX, y: rect.maxY), radius: cornerRadius)
+    path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.maxY), tangent2End: CGPoint(x: rect.minX, y: rect.maxY), radius: cornerRadius)
+    path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.maxY), tangent2End: CGPoint(x: rect.minX, y: rect.minY), radius: cornerRadius)
+    path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.minY), tangent2End: CGPoint(x: rect.midX, y: rect.minY), radius: cornerRadius)
+    path.closeSubpath()
+    return path
+}
+
 private extension CGFloat {
     func remap(fromLow: CGFloat, fromHigh: CGFloat, toLow: CGFloat, toHigh: CGFloat) -> CGFloat {
         guard (fromHigh - fromLow) != 0 else {
@@ -427,6 +440,8 @@ public final class AvatarStoryIndicatorComponent: Component {
     public let counters: Counters?
     public let progress: Progress?
     public let isRoundedRect: Bool
+    // GHOST: corner radius of the rounded-rect ring as a fraction of its diameter (square avatars; Telegram: 0.27)
+    public let roundedRectCornerFraction: CGFloat
     
     public init(
         hasUnseen: Bool,
@@ -437,7 +452,8 @@ public final class AvatarStoryIndicatorComponent: Component {
         inactiveLineWidth: CGFloat,
         counters: Counters?,
         progress: Progress? = nil,
-        isRoundedRect: Bool = false
+        isRoundedRect: Bool = false,
+        roundedRectCornerFraction: CGFloat = 0.27 // GHOST: see the property
     ) {
         self.hasUnseen = hasUnseen
         self.hasUnseenCloseFriendsItems = hasUnseenCloseFriendsItems
@@ -448,6 +464,7 @@ public final class AvatarStoryIndicatorComponent: Component {
         self.counters = counters
         self.progress = progress
         self.isRoundedRect = isRoundedRect
+        self.roundedRectCornerFraction = roundedRectCornerFraction // GHOST: see the property
     }
     
     public static func ==(lhs: AvatarStoryIndicatorComponent, rhs: AvatarStoryIndicatorComponent) -> Bool {
@@ -478,6 +495,9 @@ public final class AvatarStoryIndicatorComponent: Component {
         if lhs.isRoundedRect != rhs.isRoundedRect {
             return false
         }
+        if lhs.roundedRectCornerFraction != rhs.roundedRectCornerFraction { // GHOST: see the property
+            return false
+        }
         return true
     }
     
@@ -491,14 +511,44 @@ public final class AvatarStoryIndicatorComponent: Component {
             var size: CGSize
             var lineWidth: CGFloat
             var value: Value
+            var ggRingCorner: CGFloat? // GHOST: square avatars — the corner of the rounded-square ring, nil = circle
+            var ggRingLength: CGFloat = 0.0 // GHOST: see ggRingCorner
         }
         private var currentParams: Params?
-        
+
         private let uploadProgressLayer = SimpleShapeLayer()
-        
+
         private let indefiniteDashLayer = SimpleShapeLayer()
         private let indefiniteReplicatorLayer = CAReplicatorLayer()
-        
+
+        // GHOST: square avatars — a rounded square can not be drawn by rotating copies of an arc: the
+        // loading dashes run along the whole ring (lineDashPhase) and nothing rotates. Upstream look otherwise.
+        private func ggApplyRingMode(_ params: Params) {
+            if let _ = params.ggRingCorner {
+                let segment = max(1.0, params.ggRingLength / 30.0)
+                self.indefiniteDashLayer.strokeStart = 0.0
+                self.indefiniteDashLayer.strokeEnd = 1.0
+                self.indefiniteDashLayer.lineDashPattern = [NSNumber(value: Double(segment * 0.5)), NSNumber(value: Double(segment * 0.5))]
+                self.indefiniteReplicatorLayer.instanceCount = 1
+                self.indefiniteReplicatorLayer.instanceTransform = CATransform3DIdentity
+                self.indefiniteReplicatorLayer.instanceDelay = 0.0
+                self.indefiniteReplicatorLayer.transform = CATransform3DIdentity
+                self.indefiniteReplicatorLayer.removeAnimation(forKey: "rotation")
+                self.indefiniteDashLayer.removeAnimation(forKey: "dash")
+                self.uploadProgressLayer.removeAnimation(forKey: "rotation")
+            } else {
+                self.indefiniteDashLayer.lineDashPattern = nil
+                self.indefiniteDashLayer.removeAnimation(forKey: "ggDashPhase")
+                self.indefiniteDashLayer.strokeStart = 0.0
+                self.indefiniteDashLayer.strokeEnd = 0.0333
+                let count = 1.0 / self.indefiniteDashLayer.strokeEnd
+                self.indefiniteReplicatorLayer.instanceCount = Int(count)
+                self.indefiniteReplicatorLayer.instanceTransform = CATransform3DMakeRotation(CGFloat((2.0 * Double.pi) / Double(count)), 0.0, 0.0, 1.0)
+                self.indefiniteReplicatorLayer.instanceDelay = 0.025
+                self.indefiniteReplicatorLayer.transform = CATransform3DMakeRotation(-.pi / 2.0, 0.0, 0.0, 1.0)
+            }
+        }
+
         override init() {
             super.init()
             
@@ -556,7 +606,7 @@ public final class AvatarStoryIndicatorComponent: Component {
                     self.addSublayer(self.uploadProgressLayer)
                 }
                 transition.setShapeLayerStrokeEnd(layer: self.uploadProgressLayer, strokeEnd: CGFloat(progress))
-                if self.uploadProgressLayer.animation(forKey: "rotation") == nil {
+                if params.ggRingCorner == nil, self.uploadProgressLayer.animation(forKey: "rotation") == nil { // GHOST: a rounded-square ring fills from the top, it does not rotate
                     let rotationAnimation = CABasicAnimation(keyPath: "transform.rotation.z")
                     rotationAnimation.duration = 2.0
                     rotationAnimation.fromValue = NSNumber(value: Float(0.0))
@@ -571,6 +621,19 @@ public final class AvatarStoryIndicatorComponent: Component {
                 }
                 if self.indefiniteReplicatorLayer.superlayer == nil {
                     self.addSublayer(self.indefiniteReplicatorLayer)
+                }
+                // GHOST: square avatars — the dashes run along the rounded square instead of rotating
+                if params.ggRingCorner != nil {
+                    if self.indefiniteDashLayer.animation(forKey: "ggDashPhase") == nil {
+                        let phaseAnimation = CABasicAnimation(keyPath: "lineDashPhase")
+                        phaseAnimation.fromValue = NSNumber(value: 0.0)
+                        phaseAnimation.toValue = NSNumber(value: -Double(params.ggRingLength))
+                        phaseAnimation.duration = 4.0
+                        phaseAnimation.repeatCount = Float.infinity
+                        phaseAnimation.timingFunction = CAMediaTimingFunction(name: CAMediaTimingFunctionName.linear)
+                        self.indefiniteDashLayer.add(phaseAnimation, forKey: "ggDashPhase")
+                    }
+                    return
                 }
                 if self.indefiniteReplicatorLayer.animation(forKey: "rotation") == nil {
                     let rotationAnimation = CABasicAnimation(keyPath: "transform.rotation.z")
@@ -598,32 +661,46 @@ public final class AvatarStoryIndicatorComponent: Component {
             }
         }
         
-        func update(size: CGSize, radius: CGFloat, isRoundedRect: Bool, lineWidth: CGFloat, value: Value, transition: ComponentTransition) {
+        func update(size: CGSize, radius: CGFloat, isRoundedRect: Bool, roundedRectCornerFraction: CGFloat, lineWidth: CGFloat, value: Value, transition: ComponentTransition) { // GHOST: + roundedRectCornerFraction
+            // GHOST: square avatars — a rounded-rect avatar gets a rounded-square ring with the corner of its static ring
+            var ggRing: (path: CGPath, length: CGFloat, cornerRadius: CGFloat)?
+            if isRoundedRect {
+                let ggRect = CGRect(x: size.width * 0.5 - radius, y: size.height * 0.5 - radius, width: radius * 2.0, height: radius * 2.0)
+                let ggCorner = min(radius, floor((radius * 2.0 + lineWidth) * roundedRectCornerFraction))
+                ggRing = (ggRoundedRingPathFromTop(ggRect, cornerRadius: ggCorner), 4.0 * max(0.0, ggRect.width - ggCorner * 2.0) + 2.0 * CGFloat.pi * ggCorner, ggCorner)
+            }
             let params = Params(
                 size: size,
                 lineWidth: lineWidth,
-                value: value
+                value: value,
+                ggRingCorner: ggRing?.cornerRadius, // GHOST: see ggRing
+                ggRingLength: ggRing?.length ?? 0.0 // GHOST: see ggRing
             )
             if self.currentParams == params {
                 return
             }
+            if let currentParams = self.currentParams, currentParams.size != params.size || currentParams.ggRingCorner != params.ggRingCorner { // GHOST: a shape change draws the ring again
+                self.uploadProgressLayer.path = nil
+                self.indefiniteDashLayer.path = nil
+            }
             self.currentParams = params
-            
+            self.ggApplyRingMode(params) // GHOST: see ggRing
+
             self.indefiniteDashLayer.lineWidth = lineWidth
             self.uploadProgressLayer.lineWidth = lineWidth
-            
+
             let bounds = CGRect(origin: .zero, size: size)
             if self.uploadProgressLayer.path == nil {
                 let path = CGMutablePath()
                 path.addEllipse(in: CGRect(origin: CGPoint(x: (size.width - radius * 2.0) * 0.5, y: (size.height - radius * 2.0) * 0.5), size: CGSize(width: radius * 2.0, height: radius * 2.0)))
-                self.uploadProgressLayer.path = path
+                self.uploadProgressLayer.path = ggRing?.path ?? path // GHOST: see ggRing
                 self.uploadProgressLayer.frame = bounds
             }
-            
+
             if self.indefiniteDashLayer.path == nil {
                 let path = CGMutablePath()
                 path.addEllipse(in: CGRect(origin: CGPoint(x: (size.width - radius * 2.0) * 0.5, y: (size.height - radius * 2.0) * 0.5), size: CGSize(width: radius * 2.0, height: radius * 2.0)))
-                self.indefiniteDashLayer.path = path
+                self.indefiniteDashLayer.path = ggRing?.path ?? path // GHOST: see ggRing
                 self.indefiniteReplicatorLayer.frame = bounds
                 self.indefiniteDashLayer.frame = bounds
             }
@@ -693,7 +770,7 @@ public final class AvatarStoryIndicatorComponent: Component {
                     if component.isRoundedRect {
                         let lineWidth: CGFloat = (component.hasUnseen || component.hasLiveItems) ? component.activeLineWidth : component.inactiveLineWidth
                         context.setLineWidth(lineWidth)
-                        let path = UIBezierPath(roundedRect: CGRect(origin: CGPoint(x: size.width * 0.5 - diameter * 0.5, y: size.height * 0.5 - diameter * 0.5), size: size).insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5), cornerRadius: floor(diameter * 0.27))
+                        let path = UIBezierPath(roundedRect: CGRect(origin: CGPoint(x: size.width * 0.5 - diameter * 0.5, y: size.height * 0.5 - diameter * 0.5), size: size).insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5), cornerRadius: floor(diameter * component.roundedRectCornerFraction)) // GHOST: square avatars
                         
                         var startPoint: CGPoint?
                         var vertices: [CurveVertex] = []
@@ -837,7 +914,7 @@ public final class AvatarStoryIndicatorComponent: Component {
                     let lineWidth: CGFloat = (component.hasUnseen || component.hasLiveItems) ? component.activeLineWidth : component.inactiveLineWidth
                     context.setLineWidth(lineWidth)
                     if component.isRoundedRect {
-                        let path = UIBezierPath(roundedRect: CGRect(origin: CGPoint(x: size.width * 0.5 - diameter * 0.5, y: size.height * 0.5 - diameter * 0.5), size: size).insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5), cornerRadius: floor(diameter * 0.27))
+                        let path = UIBezierPath(roundedRect: CGRect(origin: CGPoint(x: size.width * 0.5 - diameter * 0.5, y: size.height * 0.5 - diameter * 0.5), size: size).insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5), cornerRadius: floor(diameter * component.roundedRectCornerFraction)) // GHOST: square avatars
                         context.addPath(path.cgPath)
                     } else {
                         context.addEllipse(in: CGRect(origin: CGPoint(x: size.width * 0.5 - diameter * 0.5, y: size.height * 0.5 - diameter * 0.5), size: size).insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5))
@@ -865,7 +942,7 @@ public final class AvatarStoryIndicatorComponent: Component {
             transition.setFrame(view: self.indicatorView, frame: indicatorFrame)
             
             let progressTransition = ComponentTransition(animation: .curve(duration: 0.3, curve: .easeInOut))
-            if let progress = component.progress, !component.isRoundedRect {
+            if let progress = component.progress { // GHOST: square avatars — a rounded-rect ring shows its progress too (ProgressLayer draws it)
                 let colorLayer: SimpleGradientLayer
                 if let current = self.colorLayer {
                     colorLayer = current
@@ -911,7 +988,7 @@ public final class AvatarStoryIndicatorComponent: Component {
                     mappedProgress = .progress(value)
                 }
                 
-                progressLayer.update(size: indicatorFrame.size, radius: radius, isRoundedRect: component.isRoundedRect, lineWidth: lineWidth, value: mappedProgress, transition: .immediate)
+                progressLayer.update(size: indicatorFrame.size, radius: radius, isRoundedRect: component.isRoundedRect, roundedRectCornerFraction: component.roundedRectCornerFraction, lineWidth: lineWidth, value: mappedProgress, transition: .immediate) // GHOST: + the ring's corner
             } else {
                 progressTransition.setAlpha(view: self.indicatorView, alpha: 1.0)
                 

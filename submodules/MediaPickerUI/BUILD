@@ -63,6 +63,9 @@ swift_library(
         "//submodules/TelegramUI/Components/ChatMediaSend",
         "//submodules/TelegramUI/Components/MediaGrid",
         "//submodules/TelegramUI/Components/MediaGridPhotoLibrary",
+        # GHOST: SG-F5 and «Send as a round video» settings.
+        "//Ghostgram/GGCore:GGCore",
+        "//Ghostgram/Features/CameraMasks:GGCameraPipeline",
     ],
     visibility = [
         "//visibility:public",

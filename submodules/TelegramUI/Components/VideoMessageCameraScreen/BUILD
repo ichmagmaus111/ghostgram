@@ -7,7 +7,10 @@ swift_library(
     module_name = "VideoMessageCameraScreen",
     srcs = glob([
         "Sources/**/*.swift",
-    ]),
+    ]) + [
+        # GHOST: video part of the Ghostgram round video settings and masks
+        "//Ghostgram/Features/CameraMasks:VideoMessageCameraScreenSources",
+    ],
     copts = [
         "-warnings-as-errors",
     ],
@@ -46,6 +49,9 @@ swift_library(
         "//submodules/TelegramUI/Components/ChatControllerInteraction",
         "//submodules/TelegramUI/Components/LottieComponent",
         "//submodules/TelegramUI/Components/GlassBackgroundComponent",
+        # GHOST: Ghostgram round video settings and masks
+        "//Ghostgram/GGCore:GGCore",
+        "//Ghostgram/Features/CameraMasks:GGCameraPipeline",
     ],
     visibility = [
         "//visibility:public",

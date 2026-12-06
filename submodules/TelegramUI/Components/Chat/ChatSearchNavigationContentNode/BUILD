@@ -23,6 +23,8 @@ swift_library(
         "//submodules/ComponentFlow",
         "//submodules/Components/ComponentDisplayAdapters",
         "//submodules/ActivityIndicator",
+        # GHOST: bookmarks row under the search field (W2-2)
+        "//Ghostgram/Features/AntiDelete:GGBookmarkSearchRow",
     ],
     visibility = [
         "//visibility:public",

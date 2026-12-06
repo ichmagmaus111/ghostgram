@@ -1,6 +1,7 @@
 import Foundation
 import Postbox
 import SwiftSignalKit
+import GGCore // GHOST: hook points (GGHookPoint.isEmpty)
 internal import TelegramApi
 import MtProtoKit
 
@@ -803,6 +804,9 @@ func historyFillStore(transaction: Transaction, postbox: Postbox, source: FetchM
         if let confirmation = confirmation, let reconciliation = reconciliation {
             applyStoredMessageConfirmation(transaction: transaction, accountPeerId: accountPeerId, mediaBox: postbox.mediaBox, confirmation: confirmation, versions: reconciliation.versions)
             reopenedIds = transaction.filterStoredMessageIds(confirmation.missing).filter { closedRange.contains($0.id) }.sorted()
+            // GHOST: a missing message a feature keeps after its deletion (just marked by the confirmation
+            // above, GGUpdateHooks.keptMessages) is settled: no hole is reopened over it
+            if !reopenedIds.isEmpty && !GGUpdateHooks.keptMessages.isEmpty { let ggKept = ggMessageIdsAlreadyKept(reopenedIds, transaction: transaction); reopenedIds = reopenedIds.filter { !ggKept.contains($0) } }
         }
 
         // The holes kept below a newer message stored while the fill was in flight: the close skips them.

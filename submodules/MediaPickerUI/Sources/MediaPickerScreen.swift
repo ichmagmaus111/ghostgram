@@ -38,6 +38,9 @@ import AlertComponent
 import MultilineTextComponent
 import MediaGrid
 import MediaGridPhotoLibrary
+// GHOST: SG-F5 (camera tile) and «Send as a round video» settings.
+import GGCore
+import GGCameraPipeline
 
 final class MediaPickerInteraction {
     let downloadManager: AssetDownloadManager
@@ -909,17 +912,23 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             let isSimulator = false
             #endif
             let isIpad = LegacyCameraImpl.shared.isIpad
-            let cameraCellBranch = mediaPickerCameraCellBranch(
+            var cameraCellBranch = mediaPickerCameraCellBranch(
                 flagOn: controller.context.routesToChatMediaEditorV2(.inlineCameraCell) && controller.preparedCompletion != nil && controller.opensChatCameraWithHolder,
                 subject: cameraCellSubject,
                 isIpad: isIpad,
                 isSimulator: isSimulator
             )
+            // GHOST: SG-F5 — no camera tile at all: the picker never starts the camera.
+            if cameraCellSubject == .chatAssets, GGGalleryCameraSettings.hideCamera.value {
+                cameraCellBranch = .none
+            }
             self.cameraCellBranch = cameraCellBranch
             
             switch cameraCellBranch {
             case .legacyAttachmentCamera:
-                let enableAnimations = self.controller?.context.sharedContext.energyUsageSettings.fullTranslucency ?? true
+                // GHOST: SG-F5 — the tile stays but shows no live feed until it is tapped.
+                let noLivePreview = GGGalleryCameraSettings.noLivePreview.value
+                let enableAnimations = (self.controller?.context.sharedContext.energyUsageSettings.fullTranslucency ?? true) && !noLivePreview
   
                 let cameraView = TGAttachmentCameraView(forSelfPortrait: false, videoModeByDefault: controller.bannedSendPhotos != nil && controller.bannedSendVideos == nil)!
                 cameraView.clipsToBounds = true
@@ -952,7 +961,8 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 cameraPreviewView.addGestureRecognizer(tapGestureRecognizer)
                 self.modernCameraTapGestureRecognizer = tapGestureRecognizer
 
-                let enableAnimations = controller.context.sharedContext.energyUsageSettings.fullTranslucency
+                // GHOST: SG-F5 — the new chat camera tile also shows no live feed until it is tapped.
+                let enableAnimations = controller.context.sharedContext.energyUsageSettings.fullTranslucency && !GGGalleryCameraSettings.noLivePreview.value
                 self.modernCameraHasLivePreview = enableAnimations
 
                 // Without a live preview the session is stopped right after its first frames (the camera starts
@@ -1195,7 +1205,8 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         func updateIsCameraActive() {
             let isCameraActive = !self.isSuspended && !self.hasGallery && self.isCameraPreviewVisible
             if let cameraView = self.cameraView {
-                if isCameraActive {
+                // GHOST: SG-F5 — a tile without a live feed never starts the camera by itself.
+                if isCameraActive && !GGGalleryCameraSettings.noLivePreview.value {
                     cameraView.resumePreview()
                 } else {
                     cameraView.pausePreview()
@@ -1369,7 +1380,12 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                     }
                     #endif
                     
-                    if !stories, case .notDetermined = cameraAccess, !self.requestedCameraAccess, mediaPickerRequestsCameraAccess(subject: controller.subject.cameraCellSubject) {
+                    // GHOST: SG-F5 — without the camera tile the attachment picker never asks for the camera.
+                    var ggCameraHidden = false
+                    if case .assets(_, .default) = controller.subject, GGGalleryCameraSettings.hideCamera.value {
+                        ggCameraHidden = true
+                    }
+                    if !stories, !ggCameraHidden, case .notDetermined = cameraAccess, !self.requestedCameraAccess, mediaPickerRequestsCameraAccess(subject: controller.subject.cameraCellSubject) {
                         self.requestedCameraAccess = true
                         self.mediaAssetsContext.requestCameraAccess()
                     }
@@ -3929,6 +3945,28 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                             }
                             self?.controllerNode.send(asFile: false, silently: false, scheduleTime: nil, animated: true, parameters: nil, completion: {})
                         })))
+                    }
+                    // GHOST: «Send as a round video» for the chosen videos only: the assets are marked and
+                    // the outgoing pipeline relabels exactly these (other sends are untouched).
+                    if price == nil, !hasSpoilers, GGRoundVideoSettings.galleryMenuItem.value, !GGRoundVideoSettings.galleryVideosAsRound.value {
+                        var ggVideoIdentifiers: [String] = []
+                        if let selectionContext = self.interaction?.selectionState {
+                            for case let asset as TGMediaAsset in selectionContext.selectedItems() where asset.isVideo {
+                                if let identifier = asset.identifier {
+                                    ggVideoIdentifiers.append(identifier)
+                                }
+                            }
+                        }
+                        if !ggVideoIdentifiers.isEmpty {
+                            items.append(.action(ContextMenuActionItem(text: GGStrings.CameraMasks.Round.sendAsRound, icon: { theme in
+                                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Camera"), color: theme.contextMenu.primaryColor)
+                            }, action: { [weak self] _, f in
+                                f(.default)
+                                
+                                GGRoundVideoImport.shared.mark(assetIdentifiers: ggVideoIdentifiers)
+                                self?.controllerNode.send(asFile: false, silently: false, scheduleTime: nil, animated: true, parameters: nil, completion: {})
+                            })))
+                        }
                     }
                     if selectionCount > 1, price == nil {
                         items.append(.action(ContextMenuActionItem(text: strings.Attachment_SendWithoutGrouping, icon: { theme in

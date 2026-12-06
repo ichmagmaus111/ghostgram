@@ -109,7 +109,7 @@ private final class TextSizeSelectionControllerNode: ASDisplayNode, ASScrollView
         self.chatBackgroundNode.updateBubbleTheme(bubbleTheme: self.presentationData.theme, bubbleCorners: self.presentationData.chatBubbleCorners)
                         
         // Decided once for the screen, so that picking Default does not take the choice away under the finger.
-        let showsFontChoice = showsBubbleFreeModeSetting(isBubbleFreeModeAvailable: isBubbleFreeModeAvailable(appConfiguration: context.currentAppConfiguration.with { $0 }), isInUse: presentationThemeSettings.chatBubbleSettings.serifMessageFont)
+        let showsFontChoice = showsBubbleFreeModeSetting(isBubbleFreeModeAvailable: isBubbleFreeModeAvailable(appConfiguration: context.currentAppConfiguration.with { $0 }) || context.sharedContext.immediateExperimentalUISettings.ggNewMessages, isInUse: presentationThemeSettings.chatBubbleSettings.serifMessageFont) // GHOST: Debug ▸ «Новые сообщения (GG)» offers it too
         self.toolbarNode = TextSelectionToolbarNode(presentationThemeSettings: self.presentationThemeSettings, presentationData: self.presentationData, showsFontChoice: showsFontChoice, focusOnItemTag: focusOnItemTag)
                 
         self.maskNode = ASImageNode()

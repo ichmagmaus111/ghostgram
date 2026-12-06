@@ -37,6 +37,7 @@ import ScrollComponent
 import PremiumStarComponent
 import PremiumCoinComponent
 import EdgeEffect
+import GGCore // GHOST: подписи вместо покупки Premium
 
 public enum PremiumIntroEntryTag {
     case doNotHideAds
@@ -2264,7 +2265,7 @@ private final class PremiumIntroScreenContentComponent: CombinedComponent {
                             }
 
                             let isPremium = state?.isPremium == true
-                            let buttonText: String
+                            var buttonText: String // GHOST: без цены, см. buy()
                             if isPremium {
                                 buttonText = strings.Common_OK
                             } else {
@@ -2275,6 +2276,7 @@ private final class PremiumIntroScreenContentComponent: CombinedComponent {
                                 } else {
                                     buttonText = strings.Premium_SubscribeFor(state?.price ?? "–").string
                                 }
+                                buttonText = GGStrings.Extras.Premium.button // GHOST: Premium не покупается в Ghostgram
                             }
                             
                             var dismissImpl: (() -> Void)?
@@ -2501,7 +2503,7 @@ private final class PremiumIntroScreenContentComponent: CombinedComponent {
                                 }
                                 
                                 
-                                let buttonText: String
+                                var buttonText: String // GHOST: без цены, см. buy()
                                 if isPremium {
                                     buttonText = strings.Common_OK
                                 } else {
@@ -2512,6 +2514,7 @@ private final class PremiumIntroScreenContentComponent: CombinedComponent {
                                     } else {
                                         buttonText = strings.Premium_SubscribeFor(state?.price ?? "–").string
                                     }
+                                    buttonText = GGStrings.Extras.Premium.button // GHOST: Premium не покупается в Ghostgram
                                 }
                                 
                                 var dismissImpl: (() -> Void)?
@@ -3307,6 +3310,12 @@ private final class PremiumIntroScreenComponent: CombinedComponent {
                 return
             }
             
+            // GHOST: Premium не покупается в Ghostgram (как в Swiftgram). Подарочные коды выше работают.
+            if ({ return true }()) {
+                self.present(textAlertController(sharedContext: self.screenContext.sharedContext, title: GGStrings.Extras.Premium.alertTitle, text: GGStrings.Extras.Premium.alertText, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]))
+                return
+            }
+            
             guard let inAppPurchaseManager = self.screenContext.inAppPurchaseManager,
                   let premiumProduct = self.products?.first(where: { $0.id == self.selectedProductId }) else {
                 return
@@ -3891,7 +3900,7 @@ private final class PremiumIntroScreenComponent: CombinedComponent {
             }
             
             if !buttonIsHidden {
-                let buttonTitle: String
+                var buttonTitle: String // GHOST: без цены, см. buy()
                 var buttonSubtitle: String?
                 if state.purchasePending {
                     buttonTitle = environment.strings.Premium_Purchase_Pending
@@ -3915,6 +3924,7 @@ private final class PremiumIntroScreenComponent: CombinedComponent {
                     } else {
                         buttonTitle = environment.strings.Premium_UpgradeFor(state.price ?? "—").string
                     }
+                    buttonTitle = GGStrings.Extras.Premium.button // GHOST: Premium не покупается в Ghostgram
                 } else {
                     if state.isAnnual {
                         buttonTitle = environment.strings.Premium_SubscribeForAnnual(state.price ?? "—").string
@@ -3923,6 +3933,7 @@ private final class PremiumIntroScreenComponent: CombinedComponent {
                     } else {
                         buttonTitle = environment.strings.Premium_SubscribeFor(state.price ?? "–").string
                     }
+                    buttonTitle = GGStrings.Extras.Premium.button // GHOST: Premium не покупается в Ghostgram
                 }
                 
                 let controller = environment.controller

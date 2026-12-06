@@ -577,7 +577,10 @@ public final class EntityKeyboardComponent: Component {
             let deleteBackwards = component.emojiContent?.inputInteractionHolder.inputInteraction?.deleteBackwards
             
             let emojiContentItemIdUpdated = ActionSlot<(AnyHashable, AnyHashable?, ComponentTransition)>()
-            if let emojiContent = component.emojiContent {
+            if var emojiContent = component.emojiContent {
+                if ggEmojiKeyboardStyle().standardEmojiFirst { // GHOST: standard emoji right after recent (SG-G9)
+                    emojiContent = emojiContent.withUpdatedItemGroups(panelItemGroups: ggStandardEmojiFirst(emojiContent.panelItemGroups), contentItemGroups: ggStandardEmojiFirst(emojiContent.contentItemGroups), itemContentUniqueId: emojiContent.itemContentUniqueId, emptySearchResults: emojiContent.emptySearchResults, searchState: emojiContent.searchState)
+                }
                 contents.append(AnyComponentWithIdentity(id: "emoji", component: AnyComponent(emojiContent)))
                 var topEmojiItems: [EntityKeyboardTopPanelComponent.Item] = []
                 for itemGroup in emojiContent.panelItemGroups {

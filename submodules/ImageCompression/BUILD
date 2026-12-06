@@ -5,12 +5,17 @@ swift_library(
     module_name = "ImageCompression",
     srcs = glob([
         "Sources/**/*.swift",
-    ]),
+    ]) + [
+        # GHOST: outgoing photo size / quality / pixels (GGOutgoingImageHooks)
+        "//Ghostgram/GGHooks:ImageCompressionHookSources",
+    ],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
         "//submodules/MozjpegBinding:MozjpegBinding",
+        # GHOST: hook points
+        "//Ghostgram/GGCore:GGCore",
     ],
     visibility = [
         "//visibility:public",

@@ -1949,3 +1949,68 @@ extension TextFieldComponent.InputState {
         }
     }
 }
+
+// GHOST: the formatting toolbar (SG-F11, GGFormattingToolbar) formats like this field's own Format
+// menu — the same availability (a locked menu asks for Premium) and the same toggles; the toolbar
+// cannot reach them through the responder chain (`chatInputTextNodeTargetForAction` answers only
+// while the legacy format submenu is open).
+extension TextFieldComponent.View {
+    public var ggFormatMenuAvailability: TextFieldComponent.FormatMenuAvailability {
+        return self.component?.formatMenuAvailability ?? .none
+    }
+
+    public func ggPerformFormat(_ action: TextFieldComponent.FormatMenuAvailability.Action) {
+        guard let component = self.component else {
+            return
+        }
+        switch component.formatMenuAvailability {
+        case .none:
+            return
+        case .locked:
+            component.lockedFormatAction()
+            return
+        case let .available(actions):
+            if !actions.contains(action) {
+                return
+            }
+        }
+        switch action {
+        case .bold:
+            self.toggleAttribute(key: ChatTextInputAttributes.bold)
+        case .italic:
+            self.toggleAttribute(key: ChatTextInputAttributes.italic)
+        case .monospace:
+            self.toggleAttribute(key: ChatTextInputAttributes.monospace)
+        case .link:
+            self.openLinkEditing()
+        case .strikethrough:
+            self.toggleAttribute(key: ChatTextInputAttributes.strikethrough)
+        case .underline:
+            self.toggleAttribute(key: ChatTextInputAttributes.underline)
+        case .spoiler:
+            let animated = self.ggInputTextContains(ChatTextInputAttributes.spoiler)
+            self.toggleAttribute(key: ChatTextInputAttributes.spoiler)
+            self.updateSpoilersRevealed(animated: animated)
+        case .quote:
+            let animated = self.ggInputTextContains(ChatTextInputAttributes.block)
+            self.toggleAttribute(key: ChatTextInputAttributes.block, value: ChatTextInputTextQuoteAttribute(kind: .quote, isCollapsed: false))
+            self.updateSpoilersRevealed(animated: animated)
+        case .code:
+            let animated = self.ggInputTextContains(ChatTextInputAttributes.block)
+            self.toggleAttribute(key: ChatTextInputAttributes.block, value: ChatTextInputTextQuoteAttribute(kind: .code(language: nil), isCollapsed: false))
+            self.updateSpoilersRevealed(animated: animated)
+        }
+    }
+
+    private func ggInputTextContains(_ key: NSAttributedString.Key) -> Bool {
+        let attributedText = self.inputState.inputText
+        var found = false
+        attributedText.enumerateAttribute(key, in: NSMakeRange(0, attributedText.length), options: [], using: { value, _, stop in
+            if value != nil {
+                found = true
+                stop.pointee = true
+            }
+        })
+        return found
+    }
+}

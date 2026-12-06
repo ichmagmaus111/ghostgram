@@ -171,7 +171,8 @@ func deleteMessagesInteractively(transaction: Transaction, stateManager: Account
             }
         }
     }
-    _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: messageIds.map(\.messageId))
+    // GHOST: features may keep the user's own messages deleted for everyone (GGUpdateHooks.messagesWillBeDeleted)
+    _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: type == .forEveryone ? ggMessageIdsToDelete(messageIds.map(\.messageId), source: .localForEveryone, transaction: transaction, accountPeerId: stateManager?.accountPeerId) : messageIds.map(\.messageId))
     
     stateManager?.notifyDeletedMessages(messageIds: messageIds.map(\.messageId))
     

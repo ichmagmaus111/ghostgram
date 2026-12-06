@@ -81,6 +81,8 @@ import ChatTitleView
 import ForumCreateTopicScreen
 import NotificationExceptionsScreen
 import ChatTimerScreen
+import GGHooks // GHOST: peer info points
+import GGCore // GHOST: settings revision for the tab avatar (square avatars)
 import NotificationPeerExceptionController
 import StickerPackPreviewUI
 import ChatListHeaderComponent
@@ -2246,7 +2248,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 return data?.hasSecretValues ?? false
             }
                         
-            screenData = peerInfoScreenSettingsData(context: context, peerId: peerId, accountsAndPeers: self.accountsAndPeers.get(), activeSessionsContextAndCount: self.activeSessionsContextAndCount.get(), notificationExceptions: self.notificationExceptions.get(), privacySettings: self.privacySettings.get(), archivedStickerPacks: self.archivedPacks.get(), hasPassport: hasPassport, starsContext: starsContext, tonContext: tonContext)
+            // GHOST: the Settings tab is rebuilt when features change what it shows (GGSettingsTabHooks.invalidate)
+            screenData = ggSettingsTabRefreshing(peerInfoScreenSettingsData(context: context, peerId: peerId, accountsAndPeers: self.accountsAndPeers.get(), activeSessionsContextAndCount: self.activeSessionsContextAndCount.get(), notificationExceptions: self.notificationExceptions.get(), privacySettings: self.privacySettings.get(), archivedStickerPacks: self.archivedPacks.get(), hasPassport: hasPassport, starsContext: starsContext, tonContext: tonContext))
             
             
             self.headerNode.displayCopyContextMenu = { [weak self] node, copyPhone, copyUsername in
@@ -2254,7 +2257,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                     return
                 }
                 var actions: [ContextMenuAction] = []
-                if copyPhone, let phone = user.phone, !phone.isEmpty {
+                // GHOST: copy the number as features show it, a hidden one not at all (GGPeerInfoHooks.displayedPhoneNumber)
+                if copyPhone, let phone = GGPeerInfoHooks.phone(user.phone, peerId: user.id, context: strongSelf.context), !phone.isEmpty {
                     actions.append(ContextMenuAction(content: .text(title: strongSelf.presentationData.strings.Settings_CopyPhoneNumber, accessibilityLabel: strongSelf.presentationData.strings.Settings_CopyPhoneNumber), action: { [weak self] in
                         if let strongSelf = self {
                             UIPasteboard.general.string = formatPhoneNumber(context: strongSelf.context, number: phone)
@@ -3020,7 +3024,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             }
         }
         
-        setLayerDisableScreenshots(self.layer, peerInfoIsCopyProtected(data: data, sharedMediaFromForumTopic: self.sharedMediaFromForumTopic))
+        setLayerDisableScreenshots(self.layer, GGChatScreenHooks.captureProtection(peerInfoIsCopyProtected(data: data, sharedMediaFromForumTopic: self.sharedMediaFromForumTopic), context: self.context, chatLocation: .peer(id: self.peerId))) // GHOST: features may change capture protection (GGChatScreenHooks.captureProtection)
     }
     
     func scrollToTop() {
@@ -6202,6 +6206,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             // A pinned tab on CoreList's engine at its top hands a drag down to the page, which unpins the tabs in one
             // gesture (the user, 2026-11-18); a tab that is not pinned is locked at its top anyway.
             self.paneContainerNode.currentPane?.node.setYieldsDownwardDragsAtTop(true)
+            ggPeerInfoPaneContainerDidLayout(self) // GHOST: features may cover the shared media, e.g. of a protected chat (GGPeerInfoHooks.paneContainerDidLayout)
           
             // iPhone Duo unfolded portrait: the search field ends left of the status island.
             let navigationButtonsWidth = layout.size.width - layout.safeInsets.left - layout.safeInsets.right - layout.navigationBarTrailingButtonsInset
@@ -6736,6 +6741,14 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
         switchToMediaTarget: PeerInfoSwitchToMediaTarget? = nil,
         hidesSavedMessagesChats: Bool = false
     ) {
+        // GHOST: features may open another peer's profile instead (GGPeerInfoHooks.redirectPeer)
+        let ggSourcePeerId = peerId
+        let peerId = GGPeerInfoHooks.redirect(peerId, context: context)
+        // GHOST: a substituted profile keeps nothing of the source peer's context: thread, messages, media position, gifts, requests (GGPeerInfoHooks.redirectPeer)
+        let ggRedirected = peerId != ggSourcePeerId
+        let reactionSourceMessageId = ggRedirected ? nil : reactionSourceMessageId, sourceMessageId = ggRedirected ? nil : sourceMessageId, callMessages = ggRedirected ? [] : callMessages, hintGroupInCommon = ggRedirected ? nil : hintGroupInCommon // GHOST: see ggRedirected
+        let requestsContext = ggRedirected ? nil : requestsContext, profileGiftsContext = ggRedirected ? nil : profileGiftsContext, forumTopicThread = ggRedirected ? nil : forumTopicThread, sharedMediaFromForumTopic = ggRedirected ? nil : sharedMediaFromForumTopic // GHOST: see ggRedirected
+        let switchToMediaTarget = ggRedirected ? nil : switchToMediaTarget, switchToStoryFolder = ggRedirected ? nil : switchToStoryFolder, switchToGiftsTarget = ggRedirected ? nil : switchToGiftsTarget // GHOST: see ggRedirected
         self.context = context
         self.hidesSavedMessagesChats = hidesSavedMessagesChats
         self.updatedPresentationData = updatedPresentationData
@@ -6885,20 +6898,32 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
             }
             |> distinctUntilChanged
             
-            let accountTabBarAvatar: Signal<(UIImage, UIImage)?, NoError> = combineLatest(avatarPeerAndOthersBadge, context.sharedContext.presentationData)
-            |> map { avatarPeerAndOthersBadge, presentationData -> (Account, EnginePeer, PresentationTheme)? in
+            // GHOST: square avatars redraw the tab avatar on a settings change: + the settings revision and
+            // the avatar corner; the chain is split into typed steps (one expression timed the type checker out)
+            let ggTabAvatarSource: Signal<(Account, EnginePeer, PresentationTheme, CGFloat)?, NoError> = combineLatest(avatarPeerAndOthersBadge, context.sharedContext.presentationData, GGSettingsStore.shared.revision) // GHOST: see above
+            |> map { avatarPeerAndOthersBadge, presentationData, _ -> (Account, EnginePeer, PresentationTheme, CGFloat)? in // GHOST: see above
                 if let (account, peer) = avatarPeerAndOthersBadge.0 {
-                    return (account, peer, presentationData.theme)
+                    let ggCorner: CGFloat = ggAvatarCornerRadius(side: 31.0, isForum: false, upstream: 15.5) // GHOST: the corner the tab avatar is drawn with
+                    return (account, peer, presentationData.theme, ggCorner) // GHOST: see above
                 } else {
                     return nil
                 }
             }
-            |> distinctUntilChanged(isEqual: { $0?.0 === $1?.0 && $0?.1 == $1?.1 && $0?.2 === $1?.2 })
+            let ggTabAvatarDistinct: Signal<(Account, EnginePeer, PresentationTheme, CGFloat)?, NoError> = ggTabAvatarSource |> distinctUntilChanged(isEqual: { (lhs: (Account, EnginePeer, PresentationTheme, CGFloat)?, rhs: (Account, EnginePeer, PresentationTheme, CGFloat)?) -> Bool in // GHOST: see above
+                guard let lhs, let rhs else { // GHOST: see above
+                    return (lhs == nil) == (rhs == nil) // GHOST: see above
+                } // GHOST: see above
+                if lhs.0 !== rhs.0 || lhs.1 != rhs.1 { // GHOST: see above
+                    return false // GHOST: see above
+                } // GHOST: see above
+                return lhs.2 === rhs.2 && lhs.3 == rhs.3 // GHOST: see above
+            }) // GHOST: see above
+            let accountTabBarAvatar: Signal<(UIImage, UIImage)?, NoError> = ggTabAvatarDistinct // GHOST: see above
             |> mapToSignal { primary -> Signal<(UIImage, UIImage)?, NoError> in
                 if let primary = primary {
                     let size = CGSize(width: 31.0, height: 31.0)
                     let inset: CGFloat = 3.0
-                    if let signal = peerAvatarImage(account: primary.0, peerReference: PeerReference(primary.1), authorOfMessage: nil, representation: primary.1.profileImageRepresentations.first, displayDimensions: size, inset: 3.0, emptyColor: nil, synchronousLoad: false) {
+                    if let signal = peerAvatarImage(account: primary.0, peerReference: PeerReference(primary.1), authorOfMessage: nil, representation: primary.1.profileImageRepresentations.first, displayDimensions: size, clipStyle: ggAvatarClipStyle(.round), inset: 3.0, emptyColor: nil, synchronousLoad: false) { // GHOST: square avatars (clipStyle)
                         return signal
                         |> map { imageVersions -> (UIImage, UIImage)? in
                             if let image = imageVersions?.0 {
@@ -6914,11 +6939,18 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
                             if displayLetters.count == 2 && displayLetters[0].isSingleEmoji && displayLetters[1].isSingleEmoji {
                                 displayLetters = [displayLetters[0]]
                             }
-                            let image = generateImage(size, rotatedContext: { size, context in
+                            let image = generateImage(size, rotatedContext: { (size: CGSize, context: CGContext) -> Void in // GHOST: explicit types (the square-avatar clip below made inference time out)
                                 context.clear(CGRect(origin: CGPoint(), size: size))
                                 context.translateBy(x: inset, y: inset)
                                 
-                                drawPeerAvatarLetters(context: context, size: CGSize(width: size.width - inset * 2.0, height: size.height - inset * 2.0), font: avatarFont, letters: displayLetters, peerId: primary.1.id, nameColor: primary.1.nameColor)
+                                let ggLettersSize = CGSize(width: size.width - inset * 2.0, height: size.height - inset * 2.0) // GHOST: square avatars — the letter avatar in the same shape
+                                let ggLettersClip: CGPath? = ggAvatarClipPath(in: CGRect(origin: CGPoint(), size: ggLettersSize)) // GHOST: see ggLettersSize
+                                if let ggLettersClip { // GHOST: see ggLettersSize
+                                    context.addPath(ggLettersClip) // GHOST: see ggLettersSize
+                                    context.clip() // GHOST: see ggLettersSize
+                                } // GHOST: see ggLettersSize
+                                let ggRound: Bool = ggLettersClip == nil // GHOST: see ggLettersSize
+                                drawPeerAvatarLetters(context: context, size: ggLettersSize, round: ggRound, font: avatarFont, letters: displayLetters, peerId: primary.1.id, nameColor: primary.1.nameColor) // GHOST: size / round: — see ggLettersSize
                             })?.withRenderingMode(.alwaysOriginal)
                             if let image = image {
                                 subscriber.putNext((image, image))

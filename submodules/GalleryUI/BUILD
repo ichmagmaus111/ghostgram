@@ -12,6 +12,11 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
+        # GHOST: Ghostgram hook points
+        "//Ghostgram/GGCore:GGCore",
+        "//Ghostgram/GGHooks:GGHooks",
+        # GHOST: Swiftgram-parity settings (W5-SG)
+        "//Ghostgram/Features/Shared:GGFeaturesShared",
         "//submodules/UrlWhitelist",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",

@@ -60,6 +60,9 @@ private func generateInputPanelButtonStrokeImage(color: UIColor, offset: CGFloat
     })?.stretchableImage(withLeftCapWidth: Int(radius), topCapHeight: Int(radius))
 }
 
+// GHOST: images of custom-colored checkmarks (see ggChatOutgoingCheck)
+private let ggCheckImageCache = NSCache<NSNumber, UIImage>()
+
 public struct PresentationResourcesChat {
     public static func chatTitleLockIcon(_ theme: PresentationTheme) -> UIImage? {
         return theme.image(PresentationResourceKey.chatTitleLockIcon.rawValue, { theme in
@@ -1035,6 +1038,20 @@ public struct PresentationResourcesChat {
         return theme.image(PresentationResourceParameterKey.chatOutgoingPartialCheck(size), { _ in
             return generateCheckImage(partial: true, color: theme.chat.message.outgoingCheckColor, width: size)
         })
+    }
+    
+    // GHOST: outgoing checkmarks of a custom color (appearance.checkmarks.*), generated once per
+    // (color, size, partial) — not per layout.
+    public static func ggChatOutgoingCheck(partial: Bool, rgb: UInt32, size: CGFloat) -> UIImage? {
+        let key = NSNumber(value: (Int64(rgb & 0xffffff) << 24) | (Int64(max(0.0, min(size, 1000.0)) * 8.0) << 1) | (partial ? 1 : 0))
+        if let image = ggCheckImageCache.object(forKey: key) {
+            return image
+        }
+        guard let image = generateCheckImage(partial: partial, color: UIColor(rgb: rgb), width: size) else {
+            return nil
+        }
+        ggCheckImageCache.setObject(image, forKey: key)
+        return image
     }
     
     public static func chatMediaFullCheck(_ theme: PresentationTheme, size: CGFloat) -> UIImage? {

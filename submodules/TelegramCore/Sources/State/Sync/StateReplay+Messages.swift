@@ -1,4 +1,5 @@
 import Foundation
+import GGCore // GHOST: hook points (GGHookPoint.isEmpty)
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
@@ -325,6 +326,8 @@ extension ReplayContext {
     }
     
     func applyDeleteMessagesWithGlobalIds(_ ids: [Int32]) {
+        // GHOST: features may keep deleted messages (GGUpdateHooks.messagesWillBeDeleted)
+        let ids = GGUpdateHooks.messagesWillBeDeleted.isEmpty ? ids : ggGlobalMessageIdsToDelete(ids, source: .remoteUpdate, transaction: transaction, accountPeerId: accountPeerId)
         // An id that names no stored message names no chat: the counters that could count it are forgotten.
         let attributed = transaction.messageIdsForGlobalIds(ids).count
         var resourceIds: [MediaResourceId] = []
@@ -341,6 +344,8 @@ extension ReplayContext {
     }
     
     func applyDeleteMessages(_ ids: [MessageId]) {
+        // GHOST: features may keep deleted messages (GGUpdateHooks.messagesWillBeDeleted)
+        let ids = GGUpdateHooks.messagesWillBeDeleted.isEmpty ? ids : ggMessageIdsToDelete(ids, source: .remoteUpdate, transaction: transaction, accountPeerId: accountPeerId)
         _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, manualAddMessageThreadStatsDifference: { id, add, remove in
             self.addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
         })
@@ -352,7 +357,8 @@ extension ReplayContext {
             updatePeerChatInclusionWithMinTimestamp(transaction: transaction, id: id.peerId, minTimestamp: message.timestamp, forceRootGroupIfNotExists: false)
         }
         var resourceIds: [MediaResourceId] = []
-        transaction.deleteMessagesInRange(peerId: id.peerId, namespace: id.namespace, minId: 1, maxId: id.id, forEachMedia: { media in
+        // GHOST: features may keep messages of a cleared history (GGUpdateHooks.historyWillBeCleared)
+        ggDeleteMessagesInRange(transaction: transaction, peerId: id.peerId, namespace: id.namespace, minId: 1, maxId: id.id, source: .remoteUpdate, forEachMedia: { media in
             addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
         })
         if !resourceIds.isEmpty {
@@ -373,7 +379,10 @@ extension ReplayContext {
                 generatedEvent = reactionGeneratedEvent(previousMessage.reactionsAttribute, message.reactionsAttribute, message: message, transaction: transaction)
             }
 
-            return .update(mergedServerMessageUpdate(previous: previousMessage, updated: message))
+            var updatedMessage = mergedServerMessageUpdate(previous: previousMessage, updated: message)
+            // GHOST: features may keep the previous version (GGUpdateHooks.messageWillBeEdited)
+            if !GGUpdateHooks.messageWillBeEdited.isEmpty { updatedMessage = updatedMessage.withUpdatedAttributes(ggEditedMessageAttributes(previous: previousMessage, updatedText: updatedMessage.text, updatedMedia: updatedMessage.media, attributes: updatedMessage.attributes, accountPeerId: accountPeerId, transaction: transaction)) }
+            return .update(updatedMessage)
         })
         // A fetch in flight may be bringing the message with its old content, over the edited one or, with none stored
         // here, instead of it; it stores this edit in its place (Postbox's record of recent edits,

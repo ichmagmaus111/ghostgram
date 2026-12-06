@@ -18,6 +18,7 @@ import ChatMessageItemCommon
 import MessageInlineBlockBackgroundView
 import CheckNode
 import EmojiTextAttachmentView
+import GGHooks // GHOST: message decorations, capture protection
 import ShimmerEffect
 
 public enum ChatMessageReplyInfoType {
@@ -480,11 +481,13 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                 todoItemCompleted = todo.completions.contains(where: { $0.id == todoItemId })
             } else if isMessageSkeleton, let quote = arguments.quote?.quote, !quote.text.isEmpty {
                 // The same entities the landed quote applies: a spoiler stays hidden under dust meanwhile.
+                // GHOST: anti-spoiler — the skeleton's quote reveals spoilers like the landed one (GGMessageDecorationHooks, base 13.2)
+                let ggRevealsSpoilers = GGMessageDecorationHooks.decoration(for: arguments.parentMessage, context: arguments.context).revealsSpoilers
                 let entities = quote.entities.filter { entity in
                     if case .Strikethrough = entity.type {
                         return true
                     } else if case .Spoiler = entity.type {
-                        return true
+                        return !ggRevealsSpoilers
                     } else if case .CustomEmoji = entity.type {
                         return true
                     } else {
@@ -508,7 +511,13 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                 } else {
                     text = foldLineBreaks(message.text)
                     messageEntities = message.textEntitiesAttribute?.entities ?? []
+                    // GHOST: the local text of the message and revealed spoilers here too (GGMessageDecorationHooks)
+                    var ggEntities: [MessageTextEntity]? = messageEntities
+                    GGMessageDecorationHooks.applyText(&text, entities: &ggEntities, message: message, context: arguments.context)
+                    messageEntities = ggEntities ?? []
                 }
+                // GHOST: anti-spoiler in quotes (GGMessageDecorationHooks)
+                if GGMessageDecorationHooks.decoration(for: message, context: arguments.context).revealsSpoilers { messageEntities = messageEntities.filter { if case .Spoiler = $0.type { return false } else { return true } } }
 
                 // A rich message's translation is a page, not text to show in place of the quote.
                 if let translateToLanguage = arguments.associatedData.translateToLanguage, !text.isEmpty, arguments.quote?.quote.richText == nil {
@@ -538,11 +547,13 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                     messageText = NSAttributedString(string: text, font: textFont, textColor: textColor)
                 }
             } else if isText, let replyForward = arguments.replyForward, let quote = replyForward.quote {
+                // GHOST: anti-spoiler (GGMessageDecorationHooks)
+                let ggRevealsSpoilers = GGMessageDecorationHooks.decoration(for: arguments.parentMessage, context: arguments.context).revealsSpoilers
                 let entities = quote.entities.filter { entity in
                     if case .Strikethrough = entity.type {
                         return true
                     } else if case .Spoiler = entity.type {
-                        return true
+                        return !ggRevealsSpoilers // GHOST: anti-spoiler reveals the reply preview's spoilers (W2-3)
                     } else if case .CustomEmoji = entity.type {
                         return true
                     } else {
@@ -755,7 +766,8 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
             
             let hasSpoiler: Bool
             if let message = arguments.message {
-                hasSpoiler = message.attributes.contains(where: { $0 is MediaSpoilerMessageAttribute })
+                // GHOST: anti-spoiler (GGMessageDecorationHooks)
+                hasSpoiler = message.attributes.contains(where: { $0 is MediaSpoilerMessageAttribute }) && !GGMessageDecorationHooks.decoration(for: message, context: arguments.context).revealsSpoilers
             } else {
                 hasSpoiler = false
             }
@@ -853,7 +865,8 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                     node.imageNode = nil
                 }
                 if let message = arguments.message {
-                    node.imageNode?.captureProtected = arguments.associatedData.isCopyProtectionEnabled || message.isCopyProtected()
+                    // GHOST: features may lift capture protection (GGChatScreenHooks.captureProtection)
+                    node.imageNode?.captureProtected = GGChatScreenHooks.captureProtection(arguments.associatedData.isCopyProtectionEnabled || message.isCopyProtected(), context: arguments.context, chatLocation: .peer(id: message.id.peerId))
                 }
                 
                 titleNode.frame = CGRect(origin: CGPoint(x: leftInset - textInsets.left - 2.0, y: spacing - textInsets.top + 1.0), size: titleLayout.size)

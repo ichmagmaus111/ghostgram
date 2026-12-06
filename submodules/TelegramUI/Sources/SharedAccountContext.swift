@@ -90,6 +90,7 @@ import StarsWithdrawalScreen
 import MiniAppListScreen
 import GiftOptionsScreen
 import GiftViewScreen
+import GGHooks // GHOST: account points
 import StarsIntroScreen
 import WalletScreen
 import WalletReceiveScreen
@@ -429,6 +430,8 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         }
         
         self._currentPresentationData = Atomic(value: initialPresentationDataAndSettings.presentationData)
+        // GHOST: Ghostgram's language follows Telegram's (GGLocalization)
+        ggTelegramLanguageDidChange(initialPresentationDataAndSettings.presentationData)
         self.currentAutomaticMediaDownloadSettings = initialPresentationDataAndSettings.automaticMediaDownloadSettings
         self.currentAutodownloadSettings = Atomic(value: initialPresentationDataAndSettings.autodownloadSettings)
         self.currentMediaInputSettings = Atomic(value: initialPresentationDataAndSettings.mediaInputSettings)
@@ -533,6 +536,8 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                 OverlayStatusControllerAccessibilityStrings.done = next.strings.Common_Done
                 if stringsUpdated {
                     updateLegacyLocalization(strings: next.strings)
+                    // GHOST: Ghostgram's language follows Telegram's (GGLocalization)
+                    ggTelegramLanguageDidChange(next)
                 }
                 if themeUpdated {
                     updateLegacyTheme()
@@ -2078,6 +2083,8 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
     
     public func switchToAccount(id: AccountRecordId, fromSettingsController settingsController: ViewController? = nil, withChatListController chatListController: ViewController? = nil) {
+        // GHOST: features may authenticate before switching (GGAccountsHooks.switchGate)
+        if GGAccountsHooks.interceptSwitch(to: id, proceed: { [weak self, weak settingsController, weak chatListController] in self?.switchToAccount(id: id, fromSettingsController: settingsController, withChatListController: chatListController) }) { return }
         if self.activeAccountsValue?.primary?.account.id == id {
             return
         }
@@ -2757,7 +2764,10 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     /// first decision.
     func latchChatListV2(appConfiguration: AppConfiguration, accountId: AccountRecordId) -> Bool {
         return self.chatListV2Latch.decide {
-            let debugOptOut = self.immediateExperimentalUISettings.chatListLegacy
+            // GHOST: Ghostgram's chat list features (hidden and locked chats, header buttons, folders and the bottom folder
+            // strip, swipes, the promoted chat…) are hooked into the legacy chat list (`ChatListControllerImpl`), which 13.5
+            // keeps as this opt-out; chat list v2 reuses only its rows. Ghostgram opens the legacy list until they are ported.
+            let debugOptOut = true // GHOST: was self.immediateExperimentalUISettings.chatListLegacy
             let serverKillswitch = ChatListV2Switch.serverKillswitch(hasServerConfiguration: appConfiguration.data != nil, appConfigurationValue: { key in
                 return appConfiguration.data?[key]
             })
@@ -3145,7 +3155,8 @@ public final class SharedAccountContextImpl: SharedAccountContext {
             content = .group(messages: messages.map { ($0, true, .none, entryAttributes, nil) })
             chatLocation = .peer(id: messages.first!.id.peerId)
         } else {
-            content = .message(message: messages.first!, read: true, selection: .none, attributes: entryAttributes, location: nil)
+            // GHOST: a menu preview may show an outgoing message as not read yet (GGPreviewMessageDecorations)
+            content = .message(message: messages.first!, read: !GGPreviewMessageDecorations.isUnread(messages.first!), selection: .none, attributes: entryAttributes, location: nil)
             chatLocation = .peer(id: messages.first!.id.peerId)
         }
         
@@ -5240,6 +5251,9 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
     
     public func makeShareScreen(context: AccountContext, params: ShareControllerParams) -> ViewController {
+        if let ggController = ggImmediateExternalShareController(context: context, params: params) { // GHOST: «Системное меню «Поделиться»» (GGExtrasPolicy.opensSystemShareSheet)
+            return ggController
+        }
         func mapSubject(_ subject: ShareControllerSubject) -> (ShareScreenSubject, ShareControllerSubject.MediaParameters?) {
             switch subject {
             case let .url(url): return (.url(url), nil)
@@ -5261,7 +5275,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
             subject: subject,
             externalShare: params.externalShare,
             presetText: params.presetText,
-            shareStory: params.shareStory,
+            shareStory: ggShareScreenShareStory(params.shareStory), // GHOST: «Скрыть «В историю»» (GGExtrasPolicy.hidesRepostToStory)
             preferredAction: params.preferredAction,
             externalShareSubject: segmentedValues == nil ? params.subject : nil,
             shareAsLink: params.shareAsLink,

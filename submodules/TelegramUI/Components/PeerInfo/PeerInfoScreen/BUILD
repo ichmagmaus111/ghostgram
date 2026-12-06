@@ -5,11 +5,22 @@ swift_library(
     module_name = "PeerInfoScreen",
     srcs = glob([
         "Sources/**/*.swift",
-    ]),
+    ]) + [
+        # GHOST: Ghostgram hook points and menu
+        "//Ghostgram/GGHooks:PeerInfoScreenHookSources",
+    ],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
+        # GHOST: Ghostgram hook points and menu
+        "//Ghostgram/GGCore:GGCore",
+        "//Ghostgram/GGHooks:GGHooks",
+        "//Ghostgram/GGSettingsUI:GGSettingsUI",
+        # GHOST: Swiftgram-parity settings (W5-SG)
+        "//Ghostgram/Features/Shared:GGFeaturesShared",
+        # GHOST: a tap on the nick badge (GGNickBadgeSlot.tappableBadgeView)
+        "//Ghostgram/Features/ProfileExport:GGNickBadgeSlot",
         "//submodules/UrlWhitelist",
         "//submodules/TelegramUI/Components/NavigationBarNode",
         "//submodules/TelegramUI/Components/NavigationBarComponent",

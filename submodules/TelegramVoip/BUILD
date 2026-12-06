@@ -21,6 +21,8 @@ swift_library(
         "//submodules/FFMpegBinding",
         "//submodules/ManagedFile",
         "//submodules/AppBundle",
+        # GHOST: call audio effects of the call audio device (W3-3)
+        "//Ghostgram/Features/CallsMedia/CallAudio:GGCallAudio",
         "//submodules/BroadcastPlayback:BroadcastPlayback",
         "//submodules/HLSPlayback:HLSPlayback",
     ],

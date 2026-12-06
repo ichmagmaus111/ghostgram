@@ -273,7 +273,7 @@ public func drawAvatarNodeContent(bounds: CGRect, parameters: Any?, isRasterizin
             context.clip()
         } else if case .roundedRect = parameters.clipStyle {
             context.beginPath()
-            context.addPath(UIBezierPath(roundedRect: CGRect(x: 0.0, y: 0.0, width: bounds.size.width, height: bounds.size.height), cornerRadius: floor(bounds.size.width * 0.25)).cgPath)
+            context.addPath(UIBezierPath(roundedRect: CGRect(x: 0.0, y: 0.0, width: bounds.size.width, height: bounds.size.height), cornerRadius: ggAvatarRoundedRectRadius(bounds.size.width, upstream: floor(bounds.size.width * 0.25))).cgPath) // GHOST: square avatars
             context.clip()
         } else if case .bubble = parameters.clipStyle {
             context.beginPath()
@@ -587,7 +587,8 @@ public final class AvatarNode: ASDisplayNode {
             let resourceId: String?
             let displayDimensions: CGSize
             let clipStyle: AvatarNodeClipStyle
-            
+            let ggShapeRevision: CGFloat = ggAvatarShapeRevision() // GHOST: a corner change between square levels re-applies the radius (GGAvatarHooks.shape)
+
             init(
                 peerId: EnginePeer.Id?,
                 resourceId: String?,
@@ -628,6 +629,7 @@ public final class AvatarNode: ASDisplayNode {
         private var currentImage: UIImage?
         
         private var params: Params?
+        private var ggLettersShapeRevision: CGFloat? // GHOST: the corner the letter avatar was drawn with (setCustomLetters)
         private var loadDisposable = MetaDisposable()
         
         var clipStyle: AvatarNodeClipStyle {
@@ -831,6 +833,7 @@ public final class AvatarNode: ASDisplayNode {
             storeUnrounded: Bool = false,
             cutoutRect: CGRect? = nil
         ) {
+            let clipStyle = ggAvatarClipStyle(clipStyle) // GHOST: square avatars (GGAvatarHooks.shape)
             var synchronousLoad = synchronousLoad
             var representation: TelegramMediaImageRepresentation?
             var icon = AvatarNodeIcon.none
@@ -959,6 +962,7 @@ public final class AvatarNode: ASDisplayNode {
             displayDimensions: CGSize = CGSize(width: 60.0, height: 60.0),
             storeUnrounded: Bool = false
         ) {
+            let clipStyle = ggAvatarClipStyle(clipStyle) // GHOST: square avatars (GGAvatarHooks.shape)
             let smallProfileImage = peer?.smallProfileImage
             let params = Params(
                 peerId: peer?.id,
@@ -981,7 +985,7 @@ public final class AvatarNode: ASDisplayNode {
                 self.imageNode.cornerRadius = displayDimensions.height * 0.5
             case .roundedRect:
                 self.imageNode.clipsToBounds = true
-                self.imageNode.cornerRadius = displayDimensions.height * 0.25
+                self.imageNode.cornerRadius = ggAvatarRoundedRectRadius(displayDimensions.height, upstream: displayDimensions.height * 0.25) // GHOST: square avatars
             case .bubble:
                 break
             }
@@ -1038,6 +1042,7 @@ public final class AvatarNode: ASDisplayNode {
             storeUnrounded: Bool = false,
             cutoutRect: CGRect? = nil
         ) {
+            let clipStyle = ggAvatarClipStyle(clipStyle) // GHOST: square avatars (GGAvatarHooks.shape)
             let resolved = avatarNodeResolvedImage(context: genericContext, peer: peer, overrideImage: overrideImage, synchronousLoad: synchronousLoad)
             let synchronousLoad = resolved.synchronousLoad
             let representation = resolved.representation
@@ -1121,14 +1126,17 @@ public final class AvatarNode: ASDisplayNode {
                 }
             }
             let updatedState: AvatarNodeState = .custom(letter: letters, explicitColorIndex: explicitIndex, explicitIcon: icon)
-            if updatedState != self.state {
+            let clipStyle = ggAvatarClipStyle(.round) // GHOST: square avatars — letter avatars too (GGAvatarHooks.shape)
+            let ggShapeRevision = ggAvatarShapeRevision() // GHOST: the corner between square levels too
+            if updatedState != self.state || self.parameters?.clipStyle != clipStyle || self.ggLettersShapeRevision != ggShapeRevision { // GHOST: a shape change redraws them
+                self.ggLettersShapeRevision = ggShapeRevision // GHOST: see ggShapeRevision
                 self.state = updatedState
                 
                 let parameters: AvatarNodeParameters
                 if let icon = icon, case .phone = icon {
-                    parameters = AvatarNodeParameters(theme: nil, accountPeerId: nil, peerId: nil, colors: calculateAvatarColors(context: nil, explicitColorIndex: explicitIndex, peerId: nil, nameColor: nil, icon: .phoneIcon, theme: nil), letters: [], font: self.font, icon: .phoneIcon, explicitColorIndex: explicitIndex, hasImage: false, clipStyle: .round, cutoutRect: cutoutRect)
+                    parameters = AvatarNodeParameters(theme: nil, accountPeerId: nil, peerId: nil, colors: calculateAvatarColors(context: nil, explicitColorIndex: explicitIndex, peerId: nil, nameColor: nil, icon: .phoneIcon, theme: nil), letters: [], font: self.font, icon: .phoneIcon, explicitColorIndex: explicitIndex, hasImage: false, clipStyle: clipStyle, cutoutRect: cutoutRect) // GHOST: see clipStyle
                 } else {
-                    parameters = AvatarNodeParameters(theme: nil, accountPeerId: nil, peerId: nil, colors: calculateAvatarColors(context: nil, explicitColorIndex: explicitIndex, peerId: nil, nameColor: nil, icon: .none, theme: nil), letters: letters, font: self.font, icon: .none, explicitColorIndex: explicitIndex, hasImage: false, clipStyle: .round, cutoutRect: cutoutRect)
+                    parameters = AvatarNodeParameters(theme: nil, accountPeerId: nil, peerId: nil, colors: calculateAvatarColors(context: nil, explicitColorIndex: explicitIndex, peerId: nil, nameColor: nil, icon: .none, theme: nil), letters: letters, font: self.font, icon: .none, explicitColorIndex: explicitIndex, hasImage: false, clipStyle: clipStyle, cutoutRect: cutoutRect) // GHOST: see clipStyle
                 }
                 
                 self.displaySuspended = true
@@ -1158,6 +1166,8 @@ public final class AvatarNode: ASDisplayNode {
     public private(set) var storyPresentationParams: StoryPresentationParams?
     
     private var loadingStatuses = Bag<Disposable>()
+    private var ggStoryIndicatorClipStyle: AvatarNodeClipStyle? // GHOST: the clip style the story ring was drawn for (ggRefreshStoryIndicatorShape)
+    private var ggStoryIndicatorCorner: CGFloat = 0.0 // GHOST: see ggStoryIndicatorClipStyle
     
     public struct StoryStats: Equatable {
         public var totalCount: Int
@@ -1310,6 +1320,7 @@ public final class AvatarNode: ASDisplayNode {
             displayDimensions: displayDimensions,
             storeUnrounded: storeUnrounded
         )
+        self.ggRefreshStoryIndicatorShape() // GHOST: square avatars — the story ring follows the clip
     }
     
     public func setPeerV2(
@@ -1336,6 +1347,7 @@ public final class AvatarNode: ASDisplayNode {
             displayDimensions: displayDimensions,
             storeUnrounded: storeUnrounded
         )
+        self.ggRefreshStoryIndicatorShape() // GHOST: square avatars — the story ring follows the clip
     }
     
     public func setPeer(
@@ -1366,10 +1378,32 @@ public final class AvatarNode: ASDisplayNode {
             storeUnrounded: storeUnrounded,
             cutoutRect: cutoutRect
         )
+        self.ggRefreshStoryIndicatorShape() // GHOST: square avatars — the story ring follows the clip
     }
     
     public func setCustomLetters(_ letters: [String], explicitColor: AvatarNodeColorOverride? = nil, icon: AvatarNodeExplicitIcon? = nil) {
         self.contentNode.setCustomLetters(letters, explicitColor: explicitColor, icon: icon)
+        self.ggRefreshStoryIndicatorShape() // GHOST: square avatars — the story ring follows the clip
+    }
+    
+    // GHOST: square avatars — the story ring is drawn for the avatar's clip style. The chat list sets the
+    // story stats BEFORE the peer (ChatListItem.setupItem), and a change of «Скругление углов» leaves the
+    // stats equal, so `setStoryStats` alone kept a circle around a rounded square. Every setter of the
+    // avatar redraws the ring when the clip style or the corner it was drawn for changed.
+    private func ggNoteStoryIndicatorShape() -> Bool {
+        let clipStyle = self.contentNode.clipStyle
+        self.ggStoryIndicatorClipStyle = clipStyle
+        self.ggStoryIndicatorCorner = ggAvatarRingCornerFraction()
+        return clipStyle == .roundedRect
+    }
+    
+    private func ggRefreshStoryIndicatorShape() {
+        guard self.storyStats != nil, self.storyIndicator != nil else {
+            return
+        }
+        if self.ggStoryIndicatorClipStyle != self.contentNode.clipStyle || self.ggStoryIndicatorCorner != ggAvatarRingCornerFraction() {
+            self.updateStoryIndicator(transition: .immediate)
+        }
     }
     
     public func setStoryStats(storyStats: StoryStats?, presentationParams: StoryPresentationParams, transition: ComponentTransition) {
@@ -1474,7 +1508,8 @@ public final class AvatarNode: ASDisplayNode {
                         unseenCount: storyStats.unseenCount
                     ),
                     progress: mappedProgress,
-                    isRoundedRect: self.contentNode.clipStyle == .roundedRect || storyPresentationParams.forceRoundedRect
+                    isRoundedRect: self.ggNoteStoryIndicatorShape() || storyPresentationParams.forceRoundedRect, // GHOST: = clipStyle == .roundedRect, noted for ggRefreshStoryIndicatorShape
+                    roundedRectCornerFraction: ggAvatarRingCornerFraction() // GHOST: square avatars — one ring shape
                 )),
                 environment: {},
                 containerSize: indicatorSize

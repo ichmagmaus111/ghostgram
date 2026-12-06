@@ -1,5 +1,6 @@
 import Foundation
 import Postbox
+import GGCore // GHOST: hook points (GGHookPoint.isEmpty)
 
 /// How many stored messages one confirmation round of a history fill checks (spec 2026-10-15 §4,
 /// docs/superpowers/specs/2026-10-15-difference-too-long-design.md).
@@ -325,19 +326,40 @@ func historyFillCandidates(transaction: Transaction, peer: Peer, peerInput: Fetc
     // Of the stored ids nearest the edge, at most `answerIds.count` are the answer's own, so this many hold
     // the round's candidates and the nearest candidate left over on each side.
     let limit = historyFillConfirmationLimit + 1 + answerIds.count
-    let storedIds: [MessageId]
-    switch space {
-    case .everywhere:
-        storedIds = historyFillStoredIdsNearEdge(transaction: transaction, peerId: peer.id, namespace: namespace, tag: nil, direction: direction, filledRange: filledRange, limit: limit)
-    case let .tag(tag):
-        // In a tag fill only the stored messages carrying the tag count: the tag's own index, inside
-        // `filledRange`.
-        storedIds = historyFillStoredIdsNearEdge(transaction: transaction, peerId: peer.id, namespace: namespace, tag: tag, direction: direction, filledRange: filledRange, limit: limit)
-    case .customTag:
-        storedIds = []
+    func readStoredIds(limit: Int) -> [MessageId] {
+        switch space {
+        case .everywhere:
+            return historyFillStoredIdsNearEdge(transaction: transaction, peerId: peer.id, namespace: namespace, tag: nil, direction: direction, filledRange: filledRange, limit: limit)
+        case let .tag(tag):
+            // In a tag fill only the stored messages carrying the tag count: the tag's own index, inside
+            // `filledRange`.
+            return historyFillStoredIdsNearEdge(transaction: transaction, peerId: peer.id, namespace: namespace, tag: tag, direction: direction, filledRange: filledRange, limit: limit)
+        case .customTag:
+            return []
+        }
+    }
+    var storedIds = readStoredIds(limit: limit)
+    // GHOST: a message a feature keeps after the server deleted it (GGUpdateHooks.keptMessages) is known gone: it is
+    // not asked about again, so the fill neither deletes it nor reopens a hole over it. The window widens by the kept
+    // ones, so the round still sees as many real candidates as Telegram's.
+    var ggKeptIds = Set<MessageId>()
+    if !GGUpdateHooks.keptMessages.isEmpty {
+        ggKeptIds = ggMessageIdsAlreadyKept(storedIds, transaction: transaction)
+        var rounds = 0
+        while !ggKeptIds.isEmpty && rounds < 8 {
+            let widened = readStoredIds(limit: limit + ggKeptIds.count)
+            let widenedKept = ggMessageIdsAlreadyKept(widened, transaction: transaction)
+            storedIds = widened
+            if widenedKept.count == ggKeptIds.count {
+                ggKeptIds = widenedKept
+                break
+            }
+            ggKeptIds = widenedKept
+            rounds += 1
+        }
     }
     return storedIds.filter { id in
-        return id.peerId == peer.id && id.namespace == namespace && filledRange.contains(id.id) && !answerIds.contains(id)
+        return id.peerId == peer.id && id.namespace == namespace && filledRange.contains(id.id) && !answerIds.contains(id) && !ggKeptIds.contains(id) // GHOST: ggKeptIds — see above
     }
 }
 

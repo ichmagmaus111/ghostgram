@@ -18,6 +18,7 @@ import ViewControllerComponent
 import MultilineTextComponent
 import ListSectionComponent
 import ListActionItemComponent
+import GGHooks // GHOST: extra auto-lock values (GGPasscodeUIHooks)
 
 private struct PasscodeOptionsScreenData: Equatable {
     var accessChallenge: PostboxAccessChallengeData
@@ -54,7 +55,7 @@ private func passcodeOptionsAutolockString(strings: PresentationStrings, timeout
     case 5 * 60 * 60:
         return strings.PasscodeSettings_AutoLock_IfAwayFor_5hours
     default:
-        return ""
+        return GGPasscodeUIHooks.title(forAutolockTimeout: timeout) ?? "" // GHOST: titles of extra auto-lock values (GGPasscodeUIHooks.autolockTitle)
     }
 }
 
@@ -607,6 +608,7 @@ private final class PasscodeOptionsScreenComponent: Component {
             values.append(10)
             values.sort()
             #endif
+            values = GGPasscodeUIHooks.transformAutolockValues(values) // GHOST: extra auto-lock values (GGPasscodeUIHooks.autolockValues)
 
             var items: [ContextMenuItem] = []
             for value in values {

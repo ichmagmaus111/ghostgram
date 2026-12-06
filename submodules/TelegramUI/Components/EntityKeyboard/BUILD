@@ -7,11 +7,16 @@ swift_library(
     module_name = "EntityKeyboard",
     srcs = glob([
         "Sources/**/*.swift",
-    ]),
+    ]) + [
+        # GHOST: emoji keyboard point of W2-5 (SG-G9)
+        "//Ghostgram/Features/Interface:EntityKeyboardPointSources",
+    ],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
+        # GHOST: hook points
+        "//Ghostgram/GGCore:GGCore",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Display:Display",
         "//submodules/ComponentFlow:ComponentFlow",

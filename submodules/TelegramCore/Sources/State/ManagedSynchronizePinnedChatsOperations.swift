@@ -257,7 +257,9 @@ private func synchronizePinnedChats(transaction: Transaction, postbox: Postbox, 
             }, postbox: postbox, source: .network(network), accountPeerId: accountPeerId, parsedPeers: parsedPeers, storeMessages: storeMessages, resolveThreads: false, { transaction, additionalPeers, additionalMessages -> Signal<Void, NoError> in
                 updatePeers(transaction: transaction, accountPeerId: accountPeerId, peers: parsedPeers.union(with: additionalPeers))
                 
-                transaction.setPinnedItemIds(groupId: groupId, itemIds: resultingItemIds)
+                // GHOST: features keep a local tail of pins beyond the server limit (GGPinnedChatsHooks.sync)
+                let (storedItemIds, serverItemIds) = ggPinnedChatsSync(previous: initialRemoteItemIds, local: localItemIds, remote: remoteItemIds, merged: resultingItemIds, groupId: groupId, accountPeerId: accountPeerId, transaction: transaction)
+                transaction.setPinnedItemIds(groupId: groupId, itemIds: storedItemIds) // GHOST: see above
                 
                 transaction.updateCurrentPeerNotificationSettings(notificationSettings)
                 
@@ -304,11 +306,12 @@ private func synchronizePinnedChats(transaction: Transaction, postbox: Postbox, 
                 // A private chat or basic group without an anchor takes its dialog's top (R1).
                 setFirstHistoryAnchorsFromDialogTops(transaction: transaction, tops: dialogTopMessages)
                 
-                if remoteItemIds == resultingItemIds {
+                // GHOST: only the server's prefix of the pins goes to the server (GGPinnedChatsHooks.sync)
+                if remoteItemIds == serverItemIds {
                     return .complete()
                 } else {
                     var inputDialogPeers: [Api.InputDialogPeer] = []
-                    for itemId in resultingItemIds {
+                    for itemId in serverItemIds { // GHOST: see above
                         switch itemId {
                             case let .peer(peerId):
                                 if let peer = transaction.getPeer(peerId), let inputDialogPeer = apiInputDialogPeer(peer) {
@@ -370,7 +373,11 @@ private func synchronizePinnedSavedChats(transaction: Transaction, postbox: Post
             }
             updatePeers(transaction: transaction, accountPeerId: accountPeerId, peers: parsedPeers)
             let localItemIds = transaction.getPeerPinnedThreads(peerId: accountPeerId).map { PinnedItemId.peer(PeerId($0)) }
-            let resultingItemIds = mergedPinnedItemIds(base: initialRemoteItemIds, local: localItemIds, server: remoteItemIds)
+            // GHOST: features keep a local tail of «Избранное» pins beyond the server's limit: the tail still pinned here
+            // joins the server's list before the merge (the base holds it, so it would read as removed on the server),
+            // and only the server's part of the result is sent (GGPinnedChatsHooks.listFromServer / listToServer)
+            let ggRemoteItemIds = ggPinnedSavedThreadIdsFromServer(remoteItemIds.map(ggPinnedItemThreadId), peerId: accountPeerId, accountPeerId: accountPeerId, transaction: transaction).map { PinnedItemId.peer(PeerId($0)) }
+            let resultingItemIds = mergedPinnedItemIds(base: initialRemoteItemIds, local: localItemIds, server: ggRemoteItemIds) // GHOST: ggRemoteItemIds — see above
             if resultingItemIds != localItemIds {
                 transaction.setPeerPinnedThreads(peerId: accountPeerId, threadIds: resultingItemIds.compactMap { item -> Int64? in
                     if case let .peer(peerId) = item {
@@ -379,11 +386,12 @@ private func synchronizePinnedSavedChats(transaction: Transaction, postbox: Post
                     return nil
                 })
             }
-            if resultingItemIds == remoteItemIds {
+            let ggServerItemIds = ggPinnedSavedThreadIdsToServer(resultingItemIds.map(ggPinnedItemThreadId), accountPeerId: accountPeerId, transaction: transaction).map { PinnedItemId.peer(PeerId($0)) } // GHOST: see above
+            if ggServerItemIds == remoteItemIds { // GHOST: ggServerItemIds — see above
                 return .complete()
             }
             var inputDialogPeers: [Api.InputDialogPeer] = []
-            for itemId in resultingItemIds {
+            for itemId in ggServerItemIds { // GHOST: see above
                 if case let .peer(peerId) = itemId, let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer) {
                     inputDialogPeers.append(.inputDialogPeer(.init(peer: inputPeer)))
                 }

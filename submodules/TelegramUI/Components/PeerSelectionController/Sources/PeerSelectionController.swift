@@ -73,6 +73,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
     private let hasCreation: Bool
     let immediatelySwitchToContacts: Bool
     let immediatelyActivateMultipleSelection: Bool
+    private let ggHidesSenderNames: Bool // GHOST: «Переслать без автора»
     
     override public var _presentedInModal: Bool {
         get {
@@ -129,6 +130,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
         topPeers.append(contentsOf: params.suggestedPeers.map(ChatListNodeTopPeer.peer))
         self.topPeers = topPeers
         self.excludedPeerIds = params.excludedPeerIds
+        self.ggHidesSenderNames = params.ggHidesSenderNames
         
         super.init(navigationBarPresentationData: NavigationBarPresentationData(presentationData: self.presentationData))
         
@@ -395,6 +397,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
             createNewGroup: self.createNewGroup,
             topPeers: self.topPeers,
             excludedPeerIds: self.excludedPeerIds,
+            ggHidesSenderNames: self.ggHidesSenderNames,
             present: { [weak self] c, a in
                 self?.present(c, in: .window(.root), with: a)
             },

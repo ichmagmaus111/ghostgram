@@ -6,6 +6,7 @@ import TelegramUIPreferences
 import CoreMedia
 
 import TgVoipWebrtc
+import GGCallAudio // GHOST: call audio effects of AudioDevice
 
 #if os(iOS)
 import UIKit
@@ -906,6 +907,11 @@ public final class OngoingCallContext {
             self.impl.setTone(tone.flatMap { tone in
                 CallAudioTone(samples: tone.samples, sampleRate: tone.sampleRate, loopCount: tone.loopCount)
             })
+        }
+        
+        // GHOST: silent mute, soundboard, voice effect and recording tap of this device (GGCallAudio)
+        public var ggAudioEffects: GGCallAudioEffects {
+            return self.impl.ggAudioEffects
         }
     }
     

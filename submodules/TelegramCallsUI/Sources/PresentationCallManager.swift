@@ -12,6 +12,7 @@ import TelegramUIPreferences
 import AccountContext
 import CallKit
 import PhoneNumberFormat
+import GGCallsMediaHooks // GHOST: Force TCP (GGCallsMediaHooks.forceTcp)
 import OverlayStatusController
 
 private func callKitIntegrationIfEnabled(_ integration: CallKitIntegration?, settings: VoiceCallSettings?) -> CallKitIntegration?  {
@@ -362,7 +363,7 @@ public final class PresentationCallManagerImpl: PresentationCallManager {
                         startWithVideo: firstState.2.isVideo,
                         isVideoPossible: firstState.2.isVideoPossible,
                         enableStunMarking: shouldEnableStunMarking(appConfiguration: appConfiguration),
-                        enableTCP: experimentalSettings.enableVoipTcp,
+                        enableTCP: experimentalSettings.enableVoipTcp || GGCallsMediaHooks.shouldForceTcp(), // GHOST: Force TCP (GGCallsMediaHooks.forceTcp)
                         preferredVideoCodec: nil
                     )
                     strongSelf.updateCurrentCall(call)
@@ -409,7 +410,7 @@ public final class PresentationCallManagerImpl: PresentationCallManager {
                         startWithVideo: firstState.2.isVideo,
                         isVideoPossible: firstState.2.isVideoPossible,
                         enableStunMarking: shouldEnableStunMarking(appConfiguration: appConfiguration),
-                        enableTCP: experimentalSettings.enableVoipTcp,
+                        enableTCP: experimentalSettings.enableVoipTcp || GGCallsMediaHooks.shouldForceTcp(), // GHOST: Force TCP (GGCallsMediaHooks.forceTcp)
                         preferredVideoCodec: nil
                     )
                     strongSelf.updateCurrentCall(call)
@@ -691,7 +692,7 @@ public final class PresentationCallManagerImpl: PresentationCallManager {
                         startWithVideo: isVideo,
                         isVideoPossible: isVideoPossible,
                         enableStunMarking: shouldEnableStunMarking(appConfiguration: appConfiguration),
-                        enableTCP: experimentalSettings.enableVoipTcp,
+                        enableTCP: experimentalSettings.enableVoipTcp || GGCallsMediaHooks.shouldForceTcp(), // GHOST: Force TCP (GGCallsMediaHooks.forceTcp)
                         preferredVideoCodec: nil
                     )
                     strongSelf.updateCurrentCall(call)

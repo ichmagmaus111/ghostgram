@@ -16,6 +16,7 @@ import TelegramNotices
 import TelegramStringFormatting
 import PeerInfoPaneNode
 import MediaGrid
+import GGFeaturesShared // GHOST: Ghostgram message settings (W2-3)
 import CoreList
 
 private final class MediaGridPaneHostNode: ASDisplayNode {
@@ -236,7 +237,7 @@ public final class PeerInfoMediaGridPaneNode: ASDisplayNode, PeerInfoVisualMedia
             return nil
         }
         let rawMessage = message._asMessage()
-        var hasSpoiler = rawMessage.attributes.contains(where: { $0 is MediaSpoilerMessageAttribute }) && !self.revealedSpoilerMessageIds.contains(message.id)
+        var hasSpoiler = rawMessage.attributes.contains(where: { $0 is MediaSpoilerMessageAttribute }) && !self.revealedSpoilerMessageIds.contains(message.id) && !GGMessagesPolicy.revealsSpoilers // GHOST: anti-spoiler
         if rawMessage.isSensitiveContent(platform: "ios", contentSettings: self.context.currentContentSettings.with { $0 }) {
             hasSpoiler = true
         }

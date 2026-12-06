@@ -153,6 +153,7 @@ typedef enum {
     UIView *_startButton;
     
     bool _loadedView;
+    bool _ggStaticLogo; // GHOST: client branding — the still Ghostgram icon replaces the animated logo
     
     NSInteger _accessibilityPendingPage;
 }
@@ -204,6 +205,14 @@ typedef enum {
                 }
             } else {
                 englishStrings[key] = key;
+            }
+        }
+        // GHOST: client branding — the intro reads en.lproj directly, past PresentationStrings'
+        // ggBrandedString, so «Telegram» on its pages becomes the app's display name here
+        NSString *ggBrandName = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleDisplayName"];
+        if ([ggBrandName isKindOfClass:[NSString class]] && ggBrandName.length != 0 && ![ggBrandName isEqualToString:@"Telegram"]) {
+            for (NSString *key in stringKeys) {
+                englishStrings[key] = [englishStrings[key] stringByReplacingOccurrencesOfString:@"Telegram" withString:ggBrandName];
             }
         }
         _englishStrings = englishStrings;
@@ -265,6 +274,9 @@ typedef enum {
     // Catalyst: the intro logo is static (no GL animation), so there is no render loop to drive.
     return;
 #endif
+    if (_ggStaticLogo) { // GHOST: nothing to animate with the still logo
+        return;
+    }
     if (_updateAndRenderTimer == nil)
     {
         _updateAndRenderTimer = [NSTimer timerWithTimeInterval:1.0f / 60.0f target:self selector:@selector(updateAndRender) userInfo:nil repeats:true];
@@ -392,6 +404,27 @@ typedef enum {
         _glkView.userInteractionEnabled = false;
         _glkView.delegate = self;
         
+        // GHOST: client branding — Telegram's animated logo is not drawn; the app's own icon stands
+        // still in its place (the view keeps its frame, layout and entrance animation)
+        UIImage *ggLogo = [UIImage imageNamed:@"GhostgramIcon@3x"];
+        if (ggLogo != nil) {
+            _glkView.delegate = nil;
+            CGFloat logoSide = isIpad ? 144.0f : 120.0f;
+            UIImageView *logoView = [[UIImageView alloc] initWithFrame:CGRectMake((size - logoSide) / 2.0f, (size - logoSide) / 2.0f, logoSide, logoSide)];
+            logoView.image = ggLogo;
+            logoView.contentMode = UIViewContentModeScaleAspectFill;
+            logoView.layer.cornerRadius = logoSide * 0.2237f;
+            if (@available(iOS 13.0, *)) {
+                logoView.layer.cornerCurve = kCACornerCurveContinuous;
+            }
+            logoView.clipsToBounds = true;
+            [_glkView addSubview:logoView];
+            [self.view addSubview:_glkView];
+            _ggStaticLogo = true;
+            _isOpenGLLoaded = true;
+            return;
+        }
+        
         [self setupGL];
         [self.view addSubview:_glkView];
         
@@ -498,6 +531,11 @@ typedef enum {
     snapshotView.frame = _glkView.frame;
     return snapshotView;
 #else
+    if (_ggStaticLogo) { // GHOST: the still logo is a plain view, not GL content
+        UIView *snapshotView = [_glkView snapshotViewAfterScreenUpdates:false];
+        snapshotView.frame = _glkView.frame;
+        return snapshotView;
+    }
     UIImage *image = _glkView.snapshot;
     UIImageView *imageView = [[UIImageView alloc] initWithFrame:_glkView.frame];
     imageView.image = image;

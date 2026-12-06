@@ -10,6 +10,8 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
+        # GHOST: capture protection of shared media (GGChatScreenHooks), moved here with PeerInfoPaneContainerNode.swift in 13.5
+        "//Ghostgram/GGHooks:GGHooks",
         "//submodules/AccountContext",
         "//submodules/AsyncDisplayKit",
         "//submodules/TelegramUI/Components/BatchVideoRendering",

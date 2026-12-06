@@ -5,11 +5,17 @@ swift_library(
     module_name = "ChatMessageBubbleItemNode",
     srcs = glob([
         "Sources/**/*.swift",
-    ]),
+    ]) + [
+        # GHOST: call-site helpers of the bubble (taps, quick translate button)
+        "//Ghostgram/GGHooks:ChatMessageBubbleItemNodeHookSources",
+    ],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
+        # GHOST: Ghostgram hook points
+        "//Ghostgram/GGCore:GGCore",
+        "//Ghostgram/GGHooks:GGHooks",
         "//submodules/AsyncDisplayKit",
         "//submodules/Display",
         "//submodules/SSignalKit/SwiftSignalKit",

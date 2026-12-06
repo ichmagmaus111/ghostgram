@@ -1,0 +1,15 @@
+{
+  "restrictions.copy.failed#one": "{count} message was not sent as a copy: its media could not be downloaded.",
+  "restrictions.copy.failed#other": "{count} messages were not sent as a copy: their media could not be downloaded.",
+  "restrictions.copy.sent": "Sent as a copy",
+  "restrictions.copy.unsupported#one": "{count} message can not be sent as a copy (polls, games and the like).",
+  "restrictions.copy.unsupported#other": "{count} messages can not be sent as a copy (polls, games and the like).",
+  "restrictions.copy.unsupportedTitle": "Some messages were not copied",
+  "restrictions.keptMedia.failed": "Could not mark the media as opened",
+  "restrictions.keptMedia.markOpened": "Mark as Opened",
+  "restrictions.keptMedia.markedOpened": "The sender will see the media as opened",
+  "restrictions.menu.blockAds": "No ads",
+  "restrictions.menu.blockAdsInfo": "Sponsored messages in channels, bots and videos are not loaded",
+  "restrictions.menu.revealSpoilers": "Reveal spoilers",
+  "restrictions.menu.revealSpoilersInfo": "Text and media under spoilers are shown at once"
+}

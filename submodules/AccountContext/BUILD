@@ -10,6 +10,8 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
+        # GHOST: name color saturation — W2-4
+        "//Ghostgram/Features/Appearance:GGAppearanceSettings",
         "//submodules/TelegramUI/Components/CoreList:CoreList",
         "//submodules/TelegramAudio:TelegramAudio",
         "//submodules/AudioFeatureExtraction",

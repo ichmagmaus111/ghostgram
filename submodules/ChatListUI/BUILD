@@ -7,11 +7,23 @@ swift_library(
     module_name = "ChatListUI",
     srcs = glob([
         "Sources/**/*.swift",
-    ]),
+    ]) + [
+        # GHOST: Ghostgram hook points (chat list points compile in via the filegroup)
+        "//Ghostgram/GGHooks:ChatListUIHookSources",
+    ],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
+        # GHOST: Ghostgram hook points (chat list points compile in via the filegroup)
+        "//Ghostgram/GGCore:GGCore",
+        "//Ghostgram/GGHooks:GGHooks",
+        # GHOST: Swiftgram-parity settings (W5-SG)
+        "//Ghostgram/Features/Shared:GGFeaturesShared",
+        # GHOST: a tap on the nick badge (GGNickBadgeSlot.tappableBadgeView)
+        "//Ghostgram/Features/ProfileExport:GGNickBadgeSlot",
+        # GHOST: checkmark colors of the rows (appearance snapshot)
+        "//Ghostgram/Features/Appearance:GGAppearanceSettings",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/Display:Display",

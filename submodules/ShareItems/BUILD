@@ -23,6 +23,8 @@ swift_library(
         "//submodules/Pdf:Pdf",
         "//submodules/AccountContext:AccountContext",
     	"//submodules/ShareItems/Impl:ShareItemsImpl",
+        # GHOST: Ghostgram's outgoing photo settings (GGOutgoingImageHooks)
+        "//submodules/ImageCompression:ImageCompression",
     ],
     visibility = [
         "//visibility:public",

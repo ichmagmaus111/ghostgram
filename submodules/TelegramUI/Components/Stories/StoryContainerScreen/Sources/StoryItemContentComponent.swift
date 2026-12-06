@@ -14,6 +14,7 @@ import ButtonComponent
 import MultilineTextComponent
 import TelegramPresentationData
 import TelegramCallsUI
+import GGHooks // GHOST: capture protection
 
 final class StoryItemContentComponent: Component {
     typealias EnvironmentType = StoryContentItem.Environment
@@ -356,7 +357,7 @@ final class StoryItemContentComponent: Component {
                             useLargeThumbnail: false,
                             autoFetchFullSizeThumbnail: false,
                             tempFilePath: nil,
-                            captureProtected: component.item.isForwardingDisabled,
+                            captureProtected: GGChatScreenHooks.captureProtection(component.item.isForwardingDisabled, context: component.context, chatLocation: .peer(id: component.peer.id)), // GHOST: screenshot bypass
                             hintDimensions: file.dimensions?.cgSize,
                             storeAfterDownload: nil,
                             displayImage: false,
@@ -777,7 +778,7 @@ final class StoryItemContentComponent: Component {
                 availableReactions: component.availableReactions,
                 entityFiles: component.entityFiles,
                 size: size,
-                isCaptureProtected: component.item.isForwardingDisabled,
+                isCaptureProtected: GGChatScreenHooks.captureProtection(component.item.isForwardingDisabled, context: component.context, chatLocation: .peer(id: component.peer.id)), // GHOST: screenshot bypass
                 attemptSynchronous: synchronousLoad,
                 isActive: self.progressMode.mode == .play,
                 transition: transition
@@ -972,7 +973,7 @@ final class StoryItemContentComponent: Component {
                         storyId: component.item.id,
                         media: messageMedia,
                         size: availableSize,
-                        isCaptureProtected: component.item.isForwardingDisabled,
+                        isCaptureProtected: GGChatScreenHooks.captureProtection(component.item.isForwardingDisabled, context: component.context, chatLocation: .peer(id: component.peer.id)), // GHOST: screenshot bypass
                         attemptSynchronous: synchronousLoad,
                         transition: transition
                     )
@@ -1151,7 +1152,7 @@ final class StoryItemContentComponent: Component {
                         storyId: component.item.id,
                         media: messageMedia,
                         size: availableSize,
-                        isCaptureProtected: component.item.isForwardingDisabled,
+                        isCaptureProtected: GGChatScreenHooks.captureProtection(component.item.isForwardingDisabled, context: component.context, chatLocation: .peer(id: component.peer.id)), // GHOST: screenshot bypass
                         attemptSynchronous: synchronousLoad,
                         transition: transition
                     )

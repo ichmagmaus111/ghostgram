@@ -7,11 +7,16 @@ swift_library(
     module_name = "GlassBackgroundComponent",
     srcs = glob([
         "Sources/**/*.swift",
-    ]),
+    ]) + [
+        # GHOST: «Жидкое стекло» — glass kind and panel transparency (OWN1108)
+        "//Ghostgram/Features/Appearance:GlassBackgroundSources",
+    ],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
+        # GHOST: «Жидкое стекло» settings (OWN1108)
+        "//Ghostgram/Features/Appearance:GGAppearanceSettings",
         "//submodules/Display",
         "//submodules/ComponentFlow",
         "//submodules/Components/ComponentDisplayAdapters",

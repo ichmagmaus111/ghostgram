@@ -13,6 +13,7 @@ import RichTextEditorMediaView
 import RichTextEditorUIKit
 import InstantPageUI
 import BrowserUI
+import GGFeaturesShared // GHOST: Ghostgram message settings (W2-3)
 
 func chatInputFormulaRenderResult(context: RichTextFormulaRenderContext) -> RichTextFormulaRenderResult? {
     guard let attachment = instantPageMathAttachment(
@@ -372,6 +373,9 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
             switch channel.info {
             case .broadcast:
                 if chatPresentationInterfaceState.interfaceState.editMessage != nil, channel.hasPermission(.editAllMessages) {
+                    displayInputTextPanel = true
+                } else if GGMessagesPolicy.isLocalCreatorMode(accountId: context.account.id, peerId: channel.id) {
+                    // GHOST: the local creator mode opens the composer; messages stay on this device (GGMessagesPolicy)
                     displayInputTextPanel = true
                 } else if !channel.hasPermission(.sendSomething) || !isMember {
                     if let currentPanel = (currentPanel as? ChatChannelSubscriberInputPanelNode) ?? (currentSecondaryPanel as? ChatChannelSubscriberInputPanelNode) {

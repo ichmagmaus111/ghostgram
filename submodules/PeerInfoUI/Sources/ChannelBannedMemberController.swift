@@ -16,6 +16,7 @@ import ItemListAvatarAndNameInfoItem
 import OldChannelsController
 import ChatTimerScreen
 import ContextUI
+import GGFeaturesShared // GHOST: Swiftgram-parity settings (W5-SG)
 
 private let rankMaxLength: Int32 = 16
 
@@ -787,11 +788,11 @@ public func channelBannedMemberController(context: AccountContext, updatedPresen
                 updatedPresentationData: updatedPresentationData,
                 configuration: ChatTimerScreen.Configuration(
                     style: .default,
-                    picker: .date,
+                    picker: GGExtrasPolicy.restrictsUntilTime ? .dateTime : .date, // GHOST: «Ограничение до времени» (GGExtrasPolicy.restrictsUntilTime)
                     currentValue: Int32(Date().timeIntervalSince1970),
                     minimumDate: Date(),
                     maximumDate: Date(timeIntervalSince1970: Double(Int32.max - 1)),
-                    pickerValueMapping: .roundDateToDaysUTC,
+                    pickerValueMapping: GGExtrasPolicy.restrictsUntilTime ? .rawTimestamp : .roundDateToDaysUTC, // GHOST: see above
                     primaryActionTitle: { strings, _, _ in
                         strings.Wallpaper_Set
                     }

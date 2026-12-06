@@ -9,6 +9,7 @@ import AccountContext
 import ChatInterfaceState
 import ChatContextQuery
 import AudioWaveform
+import GGFeaturesShared // GHOST: Ghostgram message settings (W2-3)
 
 public enum ChatMediaInputMode {
     case gif
@@ -862,8 +863,9 @@ public final class ChatPresentationInterfaceState: Equatable {
         self.reportReason = reportReason
         self.showCommands = showCommands
         self.hasBotCommands = hasBotCommands
-        self.showSendAsPeers = showSendAsPeers
-        self.sendAsPeers = sendAsPeers
+        // GHOST: «Скрыть "Отправить как"» (GGMessagesPolicy.hidesSendAsButton)
+        self.showSendAsPeers = showSendAsPeers && !GGMessagesPolicy.hidesSendAsButton
+        self.sendAsPeers = GGMessagesPolicy.hidesSendAsButton ? nil : sendAsPeers
         self.botMenuButton = botMenuButton
         self.showWebView = showWebView
         self.currentSendAsPeerId = currentSendAsPeerId

@@ -445,7 +445,7 @@ extension NavigationBarComponent.View {
         capsule.tintColor = tintColor
         let glassTransition = tintByHand ? .immediate : NavigationBarGlassSettings.uikitTransition(for: isNew ? NavigationBarGlassSettings.materialize : NavigationBarGlassSettings.inPlaceTint)
         let currentFrame = capsule.frame(at: self.inPlaceTime)
-        container.update(size: currentFrame.size, cornerRadius: self.inPlaceGlassCornerRadius(capsule, capsule: currentFrame.height * 0.5), isDark: isDark, tintColor: capsule.glassTint(at: self.inPlaceTime), isInteractive: true, isVisible: true, transition: glassTransition)
+        container.update(size: currentFrame.size, cornerRadius: ggNavigationGlassCornerRadius(container, size: currentFrame.size, upstream: self.inPlaceGlassCornerRadius(capsule, capsule: currentFrame.height * 0.5)) /* GHOST: square avatars keep their glass */, isDark: isDark, tintColor: capsule.glassTint(at: self.inPlaceTime), isInteractive: true, isVisible: true, transition: glassTransition)
 
         self.applyInPlace(capsule)
         self.startInPlaceLinkIfNeeded()
@@ -504,7 +504,7 @@ extension NavigationBarComponent.View {
             }
         }
         let currentFrame = capsule.frame(at: self.inPlaceTime)
-        container.update(size: currentFrame.size, cornerRadius: self.inPlaceGlassCornerRadius(capsule, capsule: currentFrame.height * 0.5), isDark: capsule.isDark, tintColor: capsule.tintColor, isInteractive: true, isVisible: false, transition: NavigationBarGlassSettings.uikitTransition(for: NavigationBarGlassSettings.materialize))
+        container.update(size: currentFrame.size, cornerRadius: ggNavigationGlassCornerRadius(container, size: currentFrame.size, upstream: self.inPlaceGlassCornerRadius(capsule, capsule: currentFrame.height * 0.5)) /* GHOST: square avatars keep their glass */, isDark: capsule.isDark, tintColor: capsule.tintColor, isInteractive: true, isVisible: false, transition: NavigationBarGlassSettings.uikitTransition(for: NavigationBarGlassSettings.materialize))
 
         self.applyInPlace(capsule)
         self.startInPlaceLinkIfNeeded()
@@ -535,7 +535,7 @@ extension NavigationBarComponent.View {
             capsule.tintColor = tintColor
             capsule.isDark = isDark
             let currentFrame = capsule.frame(at: self.inPlaceTime)
-            capsule.container.update(size: currentFrame.size, cornerRadius: self.inPlaceGlassCornerRadius(capsule, capsule: currentFrame.height * 0.5), isDark: isDark, tintColor: capsule.glassTint(at: self.inPlaceTime), isInteractive: true, isVisible: !capsule.isRemoved, transition: (transition.animation.isImmediate || tintByHand) ? .immediate : NavigationBarGlassSettings.uikitTransition(for: NavigationBarGlassSettings.inPlaceTint))
+            capsule.container.update(size: currentFrame.size, cornerRadius: ggNavigationGlassCornerRadius(capsule.container, size: currentFrame.size, upstream: self.inPlaceGlassCornerRadius(capsule, capsule: currentFrame.height * 0.5)) /* GHOST: square avatars keep their glass */, isDark: isDark, tintColor: capsule.glassTint(at: self.inPlaceTime), isInteractive: true, isVisible: !capsule.isRemoved, transition: (transition.animation.isImmediate || tintByHand) ? .immediate : NavigationBarGlassSettings.uikitTransition(for: NavigationBarGlassSettings.inPlaceTint))
         }
         self.applyInPlace(capsule)
     }
@@ -623,11 +623,11 @@ extension NavigationBarComponent.View {
                 capsule.tintFade = nil
             }
             capsule.tintColor = partnerTintColor
-            container.update(size: current.size, cornerRadius: self.inPlaceGlassCornerRadius(capsule, capsule: current.height * 0.5), isDark: isDark, tintColor: capsule.glassTint(at: time), isInteractive: true, isVisible: merges, transition: merges ? .immediate : NavigationBarGlassSettings.uikitTransition(for: NavigationBarGlassSettings.materialize))
+            container.update(size: current.size, cornerRadius: ggNavigationGlassCornerRadius(container, size: current.size, upstream: self.inPlaceGlassCornerRadius(capsule, capsule: current.height * 0.5)) /* GHOST: square avatars keep their glass */, isDark: isDark, tintColor: capsule.glassTint(at: time), isInteractive: true, isVisible: merges, transition: merges ? .immediate : NavigationBarGlassSettings.uikitTransition(for: NavigationBarGlassSettings.materialize))
         } else {
             if insertionSource == nil {
                 // A new pill starts as part of its partner: in the partner's tint, its glass already there when merging.
-                container.update(size: current.size, cornerRadius: self.inPlaceGlassCornerRadius(capsule, capsule: current.height * 0.5), isDark: isDark, tintColor: partnerTintColor, isInteractive: true, isVisible: merges, transition: .immediate)
+                container.update(size: current.size, cornerRadius: ggNavigationGlassCornerRadius(container, size: current.size, upstream: self.inPlaceGlassCornerRadius(capsule, capsule: current.height * 0.5)) /* GHOST: square avatars keep their glass */, isDark: isDark, tintColor: partnerTintColor, isInteractive: true, isVisible: merges, transition: .immediate)
             }
             if merges {
                 self.startInPlaceTintFade(capsule, to: tintColor)
@@ -635,7 +635,7 @@ extension NavigationBarComponent.View {
                 capsule.tintFade = nil
             }
             capsule.tintColor = tintColor
-            container.update(size: current.size, cornerRadius: self.inPlaceGlassCornerRadius(capsule, capsule: current.height * 0.5), isDark: isDark, tintColor: capsule.glassTint(at: time), isInteractive: true, isVisible: true, transition: merges ? .immediate : NavigationBarGlassSettings.uikitTransition(for: NavigationBarGlassSettings.materialize))
+            container.update(size: current.size, cornerRadius: ggNavigationGlassCornerRadius(container, size: current.size, upstream: self.inPlaceGlassCornerRadius(capsule, capsule: current.height * 0.5)) /* GHOST: square avatars keep their glass */, isDark: isDark, tintColor: capsule.glassTint(at: time), isInteractive: true, isVisible: true, transition: merges ? .immediate : NavigationBarGlassSettings.uikitTransition(for: NavigationBarGlassSettings.materialize))
         }
         self.applyInPlace(capsule)
         self.applyInPlace(partnerCapsule)
@@ -776,7 +776,7 @@ extension NavigationBarComponent.View {
         let frame = capsule.targetFrame
         capsule.container.transform = .identity
         capsule.container.frame = frame
-        capsule.container.update(size: frame.size, cornerRadius: self.inPlaceGlassCornerRadius(capsule, capsule: frame.height * 0.5), isDark: capsule.isDark, tintColor: capsule.tintColor, isInteractive: true, isVisible: true, transition: .immediate)
+        capsule.container.update(size: frame.size, cornerRadius: ggNavigationGlassCornerRadius(capsule.container, size: frame.size, upstream: self.inPlaceGlassCornerRadius(capsule, capsule: frame.height * 0.5)) /* GHOST: square avatars keep their glass */, isDark: capsule.isDark, tintColor: capsule.tintColor, isInteractive: true, isVisible: true, transition: .immediate)
         if let items = capsule.items {
             Self.resetInPlaceItems(items.view, size: frame.size)
         }
@@ -833,7 +833,7 @@ extension NavigationBarComponent.View {
             let progress = max(0.0, min(1.0, capsule.fade.value / 0.85))
             fadeContainer.alpha = 1.0 - progress * progress * (3.0 - 2.0 * progress)
         }
-        container.update(size: shapeSize, cornerRadius: self.inPlaceGlassCornerRadius(capsule, capsule: min(shapeSize.width, shapeSize.height) * 0.5), isDark: capsule.isDark, tintColor: capsule.glassTint(at: time), isInteractive: true, isVisible: isVisible, transition: .immediate)
+        container.update(size: shapeSize, cornerRadius: ggNavigationGlassCornerRadius(container, size: shapeSize, upstream: self.inPlaceGlassCornerRadius(capsule, capsule: min(shapeSize.width, shapeSize.height) * 0.5)) /* GHOST: square avatars keep their glass */, isDark: capsule.isDark, tintColor: capsule.glassTint(at: time), isInteractive: true, isVisible: isVisible, transition: .immediate)
         var allItems = capsule.leaving
         if let items = capsule.items {
             allItems.append(items)

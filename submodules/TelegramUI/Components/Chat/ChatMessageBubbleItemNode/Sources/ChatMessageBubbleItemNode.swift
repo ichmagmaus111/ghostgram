@@ -78,6 +78,7 @@ import ChatMessageGiftOfferBubbleContentNode
 import ChatMessageDisableCopyProtectionBubbleContentNode
 import ChatMessageGiveawayBubbleContentNode
 import ChatMessageJoinedChannelBubbleContentNode
+import GGHooks // GHOST: message decorations
 import ChatMessageFactCheckBubbleContentNode
 import ChatMessageTransferBubbleContentNode
 import ChatMessageUnlockMediaNode
@@ -1470,6 +1471,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 if let summarizeButtonNode = strongSelf.summarizeButtonNode, summarizeButtonNode.frame.contains(point) {
                     return .fail
                 }
+                if ggBubbleTranslateButtonContains(strongSelf, point: point) { return .fail } // GHOST: the quick translate button
                 
                 if let shareButtonNode = strongSelf.shareButtonNode, shareButtonNode.frame.contains(point) {
                     return .fail
@@ -1486,6 +1488,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                         return .fail
                     }
                 }
+                
+                if ggBubbleAuthorBadgeContains(strongSelf, point: point) { return .fail } // GHOST: a tappable badge after the author's name — before the name, whose button reaches past its text
                 
                 if let nameButtonNode = strongSelf.nameButtonNode, nameButtonNode.frame.contains(point) {
                     return .fail
@@ -1620,6 +1624,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         self.tapRecognizer = recognizer
         self.view.addGestureRecognizer(recognizer)
         self.view.isExclusiveTouch = true
+        ggInstallBubbleTripleTap(self) // GHOST: triple tap on a message, only when a feature handles it (GGMessageGestureHooks.tap)
 
         let replyRecognizer = ChatSwipeToReplyRecognizer(target: self, action: #selector(self.swipeToReplyGesture(_:)))
         if let item = self.item {
@@ -2227,6 +2232,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             needsShareButton = false
         }
 
+        // GHOST: features may give a bubble the full width without the side share button (GGMessageLayoutHooks.fullWidthBubble)
+        if GGMessageLayoutHooks.isFullWidthBubble(item.message, context: item.context) { allowFullWidth = true; needsShareButton = false }
         var tmpWidth: CGFloat
         if allowFullWidth {
             tmpWidth = baseWidth
@@ -2318,6 +2325,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             }
         }
         maximumContentWidth = max(0.0, maximumContentWidth)
+        // GHOST: features may change the bubble width, e.g. wide channel posts (GGChatScreenHooks.bubbleMaxWidth)
+        maximumContentWidth = GGChatScreenHooks.bubbleMaxWidth(maximumContentWidth, message: item.message, context: item.context)
         
         var contentPropertiesAndPrepareLayouts: [(Message, Bool, ChatMessageEntryAttributes, BubbleItemAttributes, (_ item: ChatMessageBubbleContentItem, _ layoutConstants: ChatMessageItemLayoutConstants, _ preparePosition: ChatMessageBubblePreparePosition, _ messageSelection: Bool?, _ constrainedSize: CGSize, _ avatarInset: CGFloat) -> (ChatMessageBubbleContentProperties, CGSize?, CGFloat, (CGSize, ChatMessageBubbleContentPosition) -> (CGFloat, (CGFloat) -> (CGSize, (ListViewItemUpdateAnimation, Bool, ListViewItemApply?) -> Void))))] = []
         var addedContentNodes: [(Message, Bool, ChatMessageBubbleContentNode, Int?)]?
@@ -2480,6 +2489,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         if let forwardInfo = firstMessage.forwardInfo, forwardInfo.psaType != nil {
             inlineBotNameString = nil
         }
+        // GHOST: features may hide "via @bot" (GGMessageDecorationHooks)
+        if GGMessageDecorationHooks.hidesViaBot(firstMessage, context: item.context) { inlineBotNameString = nil }
         
         var forwardInlineBotNameString: String?
         if !ignoreForward, !isInstantVideo, firstMessage.forwardInfo != nil {
@@ -2688,6 +2699,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         }
         
         var currentCredibilityIcon: (EmojiStatusComponent.Content, UIColor?)?
+        var ggAuthorBadge: GGMessageAuthorBadge? // GHOST: a feature badge after the author's name and its star (GGMessageDecorationHooks.authorBadge)
         // The author's third-party verification icon, drawn left of the name. A channel's own posts carry no badges
         // beside its name (the chat header shows them), so it is the effective author's only.
         var authorVerificationIconFileId: Int64?
@@ -2778,6 +2790,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         if initialDisplayHeader && displayAuthorInfo {
             if let peer = firstMessage.peers[firstMessage.id.peerId] as? TelegramChannel, case .broadcast = peer.info, item.content.firstMessage.adAttribute == nil, !overrideEffectiveAuthor {
                 authorNameString = EnginePeer(peer).displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder)
+                ggAuthorBadge = ggBubbleAuthorBadge(item: item, authorId: peer.id) // GHOST: see ggAuthorBadge
                 
                 let peer = (peer as Peer)
                 let nameColors: PeerNameColors.Colors?
@@ -2792,6 +2805,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 authorNameColor = nameColors?.main
             } else if let effectiveAuthor = effectiveAuthor {
                 authorNameString = EnginePeer(effectiveAuthor).displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder)
+                ggAuthorBadge = ggBubbleAuthorBadge(item: item, authorId: effectiveAuthor.id) // GHOST: see ggAuthorBadge
                 // Not when the author is the chat itself (an anonymous admin), which the chat header already badges, as
                 // a broadcast channel's own posts above.
                 if effectiveAuthor.id != item.message.id.peerId {
@@ -3160,6 +3174,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                         credibilityIconWidth += 20.0
                     }
                 }
+                credibilityIconWidth += ggBubbleAuthorBadgeWidth(ggAuthorBadge) // GHOST: room for the badge after the name and its star (GGMessageDecorationHooks.authorBadge)
                 
                 let rankBadgeSizeAndApply = rankBadgeLayout(TextNodeLayoutArguments(attributedString: rankBadgeString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                 if rankBadgeSizeAndApply.0.size.width > 0.0 {
@@ -4351,7 +4366,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 suggestedPostInfoNodeLayout: suggestedPostInfoNodeLayout,
                 alignment: alignment,
                 isSidePanelOpen: isSidePanelOpen,
-                authorRank: authorRank
+                authorRank: authorRank,
+                ggAuthorBadge: ggAuthorBadge // GHOST: see ggAuthorBadge
             )
         })
     }
@@ -4434,7 +4450,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         suggestedPostInfoNodeLayout: (CGSize, () -> ChatMessageSuggestedPostInfoNode)?,
         alignment: ChatMessageBubbleContentAlignment,
         isSidePanelOpen: Bool,
-        authorRank: CachedChannelAdminRank?
+        authorRank: CachedChannelAdminRank?,
+        ggAuthorBadge: GGMessageAuthorBadge? // GHOST: a feature badge after the author's name (GGMessageDecorationHooks.authorBadge)
     ) -> Void {
         guard let strongSelf = selfReference.value else {
             return
@@ -5309,6 +5326,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             strongSelf.boostHighlightNode = nil
             strongSelf.applyBubblelessHeaderTime(nil, nameNodeFrame: CGRect(), animation: animation)
         }
+        // GHOST: the feature badge after the name and its star; removed with the name (GGMessageDecorationHooks.authorBadge)
+        ggLayoutBubbleAuthorBadge(strongSelf, container: strongSelf.clippingNode, badge: ggAuthorBadge, nameFrame: strongSelf.nameNode?.frame, iconFrame: strongSelf.credibilityIconView?.frame, animation: animation)
+
         if let ephemeralBadgeTextNode = ephemeralBadgeNodeSizeApply.2() {
             strongSelf.ephemeralBadgeTextNode = ephemeralBadgeTextNode
             ephemeralBadgeTextNode.displaysAsynchronously = !item.presentationData.isPreview && !item.presentationData.theme.theme.forceSync
@@ -6516,6 +6536,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         if strongSelf.bubblelessContextLiftView != nil {
             strongSelf.updateBubblelessContextLiftLayout(backgroundFrame: backgroundFrame, item: item, animation: animation)
         }
+        // GHOST: quick translate button beside the bubble (GGMessageDecorationHooks.translateButtonLanguage, SG-E2); without bubbles in the side buttons' column
+        ggLayoutBubbleTranslateButton(strongSelf, item: item, backgroundFrame: backgroundFrame, incoming: incoming, shareButtonFrame: strongSelf.shareButtonNode?.frame, isHidden: isCurrentlyPlayingMedia || isSidePanelOpen, width: params.width, sideButtonsX: bubblelessSideButtonsX)
 
         // Without bubbles the pressed message lifts on a card sized to its content, from the frames laid out above (spec
         // 5.9, 6.9). Round videos, torn strips and cards lift without their header.
@@ -6693,18 +6715,29 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     case let .optionalAction(f):
                         f()
                     case let .openContextMenu(openContextMenu):
+                        // GHOST: the bubble's own action, run now or — while a feature waits for a triple tap — once no third tap came (GGMessageGestureHooks)
+                        let ggUpstreamAction: () -> Void = { [weak self] in
+                            guard let self else { return }
                         if canAddMessageReactions(message: EngineMessage(openContextMenu.tapMessage)) {
                             item.controllerInteraction.updateMessageReaction(openContextMenu.tapMessage, .default, false, nil)
                         } else {
                             item.controllerInteraction.openMessageContextMenu(openContextMenu.tapMessage, openContextMenu.selectAll, self, openContextMenu.subFrame, nil, nil)
                         }
+                        } // GHOST: see ggUpstreamAction
+                        if case .doubleTap = gesture, ggBubbleHandleDoubleTap(self, item: item, message: openContextMenu.tapMessage, upstream: ggUpstreamAction) { break } // GHOST: features may take the double tap (GGMessageGestureHooks.tap)
+                        ggUpstreamAction() // GHOST: see ggUpstreamAction
                     }
                 } else if case .tap = gesture {
                     item.controllerInteraction.clickThroughMessage(self.view, location)
                 } else if case .doubleTap = gesture {
+                    // GHOST: the quick reaction, run now or — while a feature waits for a triple tap — once no third tap came (GGMessageGestureHooks)
+                    let ggUpstreamAction: () -> Void = {
                     if canAddMessageReactions(message: EngineMessage(item.message)) {
                         item.controllerInteraction.updateMessageReaction(item.message, .default, false, nil)
                     }
+                    } // GHOST: see ggUpstreamAction
+                    if ggBubbleHandleDoubleTap(self, item: item, message: item.message, upstream: ggUpstreamAction) { return } // GHOST: features may take the double tap (GGMessageGestureHooks.tap)
+                    ggUpstreamAction() // GHOST: see ggUpstreamAction
                 }
             }
         default:
@@ -7542,6 +7575,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             return result
         }
         
+        if let ggResult = ggBubbleAuthorBadgeHitTest(self, point: point) { return ggResult } // GHOST: a tappable badge after the author's name — before the name, whose button reaches past its text
+        
         if let nameButtonNode = self.nameButtonNode, nameButtonNode.frame.contains(point) {
             return nameButtonNode.view
         }
@@ -7557,6 +7592,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         if let summarizeButtonNode = self.summarizeButtonNode, summarizeButtonNode.frame.contains(point) {
             return summarizeButtonNode.view.hitTest(self.view.convert(point, to: summarizeButtonNode.view), with: event)
         }
+        
+        if let ggResult = ggBubbleTranslateButtonHitTest(self, point: point, event: event) { return ggResult } // GHOST: the quick translate button
         
         if let shareButtonNode = self.shareButtonNode, shareButtonNode.frame.contains(point) {
             return shareButtonNode.view.hitTest(self.view.convert(point, to: shareButtonNode.view), with: event)
@@ -8546,7 +8583,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 // The header's badges and icons keep alphas of their own, so they are hidden rather than faded.
                 let badgeNodes: [ASDisplayNode?] = [self.nameAvatarNode, self.rankBackgroundNode, self.rankBadgeNode, self.ephemeralBadgeBackgroundNode, self.ephemeralBadgeTextNode, self.boostBadgeNode]
                 let badgeViews: [UIView?] = [self.nameNavigateButton, self.credibilityIconView, self.verificationIconView, self.ephemeralBadgeIconNode, self.boostIconNode]
-                let headerBadgeLayers = badgeNodes.compactMap { $0?.layer } + badgeViews.compactMap { $0?.layer }
+                let headerBadgeLayers = badgeNodes.compactMap { $0?.layer } + badgeViews.compactMap { $0?.layer } + [ggBubbleAuthorBadgeLayer(self)].compactMap { $0 } // GHOST: the feature badge after the name hides with the header's own badges
                 for headerNode in headerNodes {
                     transition.updateAlpha(node: headerNode, alpha: 0.0)
                 }

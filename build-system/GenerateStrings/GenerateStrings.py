@@ -445,6 +445,112 @@ static NSString * _Nonnull getPluralizationSuffix(uint32_t lc, int32_t value) {
     }
 }
 
+
+// GHOST: client branding. «Telegram» is replaced by the app's display name (Ghostgram) only in
+// strings where it means this app on this device: permission texts, passcode, local cache, calls,
+// the intro, update and widget texts. Where it means the service, the company, servers, accounts,
+// products (Premium, Stars, Passport, Business) or legal text, it stays. Keyed, so it works for the
+// bundled English and for every language pack downloaded from the server alike.
+// GHOST: the intro's «keeps your messages safe / multiple devices / unlimited cloud» and the contacts
+// permission («uploads to its encrypted cloud») are about the service: they keep «Telegram».
+static NSString * _Nonnull ggBrandedString(NSString * _Nonnull key, NSString * _Nonnull value) {
+    static NSSet<NSString *> *brandedKeys = nil;
+    static NSString *brandName = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        brandedKeys = [[NSSet alloc] initWithArray:@[
+            @"Application.Name",
+            @"Watch.AppName",
+            @"Widget.GalleryTitle",
+            @"Widget.AuthRequired",
+            @"Share.AuthTitle",
+            @"Share.AuthDescription",
+            @"Watch.AuthRequired",
+            @"Watch.Location.Access",
+            @"Watch.Microphone.Access",
+            @"Tour.Title1",
+            @"Tour.Text2",
+            @"Tour.Text3",
+            @"Contacts.AccessDeniedError",
+            @"Contacts.AccessDeniedHelpLandscape",
+            @"Contacts.AccessDeniedHelpPortrait",
+            @"Contacts.PermissionsText",
+            @"Contacts.LimitedAccess.Text",
+            @"Media.LimitedAccessText",
+            @"Attachment.LimitedMediaAccessText",
+            @"Attachment.CameraAccessText",
+            @"Story.Camera.AccessPlaceholderTitle", // GHOST: means this app
+            @"Permissions.CellularDataText.v0",
+            @"Notifications.PermissionsSuppressWarningText",
+            @"InfoPlist.NSLocationWhenInUseUsageDescription",
+            @"InfoPlist.NSLocationAlwaysAndWhenInUseUsageDescription",
+            @"InfoPlist.NSLocationAlwaysUsageDescription",
+            @"PasscodeSettings.EncryptDataHelp",
+            @"PasscodeSettings.LockTelegram", // GHOST: means this app
+            @"EnterPasscode.EnterTitle",
+            @"EnterPasscode.EnterPasscode",
+            @"EnterPasscode.TouchId",
+            @"DialogList.PasscodeLockHelp",
+            @"Passcode.AppLockedAlert",
+            @"Cache.Indexing",
+            @"ClearCache.StorageCache",
+            @"ClearCache.StorageServiceFiles",
+            @"ClearCache.ClearCache",
+            @"StorageManagement.DescriptionChatUsage",
+            @"StorageManagement.DescriptionAppUsage",
+            @"AppUpgrade.Running",
+            @"Update.Title",
+            @"Update.AppVersion",
+            @"Update.UpdateApp",
+            @"Story.UnsupportedAction", // GHOST: means this app
+            @"Passport.UpdateRequiredError", // GHOST: means this app
+            @"Conversation.UnsupportedMedia",
+            @"Conversation.UnsupportedMediaPlaceholder",
+            @"Conversation.UpdateTelegram",
+            @"Conversation.UnsupportedMedia.Text",
+            @"Login.ErrorAppOutdated",
+            @"UserInfo.TelegramCall",
+            @"UserInfo.TelegramVideoCall",
+            @"Call.StatusIncoming",
+            @"Call.StatusOngoing",
+            @"Calls.RatingTitle",
+            @"Call.PhoneCallInProgressMessage",
+            @"Chat.Context.Phone.TelegramVoiceCall",
+            @"Chat.Context.Phone.TelegramVideoCall",
+            @"Privacy.Calls.IntegrationHelp",
+            @"WebBrowser.Telegram",
+            @"WebBrowser.ClearCookies.Info",
+            @"WebBrowser.OpenLinksInfo",
+            @"Intents.ErrorLockedText",
+            @"ChatImportActivity.OpenApp",
+            @"Conversation.FileHowToText",
+            @"ShareFileTip.Text",
+            @"Map.HomeAndWorkInfo",
+            @"PowerSavingScreen.OptionAutoplayEffectsText"
+        ]];
+        // Extensions carry only CFBundleName.
+        NSString *displayName = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleDisplayName"];
+        if (![displayName isKindOfClass:[NSString class]] || displayName.length == 0) {
+            displayName = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleName"];
+        }
+        if (![displayName isKindOfClass:[NSString class]] || displayName.length == 0 || [displayName isEqualToString:@"Telegram"]) {
+            displayName = nil;
+        }
+        brandName = displayName;
+    });
+    if (brandName == nil) {
+        return value;
+    }
+    if (![key hasPrefix:@"AccessDenied."] && ![brandedKeys containsObject:key]) {
+        return value;
+    }
+    if ([value rangeOfString:@"Telegram" options:NSCaseInsensitiveSearch].location == NSNotFound) {
+        return value;
+    }
+    NSString *result = [value stringByReplacingOccurrencesOfString:@"Telegram" withString:brandName];
+    return [result stringByReplacingOccurrencesOfString:@"TELEGRAM" withString:brandName.uppercaseString];
+}
+
 static NSString * _Nonnull getSingle(_PresentationStrings * _Nullable strings, NSString * _Nonnull key,
     bool * _Nullable isFound) {
     NSString *result = nil;
@@ -480,6 +586,7 @@ static NSString * _Nonnull getSingle(_PresentationStrings * _Nullable strings, N
             *isFound = false;
         }
     } else {
+        result = ggBrandedString(key, result); // GHOST: client branding
         if (isFound) {
             *isFound = true;
         }

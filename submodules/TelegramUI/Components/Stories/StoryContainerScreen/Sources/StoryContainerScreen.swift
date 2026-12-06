@@ -19,6 +19,7 @@ import TooltipUI
 import ChatEntityKeyboardInputNode
 import notify
 import TelegramNotices
+import GGHooks // GHOST: warning before stories are viewed (GGStoryHooks.openGate)
 
 func hasFirstResponder(_ view: UIView) -> Bool {
     if view.isFirstResponder {
@@ -450,6 +451,10 @@ private final class StoryContainerScreenComponent: Component {
         private var isDisplayingInteractionGuide: Bool = false
         private var displayInteractionGuideDisposable: Disposable?
         
+        // GHOST: warning before stories are viewed (SG-D1): playback waits, views are held until the answer
+        private var ggHoldsStoryViews: Bool = false
+        private var ggHeldStoryViews: [EngineStoryId] = []
+        
         private var previousSeekTime: Double?
         private var initialSeekTimestamp: Double?
         
@@ -783,6 +788,23 @@ private final class StoryContainerScreenComponent: Component {
             self.stealthModeDisposable?.dispose()
             self.stealthModeTimer?.invalidate()
             self.displayInteractionGuideDisposable?.dispose()
+        }
+        
+        // GHOST: the answer to the warning before stories (SG-D1): watch → the held views go out; close → the viewer closes
+        private func ggStoryWarningAnswered(watch: Bool) {
+            self.ggHoldsStoryViews = false
+            let held = self.ggHeldStoryViews
+            self.ggHeldStoryViews.removeAll()
+            if !watch {
+                self.environment?.controller()?.dismiss()
+                return
+            }
+            if let component = self.component {
+                for id in held {
+                    component.content.markAsSeen(id: id)
+                }
+            }
+            self.state?.updated(transition: .immediate)
         }
         
         override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -1473,6 +1495,9 @@ private final class StoryContainerScreenComponent: Component {
                     }
                 })
                 
+                // GHOST: ask once per opening whether to warn first (GGStoryHooks.openGate, SG-D1)
+                self.ggHoldsStoryViews = GGStoryHooks.interceptOpen(GGStoryOpenRequest(context: component.context, peerId: component.content.stateValue?.slice?.peer.id, controller: environment.controller()), completion: { [weak self] watch in self?.ggStoryWarningAnswered(watch: watch) })
+                
                 update = true
             }
             
@@ -1662,6 +1687,7 @@ private final class StoryContainerScreenComponent: Component {
             if self.isDisplayingInteractionGuide {
                 isProgressPaused = true
             }
+            if self.ggHoldsStoryViews { isProgressPaused = true } // GHOST: waiting for the answer to the warning (SG-D1)
             
             var contentDerivedBottomInset: CGFloat = environment.safeInsets.bottom
             
@@ -1927,6 +1953,8 @@ private final class StoryContainerScreenComponent: Component {
                                     guard let self, let component = self.component else {
                                         return
                                     }
+                                    // GHOST: a view waits for the answer to the warning (SG-D1)
+                                    if self.ggHoldsStoryViews { self.ggHeldStoryViews.append(id); return }
                                     component.content.markAsSeen(id: id)
                                 },
                                 reorder: { [weak self] in

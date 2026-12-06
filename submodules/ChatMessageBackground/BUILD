@@ -12,6 +12,12 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
+        # GHOST: bubble editor (fill opacity) — W2-4
+        "//Ghostgram/Features/Appearance:GGAppearanceSettings",
+        # GHOST: liquid-glass bubbles (2026-11-09) — the system's glass, Telegram's below iOS 26
+        "//submodules/ComponentFlow:ComponentFlow",
+        "//submodules/Components/ComponentDisplayAdapters:ComponentDisplayAdapters",
+        "//submodules/TelegramUI/Components/GlassBackgroundComponent:GlassBackgroundComponent",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
     	"//submodules/Display:Display",
     	"//submodules/TelegramPresentationData:TelegramPresentationData",

@@ -47,6 +47,7 @@ import MessageHaptics
 import ChatMessageTransitionNode
 import ChatMessageSuggestedPostInfoNode
 import TelegramStringFormatting
+import GGHooks // GHOST: message decorations
 import StaticGlassBackground
 
 private let nameFont = Font.medium(14.0)
@@ -1067,6 +1068,8 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                 needsShareButton = false
             }
             
+            // GHOST: features may resize stickers, dice and big emoji and hide their time (GGMessageLayoutHooks.sticker)
+            let ggSticker = GGMessageLayoutHooks.stickerLayout(message: item.message, context: item.context)
             var isEmoji = false
             if let _ = telegramDice {
                 imageSize = displaySize
@@ -1116,7 +1119,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                 
                 let maximumContentWidth = floor(tmpWidth - layoutConstants.bubble.edgeInset - layoutConstants.bubble.edgeInset - layoutConstants.bubble.contentInsets.left - layoutConstants.bubble.contentInsets.right - avatarInset)
 
-                let font = Font.regular(fontSizeForEmojiString(item.message.text))
+                let font = Font.regular(floor(fontSizeForEmojiString(item.message.text) * ggSticker.scale)) // GHOST: see ggSticker; emoji drawn as text scale by their font
                 let textColor = item.presentationData.theme.theme.list.itemPrimaryTextColor
                 let attributedText = stringWithAppliedEntities(item.message.text, entities: item.message.textEntitiesAttribute?.entities ?? [], baseColor: textColor, linkColor: textColor, baseFont: font, linkFont: font, boldFont: font, italicFont: font, boldItalicFont: font, fixedFont: font, blockQuoteFont: font, message: item.message, adjustQuoteFontSize: true)
                 textLayoutAndApply = textLayout(TextNodeLayoutArguments(attributedString: attributedText, backgroundColor: nil, maximumNumberOfLines: 0, truncationType: .end, constrainedSize: CGSize(width: maximumContentWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural))
@@ -1126,6 +1129,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                 
                 imageInset = 0.0
             }
+            if ggSticker.scale != 1.0 && textLayoutAndApply == nil { imageSize = ggSticker.scaledSize(imageSize, maxWidth: params.width - params.leftInset - params.rightInset - 100.0) } // GHOST: see ggSticker; bigger stickers stay within the chat's width
                         
             var layoutInsets = UIEdgeInsets(top: mergedTop.merged ? layoutConstants.bubble.mergedSpacing : layoutConstants.bubble.defaultSpacing, left: 0.0, bottom: mergedBottom.merged ? layoutConstants.bubble.mergedSpacing : layoutConstants.bubble.defaultSpacing, right: 0.0)
             if dateHeaderAtBottom.hasDate && dateHeaderAtBottom.hasTopic {
@@ -1210,7 +1214,8 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
             // Large emoji are set as text, and their line box reaches well past the glyphs: without bubbles the row leaves
             // the room below them out (unless reactions keep the time there), and under a name the room above them too.
             if isBubbleless, emojiString != nil {
-                let emojiInsets = chatMessageBubblelessLargeEmojiInsets(emojiHeight: fontSizeForEmojiString(item.message.text), hasReactions: !dateReactionsAndPeers.reactions.isEmpty, underHeader: bubblelessHeader != nil)
+                // GHOST: the emoji's font is scaled by ggSticker, its insets go by the same height
+                let emojiInsets = chatMessageBubblelessLargeEmojiInsets(emojiHeight: floor(fontSizeForEmojiString(item.message.text) * ggSticker.scale), hasReactions: !dateReactionsAndPeers.reactions.isEmpty, underHeader: bubblelessHeader != nil)
                 if dateReactionsAndPeers.reactions.isEmpty {
                     imageBottomPadding = emojiInsets.bottom
                 }
@@ -1284,7 +1289,8 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
             var replyIsLoading = false
             var inlineBotNameString: String?
             for attribute in item.message.attributes {
-                if let attribute = attribute as? InlineBotMessageAttribute {
+                // GHOST: features may hide "via @bot" (GGMessageDecorationHooks)
+                if let attribute = attribute as? InlineBotMessageAttribute, !GGMessageDecorationHooks.hidesViaBot(item.message, context: item.context) {
                     if let peerId = attribute.peerId, let bot = item.message.peers[peerId] as? TelegramUser {
                         inlineBotNameString = bot.addressName
                     } else {
@@ -1859,6 +1865,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                     let dateAndStatusFrame = CGRect(origin: CGPoint(x: max(displayLeftInset, updatedImageFrame.maxX - dateAndStatusSize.width - 4.0), y: updatedImageFrame.maxY - dateAndStatusSize.height - 4.0 + imageBottomPadding), size: dateAndStatusSize)
                     animation.animator.updateFrame(layer: strongSelf.dateAndStatusNode.layer, frame: dateAndStatusFrame, completion: nil)
                     dateAndStatusApply(animation)
+                    if GGMessageLayoutHooks.adjustsStickers { strongSelf.dateAndStatusNode.isHidden = !ggSticker.showsTime } // GHOST: see ggSticker
                     if case .customChatContents = item.associatedData.subject {
                         strongSelf.dateAndStatusNode.isHidden = true
                     } else if hidesStatusForBubbleless {
@@ -1866,7 +1873,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                         strongSelf.dateAndStatusNode.isHidden = true
                     } else if strongSelf.hidesStatusWithoutBubbles {
                         strongSelf.hidesStatusWithoutBubbles = false
-                        strongSelf.dateAndStatusNode.isHidden = false
+                        strongSelf.dateAndStatusNode.isHidden = GGMessageLayoutHooks.adjustsStickers && !ggSticker.showsTime // GHOST: back from bubble-free mode the time follows ggSticker (upstream: false)
                     }
 
                     if needsReplyBackground {

@@ -368,6 +368,7 @@ extension ChatControllerImpl {
                 }
                 items.context = self.context
                 items.previewReaction = reactionFile
+                ggAppendReactionMenuActions(&items, context: self.context, reaction: value, dismiss: { dismissController?({}) }) // GHOST: features' actions on a reaction, e.g. «Добавить в мой набор» (GGReactionMenuHooks)
                 
                 self.canReadHistory.set(false)
                 

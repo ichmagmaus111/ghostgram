@@ -137,6 +137,10 @@ public struct ExperimentalUISettings: Codable, Equatable {
     public var showCrashReportAlerts: Bool?
     public var useModernVideoMessagePipeline: Bool?
     public var videoMessageCameraMode: VideoMessageCameraMode
+    // GHOST: Debug Settings ▸ «Новые сообщения (GG)»: offers the bubble-free mode's settings (Appearance ▸ Bubble Mode,
+    // Text Size ▸ New York) to any account, as the server's `ios_bubble_free_mode` does. The same row turns
+    // `coreListChatBackend` on and the bubbles off. Not an init parameter, so the memberwise init is unchanged.
+    public var ggNewMessages: Bool = false
     /// Debug Settings ▸ "Concurrent Audio Session [Restart App]": `ConcurrentManagedAudioSession`, on by default; off
     /// selects the stack (`ManagedAudioSessionImpl`) at the next launch. The server's killswitch overrides it
     /// (`ConcurrentAudioSessionSwitch`). Mirrored to `UserDefaults` (`concurrentAudioSessionDefaultsKey`, on when absent)
@@ -452,6 +456,7 @@ public struct ExperimentalUISettings: Codable, Equatable {
         self.springSendAnimation = try container.decodeIfPresent(Bool.self, forKey: "springSendAnimation") ?? false
         self.chatCompanion = try container.decodeIfPresent(Bool.self, forKey: "chatCompanion") ?? false
         self.fakeWalletTransfers = try container.decodeIfPresent(Bool.self, forKey: "fakeWalletTransfers") ?? false
+        self.ggNewMessages = try container.decodeIfPresent(Bool.self, forKey: "ggNewMessages") ?? false // GHOST: «Новые сообщения (GG)»
         self.profileV2 = try container.decodeIfPresent(Bool.self, forKey: "profileV2") ?? false
         self.chatListLegacy = try container.decodeIfPresent(Bool.self, forKey: "chatListLegacy") ?? false
         self.settingsV2 = try container.decodeIfPresent(Bool.self, forKey: "settingsV2") ?? false
@@ -533,6 +538,7 @@ public struct ExperimentalUISettings: Codable, Equatable {
         try container.encodeIfPresent(self.springSendAnimation, forKey: "springSendAnimation")
         try container.encodeIfPresent(self.chatCompanion, forKey: "chatCompanion")
         try container.encodeIfPresent(self.fakeWalletTransfers, forKey: "fakeWalletTransfers")
+        try container.encodeIfPresent(self.ggNewMessages, forKey: "ggNewMessages") // GHOST: «Новые сообщения (GG)»
         try container.encode(self.profileV2, forKey: "profileV2")
         try container.encode(self.chatListLegacy, forKey: "chatListLegacy")
         try container.encode(self.settingsV2, forKey: "settingsV2")

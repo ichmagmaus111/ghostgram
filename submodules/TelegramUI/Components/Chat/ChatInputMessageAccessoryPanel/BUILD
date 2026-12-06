@@ -10,6 +10,8 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
+        # GHOST: Ghostgram (W2-3)
+        "//Ghostgram/Features/Shared:GGFeaturesShared",
         "//submodules/TelegramPresentationData",
         "//submodules/ComponentFlow",
         "//submodules/AccountContext",

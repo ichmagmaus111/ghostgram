@@ -136,6 +136,7 @@ private func tabSwipeIsRefused(by view: UIView, at point: CGPoint) -> Bool {
 
 open class TabBarControllerImpl: ViewController, TabBarController {
     private var validLayout: ContainerViewLayout?
+    private var ggTabBarBottomInset: CGFloat? // GHOST: the controllers' bottom inset of the last layout (the real height of the tab bar)
     
     private var tabBarControllerNode: TabBarControllerNode {
         get {
@@ -313,6 +314,9 @@ open class TabBarControllerImpl: ViewController, TabBarController {
                         } else {
                             tabBarHeight = 49.0 + bottomInset
                         }
+                        if let ggInset = strongSelf.ggTabBarBottomInset, strongSelf.currentController?.toolbar == nil { // GHOST: the inset of the regular layout — the legacy 49 pt dropped «Папки внизу» on a tap of the open tab
+                            tabBarHeight = ggInset // GHOST: see above
+                        } // GHOST: see above
                         updatedLayout.intrinsicInsets.bottom = tabBarHeight
                     }
                     
@@ -981,12 +985,13 @@ open class TabBarControllerImpl: ViewController, TabBarController {
         self.validLayout = layout
         
         let bottomInset = self.tabBarControllerNode.containerLayoutUpdated(layout, toolbar: self.currentController?.toolbar, transition: transition)
+        self.ggTabBarBottomInset = bottomInset // GHOST: see ggTabBarBottomInset
         
         if let currentController = self.currentController {
             currentController.view.frame = CGRect(origin: CGPoint(), size: layout.size)
             
             var updatedLayout = layout
-            if !self.tabBarControllerNode.tabBarHidden, let bottomInset {
+            if !self.tabBarControllerNode.isTabBarEffectivelyHidden, let bottomInset { // GHOST: «Скрыть панель вкладок»
                 updatedLayout.intrinsicInsets.bottom = bottomInset
             }
             
@@ -1023,7 +1028,10 @@ open class TabBarControllerImpl: ViewController, TabBarController {
             } else {
                 tabBarHeight = 49.0 + bottomInset
             }
-            if !self.tabBarControllerNode.tabBarHidden && self.tabBarControllerNode.sidePlacement(for: layout) == nil {
+            if let ggInset = self.ggTabBarBottomInset, currentController === self.currentController { // GHOST: the inset of the regular layout (see the tap handler); it carries the open controller's toolbar
+                tabBarHeight = ggInset // GHOST: see above
+            } // GHOST: see above
+            if !self.tabBarControllerNode.isTabBarEffectivelyHidden && self.tabBarControllerNode.sidePlacement(for: layout) == nil { // GHOST: «Скрыть панель вкладок»
                 updatedLayout.intrinsicInsets.bottom = tabBarHeight
             }
             

@@ -4,6 +4,8 @@ import Display
 import TelegramCore
 import AVFoundation
 import VideoToolbox
+// GHOST: round video quality settings (side, bitrate, codec) for the `.videoMessage` preset.
+import GGCameraPipeline
 
 public enum EditorToolKey: Int32, CaseIterable {
     case enhance
@@ -174,7 +176,8 @@ public enum MediaQualityPreset: Int32 {
         case .compressedVeryHigh:
             return 1920.0
         case .videoMessage:
-            return VideoMessageExportSettings.maximumDimension
+            // GHOST: side of the round video from its settings; upstream's by default.
+            return GGRoundVideoConfig.exportSide(VideoMessageExportSettings.maximumDimension)
         case .profileLow:
             return 720.0
         case .profile, .profileHigh, .profileVeryHigh:
@@ -199,7 +202,8 @@ public enum MediaQualityPreset: Int32 {
         case .compressedVeryHigh:
             return 6600
         case .videoMessage:
-            return 1200
+            // GHOST: bitrate of the round video from its settings; 1200 (upstream) by default.
+            return GGRoundVideoConfig.exportBitrate(1200)
         case .profileLow:
             return 1100
         case .profile:
@@ -2068,11 +2072,11 @@ private struct VideoMessageExportSettings {
     let dimensions: CGSize
     let bitrateKbps: Int
 
-    init(sourceSize: CGSize, cropSize: CGSize, rotateSideward: Bool) {
+    init(sourceSize: CGSize, cropSize: CGSize, rotateSideward: Bool, maximumDimension: CGFloat = VideoMessageExportSettings.maximumDimension) { // GHOST: maximumDimension — round video side setting
         // A quality ceiling must never enlarge a legacy recording or a smaller crop.
         let scale = min(
             1.0,
-            Self.maximumDimension / max(cropSize.width, cropSize.height),
+            maximumDimension / max(cropSize.width, cropSize.height),
             sourceSize.width / cropSize.width,
             sourceSize.height / cropSize.height
         )
@@ -2135,9 +2139,10 @@ public func recommendedVideoExportConfiguration(values: MediaEditorValues, durat
         let rotateSideward = values.cropOrientation?.isSideward ?? false
         let resultSize: CGSize
         if qualityPreset == .videoMessage {
-            let settings = VideoMessageExportSettings(sourceSize: sourceSize, cropSize: cropSize, rotateSideward: rotateSideward)
+            // GHOST: side and bitrate of the round video from its settings (GGRoundVideoConfig); upstream's by default
+            let settings = VideoMessageExportSettings(sourceSize: sourceSize, cropSize: cropSize, rotateSideward: rotateSideward, maximumDimension: GGRoundVideoConfig.exportSide(VideoMessageExportSettings.maximumDimension))
             resultSize = settings.dimensions
-            videoBitrate = settings.bitrateKbps
+            videoBitrate = GGRoundVideoConfig.exportBitrate(settings.bitrateKbps)
         } else {
             let maxSize = CGSize(width: qualityPreset.maximumDimensions, height: qualityPreset.maximumDimensions)
             resultSize = targetSize(cropSize: cropSize.aspectFitted(maxSize), rotateSideward: rotateSideward)
@@ -2151,6 +2156,11 @@ public func recommendedVideoExportConfiguration(values: MediaEditorValues, durat
         audioNumberOfChannels = qualityPreset.audioChannelsCount
         
         useHEVC = false
+        // GHOST: a round video re-encoded here (trimmed, several takes, imported) keeps the codec
+        // the user chose; upstream presets always encode H.264.
+        if qualityPreset == .videoMessage && GGRoundVideoConfig.exportUsesHEVC && hasHEVCHardwareEncoder {
+            useHEVC = true
+        }
     } else {
         if isAvatar {
             width = 800

@@ -411,7 +411,9 @@ public func legacyAssetPickerEnqueueMessages(
                                     var randomId: Int64 = 0
                                     arc4random_buf(&randomId, 8)
                                     let tempFilePath = NSTemporaryDirectory() + "\(randomId).jpeg"
-                                    let maxSize = item.forceHd ? CGSize(width: 2560.0, height: 2560.0) : CGSize(width: 1280.0, height: 1280.0)
+                                    // GHOST: features may change outgoing photo size, quality and pixels (GGOutgoingImageHooks)
+                                    let ggMaxSide = GGOutgoingImageHooks.maxSide(item.forceHd ? 2560.0 : 1280.0, hd: item.forceHd)
+                                    let maxSize = CGSize(width: ggMaxSide, height: ggMaxSide)
                                     let scaledSize = image.size.aspectFittedOrSmaller(maxSize)
                                 
                                     if let scaledImage = TGScaleImageToPixelSize(image, scaledSize) {
@@ -419,7 +421,8 @@ public func legacyAssetPickerEnqueueMessages(
                                         defer {
                                             EngineTempBox.shared.dispose(tempFile)
                                         }
-                                        if let scaledImageData = compressImageToJPEG(scaledImage, quality: 0.6, tempFilePath: tempFile.path) {
+                                        // GHOST: see GGOutgoingImageHooks above
+                                        if let scaledImageData = compressImageToJPEG(GGOutgoingImageHooks.transform(scaledImage, hd: item.forceHd), quality: GGOutgoingImageHooks.jpegQuality(0.6, hd: item.forceHd), tempFilePath: tempFile.path) {
                                             let _ = try? scaledImageData.write(to: URL(fileURLWithPath: tempFilePath))
 
                                             let resource = LocalFileReferenceMediaResource(localFilePath: tempFilePath, randomId: randomId)

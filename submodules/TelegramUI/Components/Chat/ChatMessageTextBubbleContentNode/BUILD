@@ -7,11 +7,18 @@ swift_library(
     module_name = "ChatMessageTextBubbleContentNode",
     srcs = glob([
         "Sources/**/*.swift",
-    ]),
+    ]) + [
+        # GHOST: the footnote under the text (GGMessageDecoration.footnote)
+        "//Ghostgram/GGHooks:ChatMessageTextBubbleContentNodeHookSources",
+    ],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
+        # GHOST: Ghostgram hook points
+        "//Ghostgram/GGCore:GGCore",
+        "//Ghostgram/GGHooks:GGHooks",
+        "//submodules/TelegramPresentationData", # GHOST: named by the footnote helper
         "//submodules/AsyncDisplayKit",
         "//submodules/Display",
         "//submodules/TelegramCore",

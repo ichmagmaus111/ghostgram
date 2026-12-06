@@ -39,6 +39,8 @@ import ButtonComponent
 import BundleIconComponent
 import AnimatedTextComponent
 import TextFormat
+import ChatListTitleView // GHOST: search by numeric id (GGChatListSearchHooks)
+import GGHooks // GHOST: sponsored peers in the search (GGChatScreenHooks.showsAdMessages)
 import AlertComponent
 import AlertHeaderComponent
 import LottieComponent
@@ -2497,7 +2499,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                     }
 
                     foundLocalPeers = combineLatest(
-                        updatedLocalPeers,
+                        ggChatListSearchLocalPeers(updatedLocalPeers, query: query, context: context), // GHOST: search by numeric id (GGChatListSearchHooks)
                         fixedOrRemovedRecentlySearchedPeers
                     )
                     |> mapToSignal { local, allRecentlySearched -> Signal<([EnginePeer.Id: Optional<EnginePeer.NotificationSettings>], [EnginePeer.Id: TelegramEngine.EngineData.Item.Messages.PeerUnreadState.Result], [EngineRenderedPeer], Set<EnginePeer.Id>, EngineGlobalNotificationSettings), NoError> in
@@ -2794,7 +2796,8 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                         |> then(
                             globalPeerSearchContext.searchRemotePeers(engine: context.engine, query: query)
                             |> mapToSignal { result in
-                                return context.engine.peers.searchAdPeers(query: query)
+                                // GHOST: no sponsored peers in the search when ads are turned off (GGChatScreenHooks.showsAdMessages)
+                                return (GGChatScreenHooks.showsAdMessages(context: context, peerId: context.account.peerId) ? context.engine.peers.searchAdPeers(query: query) : Signal<[AdPeer], NoError>.single([]))
                                 |> map { adPeers in
                                     return (result.0, result.1, adPeers, false)
                                 }
@@ -3536,6 +3539,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                                     continue
                                 }
                                 existingMessageIds.insert(message.id)
+                                if ggChatListHidesSearchMessage(message, context: context) { continue } // GHOST: messages of locked chats stay out of the search (GGChatListHooks.hidesSearchMessages)
 
                                 if searchState.deletedMessageIds.contains(message.id) {
                                     continue

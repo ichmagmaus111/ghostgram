@@ -11,6 +11,7 @@ import TelegramCore
 import PeerPresenceStatusManager
 import ChatTitleActivityNode
 import AnimatedTextComponent
+import GGNickBadgeSlot // GHOST: nick badge after the name
 import PhoneNumberFormat
 import TelegramStringFormatting
 import EmojiStatusComponent
@@ -162,6 +163,10 @@ public final class ChatNavigationBarTitleView: UIView, NavigationBarGlassPillTit
     public var tapAction: (() -> Void)?
     public var longTapAction: (() -> Void)?
     
+    // GHOST: the chat hides its title panel (appearance.chatTopBar.hideTitle): nothing is drawn and no
+    // space is taken. Set by the chat; this module stays free of Ghostgram settings.
+    public var ggHidesContent: Bool = false
+    
     override public init(frame: CGRect) {
         super.init(frame: frame)
     }
@@ -275,6 +280,12 @@ public final class ChatNavigationBarTitleView: UIView, NavigationBarGlassPillTit
     
     public func updateLayout(availableSize: CGSize, transition: ContainedViewLayoutTransition) -> CGSize {
         let transition = ComponentTransition(transition)
+        
+        // GHOST: hidden title panel (ggHidesContent)
+        self.title.view?.isHidden = self.ggHidesContent
+        if self.ggHidesContent {
+            return CGSize()
+        }
         
         if let contentData = self.contentData {
             let displayBackground: Bool = true
@@ -591,6 +602,7 @@ public final class ChatTitleComponent: Component {
         private var credibilityIcon: ComponentView<Empty>?
         private var verifiedIcon: ComponentView<Empty>?
         private var statusIcon: ComponentView<Empty>?
+        private var ggNickBadgeView: GGNickBadgeView? // GHOST: nick badge after the name (GGNickBadgeSlot)
         
         private var presenceManager: PeerPresenceStatusManager?
         
@@ -656,6 +668,8 @@ public final class ChatTitleComponent: Component {
         }
         
         @objc private func onTapGesture(_ recognizer: TapLongTapOrDoubleTapGestureRecognizer) {
+            // GHOST: a tap on the nick badge opens its bulletin instead of the profile (GGNickBadgeSlot)
+            if let (gesture, location) = recognizer.lastRecognizedGestureAndLocation, case .tap = gesture, let ggNickBadgeView = self.ggNickBadgeView, ggNickBadgeView.handleTap(at: self.contentContainer.convert(location, to: ggNickBadgeView)) { return }
             if let (gesture, _) = recognizer.lastRecognizedGestureAndLocation {
                 switch gesture {
                 case .tap:
@@ -1447,6 +1461,9 @@ public final class ChatTitleComponent: Component {
             if let statusIconSize {
                 titleRightIconsWidth += statusIconSize.width + statusIconsSpacing
             }
+            // GHOST: room for the nick badge after the name, a person's chat only (GGNickBadgeSlot)
+            let ggNickBadgePeerId: EnginePeer.Id? = { if case let .peer(peerView, customTitle, _, _, isScheduledMessages, _, _, _, _) = component.content, customTitle == nil, !isScheduledMessages, peerView.peerId != component.context.account.peerId { return peerView.peerId } else { return nil } }()
+            titleRightIconsWidth += GGNickBadgeSlot.reservedWidth(peerId: ggNickBadgePeerId, context: component.context, height: 18.0, spacing: statusIconsSpacing)
             
             let maxTitleWidth = availableSize.width - titleLeftIconsWidth - titleRightIconsWidth - containerSideInset * 2.0
             
@@ -1585,6 +1602,8 @@ public final class ChatTitleComponent: Component {
                 nextRightIconX += statusIconsSpacing + statusIconSize.width
             }
             
+            nextRightIconX = GGNickBadgeSlot.update(&self.ggNickBadgeView, peerId: ggNickBadgePeerId, context: component.context, container: self.contentContainer, originX: nextRightIconX, centerY: titleFrame.midY, height: 18.0, spacing: statusIconsSpacing) // GHOST: the nick badge (GGNickBadgeSlot)
+            self.ggNickBadgeView?.usesOwnTapRecognizer = false // GHOST: the title's recognizer forwards the tap (onTapGesture)
             if let rightIconSize, let rightIconView = self.rightIcon?.view {
                 let rightIconFrame = CGRect(origin: CGPoint(x: nextRightIconX + rightTitleIconSpacing, y: titleFrame.minY + 5.0), size: rightIconSize)
                 if rightIconView.superview == nil {

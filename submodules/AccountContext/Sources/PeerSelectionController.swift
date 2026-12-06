@@ -103,6 +103,8 @@ public final class PeerSelectionControllerParams {
     /// channel's direct-messages chat.
     public let channelDirectMessages: (channel: EnginePeer, monoforum: EnginePeer)?
     public let excludedPeerIds: Set<EnginePeer.Id>
+    /// GHOST: «Переслать без автора» opens the picker with «Скрыть имя отправителя» already chosen.
+    public let ggHidesSenderNames: Bool
     
     public init(
         context: AccountContext,
@@ -129,7 +131,8 @@ public final class PeerSelectionControllerParams {
         immediatelyActivateMultipleSelection: Bool = false,
         suggestedPeers: [EnginePeer] = [],
         channelDirectMessages: (channel: EnginePeer, monoforum: EnginePeer)? = nil,
-        excludedPeerIds: Set<EnginePeer.Id> = []
+        excludedPeerIds: Set<EnginePeer.Id> = [],
+        ggHidesSenderNames: Bool = false
     ) {
         self.context = context
         self.updatedPresentationData = updatedPresentationData
@@ -156,6 +159,7 @@ public final class PeerSelectionControllerParams {
         self.suggestedPeers = suggestedPeers
         self.channelDirectMessages = channelDirectMessages
         self.excludedPeerIds = excludedPeerIds
+        self.ggHidesSenderNames = ggHidesSenderNames
     }
 }
 

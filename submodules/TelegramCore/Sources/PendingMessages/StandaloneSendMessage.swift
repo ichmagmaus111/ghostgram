@@ -493,6 +493,8 @@ private func sendUploadedMessageContent(
             if uniqueId == 0 {
                 uniqueId = Int64.random(in: Int64.min ... Int64.max)
             }
+            // GHOST: the send delay applies to the standalone senders too (GGOutgoingHooks.sendDelay)
+            if scheduleTime == nil, let ggScheduleTime = ggStandaloneSendDelay(accountPeerId: accountPeerId, peerId: peerId, peer: peer, attributes: attributes, serverTime: network.globalTime) { flags |= Int32(1 << 10); scheduleTime = ggScheduleTime }
             
             if case .forward = content.content {
             } else {
@@ -673,6 +675,8 @@ private func sendUploadedMessageContent(
                 case let .result(result):
                     stateManager.subtractPaidMessageStars(attributes: attributes)
                     stateManager.addUpdates(result)
+                    // GHOST: observers of standalone sends, e.g. «offline» after a send (GGOutgoingHooks.didSendStandalone)
+                    ggStandaloneMessageDidSend(accountPeerId: accountPeerId, peerId: peerId, isScheduled: scheduleTime != nil)
                     return .complete()
                 }
             }
@@ -943,6 +947,8 @@ private func sendMessageContent(account: Account, peerId: PeerId, attributes: [M
             if let _ = messageEntities {
                 flags |= Int32(1 << 3)
             }
+            // GHOST: the send delay applies to Siri too (GGOutgoingHooks.sendDelay)
+            if scheduleTime == nil, let ggScheduleTime = ggStandaloneSendDelay(accountPeerId: account.peerId, peerId: peerId, peer: peer, attributes: attributes, serverTime: account.network.globalTime) { flags |= Int32(1 << 10); scheduleTime = ggScheduleTime }
             
             var sendAsInputPeer: Api.InputPeer?
             if let sendAsPeerId = sendAsPeerId, let sendAsPeer = transaction.getPeer(sendAsPeerId), let inputPeer = apiInputPeerOrSelf(sendAsPeer, accountPeerId: account.peerId) {
@@ -1007,6 +1013,8 @@ private func sendMessageContent(account: Account, peerId: PeerId, attributes: [M
             return sendMessageRequest
             |> mapToSignal { result -> Signal<Void, StandaloneSendMessageError> in
                 account.stateManager.subtractPaidMessageStars(attributes: attributes)
+                // GHOST: observers of standalone sends (GGOutgoingHooks.didSendStandalone)
+                ggStandaloneMessageDidSend(accountPeerId: account.peerId, peerId: peerId, isScheduled: scheduleTime != nil)
                 return .complete()
             }
         } else {

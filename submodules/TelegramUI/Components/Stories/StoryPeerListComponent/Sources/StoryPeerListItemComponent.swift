@@ -69,6 +69,9 @@ private func calculateMergingCircleShape(center: CGPoint, leftCenter: CGPoint?, 
         unseenCount = Int(CGFloat(unseenCount) / totalCountNorm)
     }
     
+    // GHOST: square avatars — one rounded-square ring, no segments and no merging (GGAvatarHooks.shape)
+    if let ringPath = ggAvatarRingPath(center: center, radius: radius) { return (isSeen ? unseenCount == 0 : unseenCount != 0) ? ringPath : CGMutablePath() }
+    
     let leftAngles = leftCenter.flatMap { calculateCircleIntersection(center: center, otherCenter: $0, radius: radius) }
     let rightAngles = rightCenter.flatMap { calculateCircleIntersection(center: center, otherCenter: $0, radius: radius) }
     
@@ -147,14 +150,44 @@ private final class StoryProgressLayer: HierarchyTrackingLayer {
         var lineWidth: CGFloat
         var radius: CGFloat
         var value: Value
+        var ggRingCorner: CGFloat? // GHOST: square avatars — the corner of the rounded-square ring, nil = circle
+        var ggRingLength: CGFloat = 0.0 // GHOST: see ggRingCorner
     }
     private var currentParams: Params?
-    
+
     private let uploadProgressLayer = SimpleShapeLayer()
-    
+
     private let indefiniteDashLayer = SimpleShapeLayer()
     private let indefiniteReplicatorLayer = CAReplicatorLayer()
-    
+
+    // GHOST: square avatars — a rounded square can not be drawn by rotating copies of an arc: the
+    // loading dashes run along the whole ring (lineDashPhase) and nothing rotates. Upstream look otherwise.
+    private func ggApplyRingMode(_ params: Params) {
+        if let _ = params.ggRingCorner {
+            let segment = max(1.0, params.ggRingLength / 30.0)
+            self.indefiniteDashLayer.strokeStart = 0.0
+            self.indefiniteDashLayer.strokeEnd = 1.0
+            self.indefiniteDashLayer.lineDashPattern = [NSNumber(value: Double(segment * 0.5)), NSNumber(value: Double(segment * 0.5))]
+            self.indefiniteReplicatorLayer.instanceCount = 1
+            self.indefiniteReplicatorLayer.instanceTransform = CATransform3DIdentity
+            self.indefiniteReplicatorLayer.instanceDelay = 0.0
+            self.indefiniteReplicatorLayer.transform = CATransform3DIdentity
+            self.indefiniteReplicatorLayer.removeAnimation(forKey: "rotation")
+            self.indefiniteDashLayer.removeAnimation(forKey: "dash")
+            self.uploadProgressLayer.removeAnimation(forKey: "rotation")
+        } else {
+            self.indefiniteDashLayer.lineDashPattern = nil
+            self.indefiniteDashLayer.removeAnimation(forKey: "ggDashPhase")
+            self.indefiniteDashLayer.strokeStart = 0.0
+            self.indefiniteDashLayer.strokeEnd = 0.0333
+            let count = 1.0 / self.indefiniteDashLayer.strokeEnd
+            self.indefiniteReplicatorLayer.instanceCount = Int(count)
+            self.indefiniteReplicatorLayer.instanceTransform = CATransform3DMakeRotation(CGFloat((2.0 * Double.pi) / Double(count)), 0.0, 0.0, 1.0)
+            self.indefiniteReplicatorLayer.instanceDelay = 0.025
+            self.indefiniteReplicatorLayer.transform = CATransform3DMakeRotation(-.pi / 2.0, 0.0, 0.0, 1.0)
+        }
+    }
+
     override init() {
         super.init()
         
@@ -224,7 +257,7 @@ private final class StoryProgressLayer: HierarchyTrackingLayer {
                 }
             }
             transition.setShapeLayerStrokeEnd(layer: self.uploadProgressLayer, strokeEnd: CGFloat(progress))
-            if self.uploadProgressLayer.animation(forKey: "rotation") == nil {
+            if params.ggRingCorner == nil, self.uploadProgressLayer.animation(forKey: "rotation") == nil { // GHOST: a rounded-square ring fills from the top, it does not rotate
                 let rotationAnimation = CABasicAnimation(keyPath: "transform.rotation.z")
                 rotationAnimation.duration = 2.0
                 rotationAnimation.fromValue = NSNumber(value: Float(0.0))
@@ -251,6 +284,19 @@ private final class StoryProgressLayer: HierarchyTrackingLayer {
                     self.indefiniteReplicatorLayer.opacity = 1.0
                     self.indefiniteReplicatorLayer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
                 }
+            }
+            // GHOST: square avatars — the dashes run along the rounded square instead of rotating
+            if params.ggRingCorner != nil {
+                if self.indefiniteDashLayer.animation(forKey: "ggDashPhase") == nil {
+                    let phaseAnimation = CABasicAnimation(keyPath: "lineDashPhase")
+                    phaseAnimation.fromValue = NSNumber(value: 0.0)
+                    phaseAnimation.toValue = NSNumber(value: -Double(params.ggRingLength))
+                    phaseAnimation.duration = 4.0
+                    phaseAnimation.repeatCount = Float.infinity
+                    phaseAnimation.timingFunction = CAMediaTimingFunction(name: CAMediaTimingFunctionName.linear)
+                    self.indefiniteDashLayer.add(phaseAnimation, forKey: "ggDashPhase")
+                }
+                return
             }
             if self.indefiniteReplicatorLayer.animation(forKey: "rotation") == nil {
                 let rotationAnimation = CABasicAnimation(keyPath: "transform.rotation.z")
@@ -279,36 +325,40 @@ private final class StoryProgressLayer: HierarchyTrackingLayer {
     }
     
     func update(size: CGSize, lineWidth: CGFloat, radius: CGFloat, value: Value, transition: ComponentTransition) {
+        let ggRing = ggAvatarRingPathFromTop(center: CGPoint(x: size.width * 0.5, y: size.height * 0.5), radius: radius) // GHOST: square avatars — the ring of the avatar's shape
         let params = Params(
             size: size,
             lineWidth: lineWidth,
             radius: radius,
-            value: value
+            value: value,
+            ggRingCorner: ggRing?.cornerRadius, // GHOST: see ggRing
+            ggRingLength: ggRing?.length ?? 0.0 // GHOST: see ggRing
         )
         if self.currentParams == params {
             return
         }
-        if self.currentParams?.radius != params.radius {
+        if self.currentParams?.radius != params.radius || self.currentParams?.ggRingCorner != params.ggRingCorner { // GHOST: a shape change draws the ring again
             self.uploadProgressLayer.path = nil
             self.indefiniteDashLayer.path = nil
         }
         self.currentParams = params
-        
+        self.ggApplyRingMode(params) // GHOST: see ggRing
+
         self.uploadProgressLayer.lineWidth = lineWidth
         self.indefiniteDashLayer.lineWidth = lineWidth
-        
+
         let bounds = CGRect(origin: .zero, size: size)
         if self.uploadProgressLayer.path == nil {
             let path = CGMutablePath()
             path.addEllipse(in: CGRect(origin: CGPoint(x: (size.width - radius * 2.0) * 0.5, y: (size.height - radius * 2.0) * 0.5), size: CGSize(width: radius * 2.0, height: radius * 2.0)))
-            self.uploadProgressLayer.path = path
+            self.uploadProgressLayer.path = ggRing?.path ?? path // GHOST: square avatars
             self.uploadProgressLayer.frame = bounds
         }
-        
+
         if self.indefiniteDashLayer.path == nil {
             let path = CGMutablePath()
             path.addEllipse(in: CGRect(origin: CGPoint(x: (size.width - radius * 2.0) * 0.5, y: (size.height - radius * 2.0) * 0.5), size: CGSize(width: radius * 2.0, height: radius * 2.0)))
-            self.indefiniteDashLayer.path = path
+            self.indefiniteDashLayer.path = ggRing?.path ?? path // GHOST: square avatars
             self.indefiniteReplicatorLayer.frame = bounds
             self.indefiniteDashLayer.frame = bounds
         }
@@ -963,7 +1013,10 @@ public final class StoryPeerListItemComponent: Component {
             }
             
             let avatarPath = CGMutablePath()
+            // GHOST: square avatars — the mask follows the avatar's shape (GGAvatarHooks.shape)
+            if let clipPath = ggAvatarClipPath(in: CGRect(origin: CGPoint(), size: avatarSize).insetBy(dx: -1.0, dy: -1.0)) { avatarPath.addPath(clipPath) } else {
             avatarPath.addEllipse(in: CGRect(origin: CGPoint(), size: avatarSize).insetBy(dx: -1.0, dy: -1.0))
+            } // GHOST: end
             if let avatarLiveBadgeView = self.avatarLiveBadgeView {
                 let avatarLiveBadgeFrame = avatarLiveBadgeView.frame
                 if avatarLiveBadgeFrame.height > 4.0 {

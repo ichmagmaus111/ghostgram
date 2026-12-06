@@ -25,6 +25,7 @@ import ChatControllerInteraction
 import LegacyChatHeaderPanelComponent
 import UIKitRuntimeUtils
 import ShimmerEffect
+import GGHooks // GHOST: message decorations
 import ComponentFlow
 import EmojiStatusComponent
 
@@ -940,6 +941,10 @@ final class ChatPinnedMessageTitlePanelNode: ChatTitleAccessoryPanelNode {
                     }
                 }
             }
+            // GHOST: local text and revealed spoilers in the pinned bar too (GGMessageDecorationHooks)
+            var ggEntities: [MessageTextEntity]? = messageEntities
+            GGMessageDecorationHooks.applyText(&text, entities: &ggEntities, message: message, context: context)
+            messageEntities = ggEntities ?? []
             
             let entities = messageEntities.filter { entity in
                 switch entity.type {

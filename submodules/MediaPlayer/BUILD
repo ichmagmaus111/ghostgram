@@ -7,7 +7,10 @@ swift_library(
     module_name = "UniversalMediaPlayer",
     srcs = glob([
         "Sources/**/*.swift",
-    ]),
+    ]) + [
+        # GHOST: playback equalizer instances (W3-1)
+        "//Ghostgram/Features/Voice:UniversalMediaPlayerSources",
+    ],
     copts = [
         "-warnings-as-errors",
     ],
@@ -25,6 +28,8 @@ swift_library(
         "//submodules/TextFormat:TextFormat",
         "//submodules/ManagedFile",
         "//submodules/HLSPlayback:HLSPlayback",
+        # GHOST: playback equalizer DSP (W3-1)
+        "//Ghostgram/Features/Voice:GGVoiceDSP",
         "//submodules/AudioFeatureExtraction",
     ],
     visibility = [

@@ -9,6 +9,7 @@ import ChatHistoryEntry
 import ChatControllerInteraction
 import TelegramPresentationData
 import ChatMessageItemCommon
+import GGAppearanceSettings // GHOST: appearance snapshot
 
 public enum ChatMessageItemContent: Sequence {
     case message(message: EngineRawMessage, read: Bool, selection: ChatHistoryMessageSelection, attributes: ChatMessageEntryAttributes, location: EngineMessageHistoryEntryLocation?)
@@ -175,6 +176,10 @@ public protocol ChatMessageItem: ListViewItem, ChatHistoryItemWithHeaders {
 }
 
 public func hasCommentButton(item: ChatMessageItem) -> Bool {
+    // GHOST: no comment buttons under channel posts (appearance.messages.hideChannelComments)
+    if GGAppearanceSnapshot.current.hideChannelComments {
+        return false
+    }
     let firstMessage = item.content.firstMessage
     
     var hasDiscussion = false

@@ -1,0 +1,19 @@
+{
+  "messageMenu.forwarded": "Переслано",
+  "messageMenu.items.footer": "Перетягніть пункт за ≡, щоб змінити порядок. Натисніть на пункт, щоб приховати чи показати його — пункти, які не можна приховати, лише переставляються. У меню з'являються тільки пункти, що підходять до повідомлення.",
+  "messageMenu.items.header": "Меню повідомлення",
+  "messageMenu.items.resetText": "Повернуться порядок Telegram і всі приховані пункти.",
+  "messageMenu.menu.custom": "Своє меню повідомлення",
+  "messageMenu.menu.customInfo": "Пункти Ghostgram, приховані пункти і власний порядок",
+  "messageMenu.menu.forwardWithoutAuthor": "Переслати без автора",
+  "messageMenu.menu.items": "Пункти меню",
+  "messageMenu.menu.itemsInfo": "Які пункти показувати і в якому порядку",
+  "messageMenu.menu.pin": "Закріпити",
+  "messageMenu.menu.replies": "Відповіді й обговорення",
+  "messageMenu.menu.reply": "Відповісти",
+  "messageMenu.menu.report": "Поскаржитися",
+  "messageMenu.menu.restrict": "Обмежити",
+  "messageMenu.menu.saveMedia": "Зберегти в галерею",
+  "messageMenu.menu.saveToCloud": "Зберегти в «Обране»",
+  "messageMenu.savedToCloud": "Збережено в «Обране»"
+}

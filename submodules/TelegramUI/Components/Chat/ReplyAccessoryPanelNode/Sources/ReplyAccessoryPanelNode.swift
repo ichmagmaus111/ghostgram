@@ -19,6 +19,7 @@ import AccessoryPanelNode
 import TelegramNotices
 import AppBundle
 import CompositeTextNode
+import GGFeaturesShared // GHOST: Ghostgram message settings (W2-3)
 
 public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
     private let messageDisposable = MetaDisposable()
@@ -158,7 +159,8 @@ public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
                 let textFont = Font.regular(15.0)
                 let messageText: NSAttributedString
                 if isText, let message = message {
-                    let entities = (message.textEntitiesAttribute?.entities ?? []).filter { entity in
+                    // GHOST: anti-spoiler (GGMessagesPolicy.visibleEntities)
+                    let entities = GGMessagesPolicy.visibleEntities(message.textEntitiesAttribute?.entities ?? []).filter { entity in
                         switch entity.type {
                         case .Spoiler, .CustomEmoji:
                             return true
@@ -224,7 +226,7 @@ public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
                 }
                 strongSelf.previousMediaReference = updatedMediaReference
                 
-                let hasSpoiler = message?.attributes.contains(where: { $0 is MediaSpoilerMessageAttribute }) ?? false
+                let hasSpoiler = (message?.attributes.contains(where: { $0 is MediaSpoilerMessageAttribute }) ?? false) && !GGMessagesPolicy.revealsSpoilers // GHOST: anti-spoiler
                 
                 var updateImageSignal: Signal<(TransformImageArguments) -> DrawingContext?, NoError>?
                 if mediaUpdated {

@@ -20,6 +20,8 @@ swift_library(
         "//submodules/TelegramUIPreferences:TelegramUIPreferences",
         "//submodules/ImageBlur:ImageBlur",
         "//submodules/AccountContext:AccountContext",
+        # GHOST: Swiftgram-parity settings (W5-SG)
+        "//Ghostgram/Features/Shared:GGFeaturesShared",
         "//submodules/AppLockState:AppLockState",
         "//submodules/PasscodeCore",
     ],

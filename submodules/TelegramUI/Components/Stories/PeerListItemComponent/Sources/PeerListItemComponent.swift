@@ -21,6 +21,7 @@ import TextFormat
 import PhotoResources
 import ListSectionComponent
 import ListItemSwipeOptionContainer
+import GGNickBadgeSlot // GHOST: nick badge after the name
 
 private let avatarFont = avatarPlaceholderFont(size: 17.0)
 private let readIconImage: UIImage? = generateTintedImage(image: UIImage(bundleImageName: "Chat/Message/MenuReadIcon"), color: .white)?.withRenderingMode(.alwaysTemplate)
@@ -559,6 +560,7 @@ public final class PeerListItemComponent: Component {
         private var avatarImageView: UIImageView?
         private let avatarButtonView: HighlightTrackingButton
         private var avatarIcon: ComponentView<Empty>?
+        private var ggNickBadgeView: GGNickBadgeView? // GHOST: nick badge after the name (GGNickBadgeSlot)
         
         private var avatarComponentView: ComponentView<Empty>?
         
@@ -1210,6 +1212,8 @@ public final class PeerListItemComponent: Component {
             if statusIcon != nil {
                 titleAvailableWidth -= 14.0
             }
+            let ggNickBadgePeerId: EnginePeer.Id? = { if let peer = component.peer, case .user = peer { return peer.id } else { return nil } }() // GHOST: the nick badge, people only (GGNickBadgeSlot)
+            titleAvailableWidth -= GGNickBadgeSlot.reservedWidth(peerId: ggNickBadgePeerId, context: component.context, height: 16.0) // GHOST: room for it
             
             let titleSize = self.title.update(
                 transition: .immediate,
@@ -1353,6 +1357,7 @@ public final class PeerListItemComponent: Component {
                 self.avatarIcon = nil
                 avatarIcon.view?.removeFromSuperview()
             }
+            GGNickBadgeSlot.update(&self.ggNickBadgeView, peerId: ggNickBadgePeerId, context: component.context, container: self.containerButton, originX: max(nextTitleIconOriginX, self.avatarIcon?.view?.frame.maxX ?? 0.0), centerY: titleFrame.midY, height: 16.0) // GHOST: the nick badge after the name and its icons (GGNickBadgeSlot)
             
             if let labelView = self.label.view {
                 var iconLabelOffset: CGFloat = 0.0

@@ -8,6 +8,8 @@ import Vision
 import VideoToolbox
 import TelegramCore
 import Camera
+// GHOST: Ghostgram round video settings and frame processor (masks)
+import GGCameraPipeline
 
 final class CameraOutput: NSObject {
     private struct RoundVideoFormatDescriptionCacheEntry {
@@ -48,6 +50,16 @@ final class CameraOutput: NSObject {
     private var captureOrientation: AVCaptureVideoOrientation = .portrait
         
     var processSampleBuffer: ((CMSampleBuffer, CVImageBuffer, AVCaptureConnection) -> Void)?
+
+    // GHOST: round video settings of this session, the frame processor (masks) and the watermark
+    // of the current recording; defaults keep upstream's 400×400 H.264 1 Mbit/s
+    var ggRecording: GGRoundVideoRecordingConfig = .standard
+    var ggFrameProcessor: GGCameraFrameProcessor?
+    private var ggWatermark: GGRoundVideoWatermark?
+    private var ggFormatDescription: CMVideoFormatDescription?
+    private var ggSide: Int {
+        return self.ggRecording.outputSide(defaultSide: Int(videoMessageDimensions.width))
+    }
     var processAudioBuffer: ((CMSampleBuffer) -> Void)?
     var processCodes: (([CameraCode]) -> Void)?
         
@@ -233,7 +245,7 @@ final class CameraOutput: NSObject {
     func configureVideoStabilization() {
         if let videoDataOutputConnection = self.videoOutput.connection(with: .video) {
             if videoDataOutputConnection.isVideoStabilizationSupported {
-                videoDataOutputConnection.preferredVideoStabilizationMode = .standard
+                videoDataOutputConnection.preferredVideoStabilizationMode = self.ggStabilizationMode(connection: videoDataOutputConnection) // GHOST: stabilization setting
             }
         }
     }
@@ -349,11 +361,20 @@ final class CameraOutput: NSObject {
         let dimensions: CGSize
         let videoSettings: [String: Any]
         if case .roundVideo = mode {
-            dimensions = videoMessageDimensions.cgSize
+            dimensions = CGSize(width: self.ggSide, height: self.ggSide) // GHOST: round video resolution
             orientation = .landscapeRight
             
+            // GHOST: bitrate and codec from the round video settings (upstream: H.264, 1 Mbit/s)
+            if self.ggRecording.useHEVC {
+                videoSettings = [
+                    AVVideoCodecKey: AVVideoCodecType.hevc,
+                    AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: self.ggRecording.bitrate(defaultKbps: 1000)],
+                    AVVideoWidthKey: Int(dimensions.width),
+                    AVVideoHeightKey: Int(dimensions.height)
+                ]
+            } else {
             let compressionProperties: [String: Any] = [
-                AVVideoAverageBitRateKey: 1000 * 1000,
+                AVVideoAverageBitRateKey: self.ggRecording.bitrate(defaultKbps: 1000), // GHOST: bitrate setting
                 AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
                 AVVideoH264EntropyModeKey: AVVideoH264EntropyModeCABAC
             ]
@@ -363,6 +384,8 @@ final class CameraOutput: NSObject {
                 AVVideoWidthKey: Int(dimensions.width),
                 AVVideoHeightKey: Int(dimensions.height)
             ]
+            }
+            self.ggWatermark = GGRoundVideoConfig.watermark(side: self.ggSide) // GHOST: round video watermark
         } else {
             let codecType: AVVideoCodecType = hasHEVCHardwareEncoder ? .hevc : .h264
             guard let settings = self.videoOutput.recommendedVideoSettings(forVideoCodecType: codecType, assetWriterOutputFileType: .mp4) else {
@@ -372,13 +395,16 @@ final class CameraOutput: NSObject {
             dimensions = cameraRecordedDimensions(captureMode: self.captureMode, videoSettings: settings, isLandscape: orientation == .landscapeLeft || orientation == .landscapeRight)
         }
         
-        let audioSettings: [String: Any]
+        var audioSettings: [String: Any]
         if self.captureMode != nil && !self.hasAudio {
             audioSettings = [:]
         } else {
             audioSettings = self.audioOutput.recommendedAudioSettingsForAssetWriter(writingTo: .mp4) ?? [:]
         }
-        if self.hasAudio && audioSettings.isEmpty {
+        // GHOST: «record without sound»: no audio settings = no audio track
+        if case .roundVideo = mode, self.ggRecording.muteAudio {
+            audioSettings = [:]
+        } else if self.hasAudio && audioSettings.isEmpty {
             Logger.shared.log("Camera", "Audio settings are empty on recording start")
             return .fail(.audioInitializationError)
         }
@@ -474,14 +500,14 @@ final class CameraOutput: NSObject {
 
         let mediaSubType = CMFormatDescriptionGetMediaSubType(sourceFormatDescription)
         var updatedExtensions = extensions
-        updatedExtensions["CVBytesPerRow"] = videoMessageDimensions.width * 4
+        updatedExtensions["CVBytesPerRow"] = self.ggSide * 4 // GHOST: round video resolution
 
         var outputFormatDescription: CMFormatDescription?
         let status = CMVideoFormatDescriptionCreate(
             allocator: nil,
             codecType: mediaSubType,
-            width: videoMessageDimensions.width,
-            height: videoMessageDimensions.height,
+            width: Int32(self.ggSide), // GHOST: round video resolution
+            height: Int32(self.ggSide),
             extensions: updatedExtensions as CFDictionary,
             formatDescriptionOut: &outputFormatDescription
         )
@@ -615,7 +641,7 @@ final class CameraOutput: NSObject {
         if let current = self.roundVideoFilter {
             filter = current
         } else {
-            filter = CameraRoundLegacyVideoFilter(ciContext: self.ciContext, colorSpace: self.colorSpace, simple: self.exclusive)
+            filter = CameraRoundLegacyVideoFilter(ciContext: self.ciContext, colorSpace: self.colorSpace, simple: self.exclusive, side: self.ggSide) // GHOST: round video resolution
             self.roundVideoFilter = filter
         }
         if !filter.isPrepared || filter.inputFormatDescription.map({ !CFEqual($0, newFormatDescription) }) ?? true {
@@ -625,6 +651,8 @@ final class CameraOutput: NSObject {
         guard let newPixelBuffer = filter.render(pixelBuffer: videoPixelBuffer, additional: additional, captureOrientation: self.captureOrientation, transitionFactor: transitionFactor) else {
             return nil
         }
+        // GHOST: round video watermark over the finished square
+        self.ggWatermark?.draw(into: newPixelBuffer)
         
         var sampleTimingInfo: CMSampleTimingInfo = .invalid
         CMSampleBufferGetSampleTimingInfo(sampleBuffer, at: 0, timingInfoOut: &sampleTimingInfo)
@@ -670,6 +698,9 @@ extension CameraOutput: AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureA
         guard CMSampleBufferDataIsReady(sampleBuffer) else {
             return
         }
+        // GHOST: Ghostgram frame processor (masks): once per frame of the visible camera, before both
+        // the recorder and the preview see it
+        let sampleBuffer = self.ggProcessedSampleBuffer(sampleBuffer, connection: connection)
                         
         if let masterOutput = self.masterOutput {
             masterOutput.processVideoRecording(sampleBuffer, fromAdditionalOutput: true)
@@ -688,6 +719,79 @@ extension CameraOutput: AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureA
         if #available(iOS 13.0, *) {
             Logger.shared.log("Camera", "Dropped sample buffer \(sampleBuffer.attachments)")
         }
+    }
+}
+
+// GHOST: Ghostgram round video settings and frame processor
+extension CameraOutput {
+    private func ggStabilizationMode(connection: AVCaptureConnection) -> AVCaptureVideoStabilizationMode {
+        guard self.isVideoMessage else {
+            return .standard
+        }
+        switch self.ggRecording.stabilization {
+        case .standard:
+            return .standard
+        case .off:
+            return .off
+        case .cinematic:
+            let device = (connection.inputPorts.first?.input as? AVCaptureDeviceInput)?.device
+            if let device, device.activeFormat.isVideoStabilizationModeSupported(.cinematic) {
+                return .cinematic
+            }
+            return .standard
+        }
+    }
+
+    private func ggProcessedSampleBuffer(_ sampleBuffer: CMSampleBuffer, connection: AVCaptureConnection) -> CMSampleBuffer {
+        guard let processor = self.ggFrameProcessor, let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else {
+            return sampleBuffer
+        }
+        let position = (connection.inputPorts.first?.input as? AVCaptureDeviceInput)?.device.position ?? .front
+        // Dual camera: only the camera the user sees is processed.
+        let master = self.masterOutput ?? self
+        if !master.exclusive && position != master.currentPosition {
+            return sampleBuffer
+        }
+        let quarterTurns: Int
+        switch self.captureOrientation {
+        case .landscapeLeft:
+            quarterTurns = position == .front ? 0 : 2
+        case .landscapeRight:
+            quarterTurns = position == .front ? 2 : 0
+        case .portraitUpsideDown:
+            quarterTurns = 3
+        default:
+            quarterTurns = 1
+        }
+        let info = GGCameraFrameInfo(
+            facing: position == .front ? .front : .back,
+            timestamp: CMSampleBufferGetPresentationTimeStamp(sampleBuffer),
+            orientation: GGCameraFrameInfo.orientation(quarterTurns: quarterTurns, mirrored: position == .front)
+        )
+        guard let processed = processor.process(pixelBuffer, info: info) else {
+            return sampleBuffer
+        }
+        if let current = self.ggFormatDescription, CMVideoFormatDescriptionMatchesImageBuffer(current, imageBuffer: processed) {
+        } else {
+            var formatDescription: CMVideoFormatDescription?
+            guard CMVideoFormatDescriptionCreateForImageBuffer(allocator: kCFAllocatorDefault, imageBuffer: processed, formatDescriptionOut: &formatDescription) == noErr, let formatDescription else {
+                return sampleBuffer
+            }
+            self.ggFormatDescription = formatDescription
+        }
+        guard let formatDescription = self.ggFormatDescription else {
+            return sampleBuffer
+        }
+        var timing = CMSampleTimingInfo(
+            duration: CMSampleBufferGetDuration(sampleBuffer),
+            presentationTimeStamp: CMSampleBufferGetPresentationTimeStamp(sampleBuffer),
+            decodeTimeStamp: CMSampleBufferGetDecodeTimeStamp(sampleBuffer)
+        )
+        var result: CMSampleBuffer?
+        guard CMSampleBufferCreateReadyWithImageBuffer(allocator: kCFAllocatorDefault, imageBuffer: processed, formatDescription: formatDescription, sampleTiming: &timing, sampleBufferOut: &result) == noErr, let result else {
+            return sampleBuffer
+        }
+        return result
     }
 }
 

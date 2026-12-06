@@ -10,6 +10,7 @@ import UniversalMediaPlayer
 import ChatMessageInteractiveMediaNode
 import ChatMessageAnimatedStickerItemNode
 import TelegramUniversalVideoContent
+import GGFeaturesShared // GHOST: Ghostgram message settings (W2-3)
 
 private final class PrefetchMediaContext {
     let fetchDisposable = MetaDisposable()
@@ -245,6 +246,8 @@ private final class PrefetchManagerInnerImpl {
     }
     
     fileprivate func prepareNextGreetingSticker() {
+        // GHOST: nothing is preloaded while greeting stickers are hidden (GGMessagesPolicy.hidesGreetingSticker)
+        if GGMessagesPolicy.hidesGreetingSticker { self.preloadedGreetingStickerPromise.set(.single(nil)); return }
         let account = self.account
         let engine = self.engine
         self.preloadedGreetingStickerPromise.set(.single(nil)

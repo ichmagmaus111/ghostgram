@@ -143,6 +143,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         createNewGroup: (() -> Void)?,
         topPeers: [ChatListNodeTopPeer],
         excludedPeerIds: Set<EnginePeer.Id>,
+        ggHidesSenderNames: Bool = false,
         present: @escaping (ViewController, Any?) -> Void,
         presentInGlobalOverlay: @escaping (ViewController, Any?) -> Void,
         dismiss: @escaping () -> Void
@@ -169,6 +170,9 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         self.presentationInterfaceState = ChatPresentationInterfaceState(chatWallpaper: .builtin(WallpaperSettings()), theme: self.presentationData.theme, preferredGlassType: .default, strings: self.presentationData.strings, dateTimeFormat: self.presentationData.dateTimeFormat, nameDisplayOrder: self.presentationData.nameDisplayOrder, limitsConfiguration: self.context.currentLimitsConfiguration.with { $0 }, fontSize: self.presentationData.chatFontSize, bubbleCorners: self.presentationData.chatBubbleCorners, accountPeerId: self.context.account.peerId, mode: .standard(.default), chatLocation: .peer(id: EnginePeer.Id(0)), subject: nil, greetingData: nil, pendingUnpinnedAllMessages: false, activeGroupCallInfo: nil, hasActiveGroupCall: false, threadData: nil, isGeneralThreadClosed: nil, replyMessage: nil, accountPeerColor: nil, businessIntro: nil)
 
         self.presentationInterfaceState = self.presentationInterfaceState.updatedInterfaceState { $0.withUpdatedForwardMessageIds(forwardedMessageIds) }
+        if ggHidesSenderNames { // GHOST: «Переслать без автора» — names hidden from the start, the options menu can show them
+            self.presentationInterfaceState = self.presentationInterfaceState.updatedInterfaceState { $0.withUpdatedForwardOptionsState(ChatInterfaceForwardOptionsState(hideNames: true, hideCaptions: false, unhideNamesOnCaptionChange: false)) }
+        }
         self.presentationInterfaceStatePromise.set(self.presentationInterfaceState)
 
         if let _ = self.requestPeerType, showPeerTypeRequirements {

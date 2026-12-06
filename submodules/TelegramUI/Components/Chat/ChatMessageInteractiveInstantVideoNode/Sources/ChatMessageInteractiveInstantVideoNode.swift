@@ -29,6 +29,9 @@ import ChatControllerInteraction
 import WallpaperBackgroundNode
 import TelegramStringFormatting
 import InvisibleInkDustNode
+import GGHooks // GHOST: message decorations
+import GGCore // GHOST: strings of the transcription notices
+import GGVoiceTranscription // GHOST: transcription for everyone (Premium → Telegram, otherwise Apple Speech)
 import StaticGlassBackground
 import ChatMessageLocalTranscription
 
@@ -385,7 +388,8 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                 var replyStory: EngineStoryId?
                 var replyIsLoading = false
                 for attribute in item.message.attributes {
-                    if let attribute = attribute as? InlineBotMessageAttribute {
+                    // GHOST: features may hide "via @bot" (GGMessageDecorationHooks)
+                    if let attribute = attribute as? InlineBotMessageAttribute, !GGMessageDecorationHooks.hidesViaBot(item.message, context: item.context) {
                         if let peerId = attribute.peerId, let bot = item.message.peers[peerId] as? TelegramUser {
                             inlineBotNameString = bot.addressName
                         } else {
@@ -657,7 +661,7 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
             }
             
             let currentTime = Int32(Date().timeIntervalSince1970)
-            if LocalMessageTranscription.isLockedByTrialCooldown(context: item.context, message: EngineMessage(item.message), hasText: transcribedText != nil, cooldownUntil: item.associatedData.audioTranscriptionTrial.cooldownUntilTime, now: currentTime) {
+            if !GGVoiceTranscription.usesAppleSpeech(context: item.context), LocalMessageTranscription.isLockedByTrialCooldown(context: item.context, message: EngineMessage(item.message), hasText: transcribedText != nil, cooldownUntil: item.associatedData.audioTranscriptionTrial.cooldownUntilTime, now: currentTime) { // GHOST: Apple Speech has no trial cooldown: the lock only applies to Telegram's engines
                 updatedAudioTranscriptionState = .locked
             }
             
@@ -810,7 +814,7 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                                         }
                                     }
                                 }
-                            }), content: NativeVideoContent(id: .message(item.message.stableId, telegramFile.fileId), userLocation: .peer(item.message.id.peerId), fileReference: .message(message: MessageReference(item.message), media: telegramFile), streamVideo: streamVideo ? .conservative : .none, enableSound: false, fetchAutomatically: false, isAudioVideoMessage: true, captureProtected: item.associatedData.isCopyProtectionEnabled || item.message.isCopyProtected(), storeAfterDownload: nil), priority: item.associatedData.isStandalone ? .overlay : .embedded, autoplay: item.context.sharedContext.energyUsageSettings.autoplayVideo && !isViewOnceMessage)
+                            }), content: NativeVideoContent(id: .message(item.message.stableId, telegramFile.fileId), userLocation: .peer(item.message.id.peerId), fileReference: .message(message: MessageReference(item.message), media: telegramFile), streamVideo: streamVideo ? .conservative : .none, enableSound: false, fetchAutomatically: false, isAudioVideoMessage: true, captureProtected: GGChatScreenHooks.captureProtection(item.associatedData.isCopyProtectionEnabled || item.message.isCopyProtected(), context: item.context, chatLocation: .peer(id: item.message.id.peerId)), storeAfterDownload: nil), priority: item.associatedData.isStandalone ? .overlay : .embedded, autoplay: item.context.sharedContext.energyUsageSettings.autoplayVideo && !isViewOnceMessage) // GHOST: features may change capture protection (GGChatScreenHooks.captureProtection)
                             if let previousVideoNode = previousVideoNode {
                                 videoNode.bounds = previousVideoNode.bounds
                                 videoNode.position = previousVideoNode.position
@@ -890,6 +894,10 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                             } else {
                                 displayTranscribe = false
                             }
+                        }
+                        // GHOST: the transcribe button is shown to everyone (owner's decision 2026-10-21)
+                        if GGVoiceTranscription.showsTranscribeButton() {
+                            displayTranscribe = true
                         }
                     }
                     
@@ -1933,10 +1941,12 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
             return
         }
         
+        // GHOST: the engine is chosen now, by the account's live Premium (owner's decision 2026-10-21)
+        let ggUsesAppleSpeech = GGVoiceTranscription.usesAppleSpeech(context: item.context)
         let transcriptionText = transcribedText(message: EngineMessage(item.message))
         // On the device (the speech settings, on by default without Premium) no trial is needed; the server's
         // transcription passes the trial check first (here, or before the device hands a message to the server).
-        if transcriptionText == nil && !LocalMessageTranscription.isEnabled(context: item.context, peerId: item.message.id.peerId) && !self.serverTranscriptionAllowed() {
+        if transcriptionText == nil && !LocalMessageTranscription.isEnabled(context: item.context, peerId: item.message.id.peerId) && !self.serverTranscriptionAllowed() && !ggUsesAppleSpeech { // GHOST: no Premium or trial gate for Apple Speech
             return
         }
         
@@ -1969,7 +1979,23 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                 self.audioTranscriptionState = .inProgress
                 self.requestUpdateLayout(true)
                 
-                if LocalMessageTranscription.isEnabled(context: item.context, peerId: item.message.id.peerId) {
+                if ggUsesAppleSpeech {
+                    // GHOST: Apple Speech: downloads the file first, keeps the word timings, leaves no temporary files (GGVoiceTranscription)
+                    self.transcribeDisposable = (GGVoiceTranscription.transcribeWithAppleSpeech(context: item.context, message: item.message)
+                    |> deliverOnMainQueue).startStrict(next: { [weak self] outcome in
+                        guard let strongSelf = self else {
+                            return
+                        }
+                        strongSelf.transcribeDisposable?.dispose()
+                        strongSelf.transcribeDisposable = nil
+                        if case .notAuthorized = outcome, let item = strongSelf.item {
+                            strongSelf.audioTranscriptionState = .collapsed
+                            strongSelf.requestUpdateLayout(true)
+                            let presentationData = item.context.sharedContext.currentPresentationData.with { $0 }
+                            item.controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: GGStrings.Voice.Transcription.notAuthorized, timeout: nil, customUndoText: nil), elevatedLayout: false, position: .top, animateInAsReplacement: false, action: { _ in return false }), nil)
+                        }
+                    })
+                } else if LocalMessageTranscription.isEnabled(context: item.context, peerId: item.message.id.peerId) { // GHOST: Telegram's on-device engine after Apple Speech
                     // On the device with tinyasr, never the server (the user, 2026-11-24; a secret chat always): a message the device doesn't
                     // write keeps why, which the bubble says. The job outlives this node (the bubble's file node asking
                     // for the same message joins it).

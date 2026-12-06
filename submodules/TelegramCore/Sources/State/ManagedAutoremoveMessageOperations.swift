@@ -82,7 +82,10 @@ func managedAutoremoveMessageOperations(network: Network, postbox: Postbox, isRe
                     Logger.shared.log("Autoremove", "Performing autoremove for \(entry.messageId), isRemove: \(isRemove)")
 
                     if let message = transaction.getMessage(entry.messageId) {
-                        if message.id.peerId.namespace == Namespaces.Peer.SecretChat || isRemove {
+                        // GHOST: features may keep a self-destructing message (GGUpdateHooks.messagesWillBeDeleted)
+                        if ggKeepsMessage(message.id, source: .autoremoveTimer, transaction: transaction, accountPeerId: nil) {
+                            transaction.clearTimestampBasedAttribute(id: entry.messageId, tag: tag)
+                        } else if message.id.peerId.namespace == Namespaces.Peer.SecretChat || isRemove {
                             _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [entry.messageId])
                         } else {
                             transaction.updateMessage(message.id, update: { currentMessage in
