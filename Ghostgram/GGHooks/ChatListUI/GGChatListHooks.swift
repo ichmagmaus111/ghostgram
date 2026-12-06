@@ -26,6 +26,8 @@ public struct GGChatListRowContext {
     /// The «Archived Chats» row: `peer` and `messages` are the archived chat and message it shows.
     /// Asked by the preview points only (`previewText`, `hidesLastMessageAuthor`, `hidesMediaPreview`).
     public var isArchive: Bool = false
+    /// The topic of a row in a forum's topic list; nil for a chat row (2026-11-09: a forum's download showed in every topic).
+    public var threadId: Int64? = nil
 }
 
 public struct GGChatListRowLayout {
@@ -35,6 +37,8 @@ public struct GGChatListRowLayout {
     public let node: ASDisplayNode
     public let titleFrame: CGRect
     public let avatarFrame: CGRect
+    /// The topic of a row in a forum's topic list; nil for a chat row.
+    public var threadId: Int64? = nil
 }
 
 public struct GGChatListHeaderContext {
@@ -115,7 +119,7 @@ public enum GGChatListHooks {
 private func ggChatListPreviewRowContext(item: ChatListItem) -> GGChatListRowContext? {
     switch item.content {
     case let .peer(peerData):
-        return GGChatListRowContext(context: item.context, peer: peerData.peer.peer, messages: peerData.messages, theme: item.presentationData.theme)
+        return GGChatListRowContext(context: item.context, peer: peerData.peer.peer, messages: peerData.messages, theme: item.presentationData.theme, threadId: ggChatListThreadId(item))
     case let .groupReference(groupData):
         guard let message = groupData.message, let first = groupData.peers.first else {
             return nil
@@ -124,6 +128,14 @@ private func ggChatListPreviewRowContext(item: ChatListItem) -> GGChatListRowCon
     case .loading:
         return nil
     }
+}
+
+/// The topic of a forum topic list's row; nil for any other row.
+private func ggChatListThreadId(_ item: ChatListItem) -> Int64? {
+    if case let .forum(_, _, threadId, _, _) = item.index {
+        return threadId
+    }
+    return nil
 }
 
 func ggChatListPreviewText(item: ChatListItem) -> NSAttributedString? {
@@ -169,7 +181,7 @@ func ggChatListRowDidLayout(_ node: ChatListItemNode, item: ChatListItem, avatar
     if case let .peer(peerData) = item.content {
         peer = peerData.peer.peer
     }
-    let layout = GGChatListRowLayout(context: item.context, peer: peer, node: node, titleFrame: node.titleNode.frame, avatarFrame: avatarFrame)
+    let layout = GGChatListRowLayout(context: item.context, peer: peer, node: node, titleFrame: node.titleNode.frame, avatarFrame: avatarFrame, threadId: ggChatListThreadId(item))
     for handler in GGChatListHooks.rowDidLayout.handlers {
         handler(layout)
     }

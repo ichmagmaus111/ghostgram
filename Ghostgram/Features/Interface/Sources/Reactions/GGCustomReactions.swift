@@ -1,11 +1,13 @@
 import Foundation
 import UIKit
+import Display
 import SwiftSignalKit
 import Postbox
 import TelegramCore
 import AccountContext
 import TopMessageReactions
 import GGCore
+import GGHooks
 
 /// «Свои недавние реакции» (custom_recent_reactions): the reaction panel of a message starts with
 /// the user's own ordered set (builtin emoji and custom emoji), optionally followed by Telegram's
@@ -100,6 +102,23 @@ enum GGCustomReactions {
                 }
                 return result
             }
+        })
+
+        // «Реакции от других людей»: a long press on a reaction under a message adds it to the set
+        // (OWN1108-B item 11). Offered while the set is used and the reaction is not in it yet.
+        GGReactionMenuHooks.actions.register({ context, reaction in
+            guard InterfaceSettings.customReactions.value, let value = GGReactionScreens.value(for: reaction) else {
+                return []
+            }
+            let list = InterfaceSettings.customReactionsList.value
+            if list.contains(value) || list.count >= GGReactionScreens.maxCount {
+                return []
+            }
+            return [GGReactionMenuAction(title: GGStrings.Interface.Reactions.addToSet, iconName: "Chat/Context Menu/Add", perform: {
+                if GGReactionScreens.add(value) {
+                    context.sharedContext.mainWindow?.present(ggToast(context: context, text: GGStrings.Interface.Reactions.addedToSet), on: .root)
+                }
+            })]
         })
     }
 

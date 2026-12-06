@@ -145,6 +145,9 @@ enum InterfaceSettings {
     /// Extra height of the bar and its lift above the bottom edge, pt.
     static let tabBarHeightOffset = GGSetting<Double>("interface.tabBar.heightOffset", default: 0.0)
     static let tabBarBottomOffset = GGSetting<Double>("interface.tabBar.bottomOffset", default: 0.0)
+    /// The search button at the end of the bar (Telegram's own `TabBarComponent.Search`, which 13.1.1 no
+    /// longer turns on): chats, contacts and Settings open their own search with it (OWN1108-B, item 6).
+    static let tabBarSearch = GGSetting<Bool>("interface.tabBar.search", default: false)
 
     // MARK: Input panel (input_bar_editor, typing_animation, SG-F11, SG-G9)
 
@@ -253,6 +256,7 @@ enum InterfaceSettings {
         let _ = InterfaceSettings.hideTabBar
         let _ = InterfaceSettings.tabBarHeightOffset
         let _ = InterfaceSettings.tabBarBottomOffset
+        let _ = InterfaceSettings.tabBarSearch
 
         let _ = InterfaceSettings.inputBarGeometry
         let _ = InterfaceSettings.characterCounter

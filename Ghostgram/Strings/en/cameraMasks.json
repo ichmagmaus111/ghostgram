@@ -495,7 +495,7 @@
   "cameraMasks.virtualCamera.enabledInfo": "Show the chosen picture, GIF or video in video calls",
   "cameraMasks.virtualCamera.footer": "Files stay on this device and are not included in the settings export.",
   "cameraMasks.virtualCamera.itemsSection": "Show",
-  "cameraMasks.virtualCamera.keywords": "virtual camera, fake camera, picture instead of the camera",
+  "cameraMasks.virtualCamera.keywords": "virtual camera, picture instead of the camera",
   "cameraMasks.virtualCamera.kindGif": "GIF",
   "cameraMasks.virtualCamera.kindImage": "Picture",
   "cameraMasks.virtualCamera.kindVideo": "Video",

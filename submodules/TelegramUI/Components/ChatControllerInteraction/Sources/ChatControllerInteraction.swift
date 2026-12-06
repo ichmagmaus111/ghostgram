@@ -150,18 +150,27 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public struct OpenUrl {
         public var url: String
         public var concealed: Bool
+        /// Ask "Open link?" whatever the URL: `parseUrl` clears `concealed` for Telegram's own hosts and `tel:`.
+        public var forceConcealed: Bool
         public var external: Bool?
         public var message: EngineRawMessage?
         public var allowInlineWebpageResolution: Bool
         public var progress: Promise<Bool>?
-        
-        public init(url: String, concealed: Bool, external: Bool? = nil, message: EngineRawMessage? = nil, allowInlineWebpageResolution: Bool = false, progress: Promise<Bool>? = nil) {
+        /// The confirmation shows the whole URL (SDK v1 §5.2, a message widget's link).
+        public var fullUrl: Bool
+        /// Told the confirmation when it appears and nil when it goes (a message widget's one-dialog guard).
+        public var alertDisplayUpdated: ((ViewController?) -> Void)?
+
+        public init(url: String, concealed: Bool, forceConcealed: Bool = false, external: Bool? = nil, message: EngineRawMessage? = nil, allowInlineWebpageResolution: Bool = false, progress: Promise<Bool>? = nil, fullUrl: Bool = false, alertDisplayUpdated: ((ViewController?) -> Void)? = nil) {
             self.url = url
             self.concealed = concealed
+            self.forceConcealed = forceConcealed
             self.external = external
             self.message = message
             self.allowInlineWebpageResolution = allowInlineWebpageResolution
             self.progress = progress
+            self.fullUrl = fullUrl
+            self.alertDisplayUpdated = alertDisplayUpdated
         }
     }
     
@@ -321,6 +330,9 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public let canEditMessageRichText: (EngineRawMessage) -> Bool
     /// Toggle a rich-message checklist checkbox at `path` to `value` and persist via an edit.
     public let toggleMessageRichTextCheckbox: (EngineMessage.Id, [Int], Bool) -> Void
+    /// Opens the translation sheet for a rich message's page (the context menu's Translate), keeping its formatting; a
+    /// partial page is completed first. The `Bool` is whether the result may be copied.
+    public let translateRichMessage: (EngineMessage.Id, InstantPage, Bool) -> Void
     public let cancelInteractiveKeyboardGestures: () -> Void
     public let dismissTextInput: () -> Void
     public let scrollToMessageId: (EngineMessage.Index, CGFloat) -> Void
@@ -353,6 +365,9 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public var unreadMessageRange: [UnreadMessageRangeKey: Range<Int32>] = [:]
     public var seenOneTimeAnimatedMedia = Set<EngineMessage.Id>()
     public var freshWalletTransferMessageIds = Set<EngineMessage.Id>()
+    /// On-chain gift offer cards whose action is being prepared (the withdrawal is requested from the server before
+    /// its alert opens): the card's button shows progress.
+    public var onchainOfferMessageIdsInProgress = Set<EngineMessage.Id>()
     public var requestWalletTransferArrival: ((EngineRawMessage) -> Void)?
     public var walletTransferArrivalState: ((EngineMessage.Id) -> WalletTransferArrivalState?)?
     public var cancelWalletTransferArrival: ((EngineMessage.Id) -> Void)?
@@ -368,6 +383,10 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public var focusedTextInputIsMedia: Bool = false
     public var focusedPollAddOptionMessageId: EngineMessage.Id?
     public var isAwaitingWalletTransferFlight: ((EngineRawMessage) -> Bool)?
+    /// A mention in this message was tapped (reads.md §5: an in-app `open_link` of a channel post).
+    public var feedMentionTapped: ((EngineMessage.Id) -> Void)?
+    /// This message's forward header opened its source (reads.md §5: `open_channel` of a source channel).
+    public var feedForwardHeaderTapped: ((EngineMessage.Id) -> Void)?
     
     private var isOpeningMediaValue: Bool = false
     public var isOpeningMedia: Bool {
@@ -382,11 +401,13 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
             
             if let isOpeningMediaSignal = self.isOpeningMediaSignal {
                 self.isOpeningMediaValue = true
-                self.isOpeningMediaDisposable = (isOpeningMediaSignal |> filter { !$0 } |> take(1) |> timeout(1.0, queue: .mainQueue(), alternate: .single(false)) |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
+                // A gallery reports `false` once it is on screen; that waits for its first item (up to 2 s), so the
+                // longer timeout only matters should it never report.
+                self.isOpeningMediaDisposable = (chatIsOpeningMedia(blockInteraction: isOpeningMediaSignal, unannouncedTimeout: 1.0, announcedTimeout: 4.0, queue: .mainQueue()) |> deliverOnMainQueue).startStrict(next: { [weak self] value in
                     guard let self else {
                         return
                     }
-                    self.isOpeningMediaValue = false
+                    self.isOpeningMediaValue = value
                 })
             }
         }
@@ -520,6 +541,7 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         displayTodoToggleUnavailable: @escaping (EngineMessage.Id) -> Void,
         canEditMessageRichText: @escaping (EngineRawMessage) -> Bool = { _ in false },
         toggleMessageRichTextCheckbox: @escaping (EngineMessage.Id, [Int], Bool) -> Void = { _, _, _ in },
+        translateRichMessage: @escaping (EngineMessage.Id, InstantPage, Bool) -> Void = { _, _, _ in },
         openStarsPurchase: @escaping (Int64?) -> Void,
         openRankInfo: @escaping (EnginePeer, ChatRankInfoScreenRole, String) -> Void,
         openSetPeerAvatar: @escaping () -> Void,
@@ -643,6 +665,7 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         self.requestMessageUpdate = requestMessageUpdate
         self.canEditMessageRichText = canEditMessageRichText
         self.toggleMessageRichTextCheckbox = toggleMessageRichTextCheckbox
+        self.translateRichMessage = translateRichMessage
         self.cancelInteractiveKeyboardGestures = cancelInteractiveKeyboardGestures
         self.dismissTextInput = dismissTextInput
         self.scrollToMessageId = scrollToMessageId

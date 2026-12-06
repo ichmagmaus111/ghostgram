@@ -30,6 +30,7 @@ swift_library(
         "//submodules/FileMediaResourceStatus",
         "//submodules/Components/HierarchyTrackingLayer",
         "//submodules/ComponentFlow",
+        "//submodules/TelegramUI/Components/StaticGlassBackground",
         "//submodules/TelegramUI/Components/AudioTranscriptionButtonComponent",
         "//submodules/UndoUI",
         "//submodules/TelegramNotices",
@@ -44,6 +45,7 @@ swift_library(
         "//submodules/TelegramUI/Components/Chat/InstantVideoRadialStatusNode",
         "//submodules/TelegramUI/Components/Chat/ChatInstantVideoMessageDurationNode",
         "//submodules/TelegramUI/Components/ChatControllerInteraction",
+        "//submodules/TelegramUI/Components/Chat/ChatMessageLocalTranscription",
     ],
     visibility = [
         "//visibility:public",

@@ -1,4 +1,3 @@
-import LottieSettings
 import AsyncDisplayKit
 import UIKit
 import Display
@@ -27,8 +26,16 @@ import UndoUI
 import LottieComponent
 import ButtonComponent
 import ContextUI
+import DustEffect
 
 final class GiftsListView: UIView {
+    /// v2: the page's colour around the tiles (the pane's, `PeerInfoIslandPane`), which a Sale ribbon's outline takes; nil:
+    /// the grouped colour (today's).
+    var pageColor: UIColor?
+    /// v2 (the profile's look switch): the cells' colours animate through the update's transition
+    /// (`GiftItemComponent.tintsColors`), their avatars drawn in the theme of every look (`baseTheme`).
+    var tintsColors = false
+    var baseTheme: (() -> PresentationTheme?)?
     private let context: AccountContext
     private let peerId: EnginePeer.Id
     let profileGifts: ProfileGiftsContext
@@ -70,6 +77,9 @@ final class GiftsListView: UIView {
             
     private var starsProducts: [ProfileGiftsContext.State.StarGift]?
     private var starsItems: [AnyHashable: (StarGiftReference?, ComponentView<Empty>)] = [:]
+    
+    private var deletedReferences = Set<StarGiftReference>()
+    private var dustEffectLayer: DustEffectLayer?
 
     private(set) var resultsAreEmpty = false
     private var filteredResultsAreEmpty = false
@@ -201,6 +211,12 @@ final class GiftsListView: UIView {
             
             let _ = self.updateScrolling(transition: isFirstTime ? .immediate : .easeInOut(duration: 0.25))
             
+            if !self.deletedReferences.isEmpty {
+                self.deletedReferences = self.deletedReferences.filter { reference in
+                    return state.gifts.contains(where: { $0.reference == reference })
+                }
+            }
+            
             Queue.mainQueue().justDispatch {
                 self.onContentUpdated()
             }
@@ -247,6 +263,41 @@ final class GiftsListView: UIView {
     
     required init?(coder: NSCoder) {
         preconditionFailure()
+    }
+    
+    /// VoiceOver: the gift tiles on screen plus one row beyond each edge (as ListView's edge rows), in reading order.
+    /// The list is laid out at full height inside the profile's scroll, so the tiles far below the screen are left out
+    /// until the profile scrolls them closer. Computed only when an accessibility client asks.
+    override var accessibilityElements: [Any]? {
+        get {
+            guard let window = self.window else {
+                return nil
+            }
+            let onScreen = self.convert(window.bounds, from: window)
+            var rowHeight: CGFloat = 0.0
+            for subview in self.subviews where subview.bounds.height > rowHeight {
+                rowHeight = subview.bounds.height
+            }
+            let listed = onScreen.insetBy(dx: 0.0, dy: -(rowHeight + 10.0))
+            var elements: [UIView] = []
+            for subview in self.subviews {
+                if subview.isHidden || subview.alpha < 0.01 || subview.accessibilityElementsHidden {
+                    continue
+                }
+                if !subview.frame.intersects(listed) {
+                    continue
+                }
+                elements.append(subview)
+            }
+            elements.sort(by: { lhs, rhs in
+                if abs(lhs.frame.minY - rhs.frame.minY) > 1.0 {
+                    return lhs.frame.minY < rhs.frame.minY
+                }
+                return lhs.frame.minX < rhs.frame.minX
+            })
+            return elements
+        } set(value) {
+        }
     }
     
     deinit {
@@ -403,6 +454,38 @@ final class GiftsListView: UIView {
         self.profileGifts.loadMore()
     }
     
+    private func playDustEffect(itemView: UIView) {
+        guard itemView.window != nil, !itemView.bounds.isEmpty else {
+            itemView.removeFromSuperview()
+            return
+        }
+        let renderer = UIGraphicsImageRenderer(bounds: itemView.bounds)
+        let image = renderer.image { _ in
+            itemView.drawHierarchy(in: itemView.bounds, afterScreenUpdates: false)
+        }
+        
+        let dustEffectLayer: DustEffectLayer
+        if let current = self.dustEffectLayer {
+            dustEffectLayer = current
+        } else {
+            dustEffectLayer = DustEffectLayer()
+            dustEffectLayer.frame = self.visibleBounds ?? self.bounds
+            dustEffectLayer.zPosition = 10.0
+            dustEffectLayer.becameEmpty = { [weak self] in
+                guard let self else {
+                    return
+                }
+                self.dustEffectLayer?.removeFromSuperlayer()
+                self.dustEffectLayer = nil
+            }
+            self.dustEffectLayer = dustEffectLayer
+            self.layer.addSublayer(dustEffectLayer)
+        }
+        dustEffectLayer.addItem(frame: itemView.frame.offsetBy(dx: -dustEffectLayer.frame.minX, dy: -dustEffectLayer.frame.minY), image: image)
+        
+        itemView.removeFromSuperview()
+    }
+    
     @discardableResult
     private func updateScrolling(interactive: Bool = false, transition: ComponentTransition) -> CGFloat {
         guard let topInset = self.topInset, let visibleBounds = self.visibleBounds else {
@@ -429,16 +512,7 @@ final class GiftsListView: UIView {
         let optionSpacing: CGFloat = 10.0
         let itemsSideInset = params.sideInset + 16.0
         
-        let defaultItemsInRow: Int
-        if params.size.width > params.size.height || params.size.width > 480.0 {
-            if case .tablet = params.deviceMetrics.type {
-                defaultItemsInRow = 4
-            } else {
-                defaultItemsInRow = 5
-            }
-        } else {
-            defaultItemsInRow = 3
-        }
+        let defaultItemsInRow = peerInfoGiftsItemsInRow(size: params.size, itemsSideInset: itemsSideInset, spacing: optionSpacing, isTablet: params.deviceMetrics.type == .tablet)
         let itemsInRow = max(1, min(starsProducts.count, defaultItemsInRow))
         let defaultOptionWidth = (params.size.width - itemsSideInset * 2.0 - optionSpacing * CGFloat(defaultItemsInRow - 1)) / CGFloat(defaultItemsInRow)
         let optionWidth = (params.size.width - itemsSideInset * 2.0 - optionSpacing * CGFloat(itemsInRow - 1)) / CGFloat(itemsInRow)
@@ -481,7 +555,6 @@ final class GiftsListView: UIView {
                 var ribbonText: String?
                 var ribbonColor: GiftItemComponent.Ribbon.Color = .blue
                 var ribbonFont: GiftItemComponent.Ribbon.Font = .generic
-                var ribbonOutline: UIColor?
                 
                 let peer: GiftItemComponent.Peer?
                 let subject: GiftItemComponent.Subject
@@ -504,13 +577,13 @@ final class GiftsListView: UIView {
                     } else {
                         peer = nil
                     }
-                    resellAmount = gift.resellAmounts?.first(where: { $0.currency == .stars })
+                    // An on-chain listing sent from here carries only its TON price until the server reports the lot.
+                    resellAmount = gift.resellAmounts?.first(where: { $0.currency == .stars }) ?? gift.resellAmounts?.first(where: { $0.currency == .ton })
                     
                     if !(gift.resellAmounts ?? []).isEmpty {
                         ribbonText = params.presentationData.strings.PeerInfo_Gifts_Sale
                         ribbonFont = .larger
                         ribbonColor = .green
-                        ribbonOutline =  params.presentationData.theme.list.blocksBackgroundColor
                     } else {
                         ribbonFont = .monospaced
                         ribbonText = "#\(gift.number)"
@@ -545,13 +618,19 @@ final class GiftsListView: UIView {
                             strings: params.presentationData.strings,
                             peer: peer,
                             subject: subject,
-                            ribbon: ribbonText.flatMap { GiftItemComponent.Ribbon(text: $0, font: ribbonFont, color: ribbonColor, outline: ribbonOutline) },
+                            ribbon: ribbonText.flatMap { GiftItemComponent.Ribbon(text: $0, font: ribbonFont, color: ribbonColor) },
                             resellPrice: resellAmount?.amount.value,
+                            resellPriceCurrency: resellAmount?.currency ?? .stars,
                             isHidden: !product.savedToProfile,
                             isSelected: self.selectedItemIds.contains(itemReferenceId),
                             isPinned: !self.canSelect && product.pinnedToTop,
                             isEditing: self.isReordering && !self.isCollection,
                             mode: self.canSelect && !isAdded ? .select : .profile,
+                            tintsColors: self.tintsColors,
+                            baseTheme: self.tintsColors ? self.baseTheme?() : nil,
+                            // v2 (its look switch is on only there): glass tiles, as iOS 27's coloured glass buttons (the user,
+                            // 2026-11-16).
+                            glassBackground: self.tintsColors,
                             action: { [weak self] in
                                 guard let self, !isAdded, let presentationData = self.currentParams?.presentationData else {
                                     return
@@ -606,6 +685,13 @@ final class GiftsListView: UIView {
                                         subject: .profileGift(self.peerId, product),
                                         allSubjects: allSubjects,
                                         index: index,
+                                        allSubjectsUpdates: self.profileGifts.state
+                                        |> map { [peerId = self.peerId] state -> [GiftViewScreen.Subject] in
+                                            return state.filteredGifts.map { .profileGift(peerId, $0) }
+                                        },
+                                        loadMoreSubjects: { [weak self] in
+                                            self?.profileGifts.loadMore()
+                                        },
                                         profileGiftsContext: self.profileGifts,
                                         updateSavedToProfile: { [weak self] reference, added in
                                             guard let self else {
@@ -618,6 +704,13 @@ final class GiftsListView: UIView {
                                                 return
                                             }
                                             self.profileGifts.convertStarGift(reference: reference)
+                                        },
+                                        deleteGift: { [weak self] reference in
+                                            guard let self else {
+                                                return
+                                            }
+                                            self.deletedReferences.insert(reference)
+                                            self.profileGifts.deleteStarGift(reference: reference)
                                         },
                                         dropOriginalDetails: { [weak self] reference in
                                             guard let self else {
@@ -648,6 +741,9 @@ final class GiftsListView: UIView {
                                                 return .never()
                                             }
                                             return self.profileGifts.updateStarGiftResellPrice(reference: reference, price: price)
+                                        },
+                                        updateGiftLocally: { [weak self] reference, gift in
+                                            self?.profileGifts.updateUniqueGiftLocally(reference: reference, gift: gift)
                                         },
                                         togglePinnedToTop: { [weak self] reference, pinnedToTop in
                                             guard let self else {
@@ -752,7 +848,10 @@ final class GiftsListView: UIView {
             if !validIds.contains(id) {
                 removeIds.append(id)
                 if let itemView = item.1.view {
-                    if !transition.animation.isImmediate {
+                    if let reference = item.0, self.deletedReferences.contains(reference) {
+                        self.deletedReferences.remove(reference)
+                        self.playDustEffect(itemView: itemView)
+                    } else if !transition.animation.isImmediate {
                         itemView.layer.animateScale(from: 1.0, to: 0.01, duration: 0.25, removeOnCompletion: false)
                         itemView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.25, removeOnCompletion: false, completion: { _ in
                             itemView.removeFromSuperview()
@@ -793,16 +892,12 @@ final class GiftsListView: UIView {
         let panelTransition = ComponentTransition.immediate
         let fadeTransition = ComponentTransition.easeInOut(duration: 0.25)
         let contentTopInset = topInset
-        var emptyResultsMinY: CGFloat = 0.0
+        var emptyResultsAreVisible = false
         if self.resultsAreEmpty && self.isCollection {
             let sideInset: CGFloat = 44.0
-            let topInset: CGFloat = contentTopInset
             let emptyTextSpacing: CGFloat = 18.0
             
             self.emptyResultsClippingView.isHidden = false
-            
-            panelTransition.setFrame(view: self.emptyResultsClippingView, frame: CGRect(origin: CGPoint(x: 0.0, y: 48.0), size: params.size))
-            panelTransition.setBounds(view: self.emptyResultsClippingView, bounds: CGRect(origin: CGPoint(x: 0.0, y: 48.0), size: params.size))
             
             let emptyResultsTitleSize = self.emptyResultsTitle.update(
                 transition: .immediate,
@@ -852,9 +947,12 @@ final class GiftsListView: UIView {
             )
   
             let emptyTotalHeight = emptyResultsTitleSize.height + emptyTextSpacing + emptyResultsTextSize.height + emptyTextSpacing + emptyResultsActionSize.height
-            let emptyTitleY = topInset + floorToScreenPixels((visibleHeight - topInset - bottomInset - emptyTotalHeight) / 2.0)
+            let emptyLayout = peerInfoGiftsEmptyStateLayout(size: params.size, contentTopInset: contentTopInset, visibleHeight: visibleHeight, bottomInset: bottomInset, contentHeight: emptyTotalHeight)
+            let emptyTitleY = emptyLayout.contentMinY
             
-            emptyResultsMinY = emptyTitleY
+            panelTransition.setFrame(view: self.emptyResultsClippingView, frame: emptyLayout.clipFrame)
+            panelTransition.setBounds(view: self.emptyResultsClippingView, bounds: emptyLayout.clipFrame)
+            emptyResultsAreVisible = emptyLayout.isVisible
             let emptyResultsTitleFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((params.size.width - emptyResultsTitleSize.width) / 2.0), y: emptyTitleY), size: emptyResultsTitleSize)
             let emptyResultsTextFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((params.size.width - emptyResultsTextSize.width) / 2.0), y: emptyResultsTitleFrame.maxY + emptyTextSpacing), size: emptyResultsTextSize)
             let emptyResultsActionFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((params.size.width - emptyResultsActionSize.width) / 2.0), y: emptyResultsTextFrame.maxY + emptyTextSpacing), size: emptyResultsActionSize)
@@ -889,15 +987,11 @@ final class GiftsListView: UIView {
         } else if self.filteredResultsAreEmpty {
             let sideInset: CGFloat = 44.0
             let emptyAnimationHeight = 148.0
-            let topInset: CGFloat = contentTopInset
             let bottomInset: CGFloat = bottomPanelHeight
             let emptyAnimationSpacing: CGFloat = 20.0
             let emptyTextSpacing: CGFloat = 18.0
             
             self.emptyResultsClippingView.isHidden = false
-                            
-            panelTransition.setFrame(view: self.emptyResultsClippingView, frame: CGRect(origin: CGPoint(x: 0.0, y: 48.0), size: params.size))
-            panelTransition.setBounds(view: self.emptyResultsClippingView, bounds: CGRect(origin: CGPoint(x: 0.0, y: 48.0), size: params.size))
             
             let emptyResultsTitleSize = self.emptyResultsTitle.update(
                 transition: .immediate,
@@ -937,17 +1031,19 @@ final class GiftsListView: UIView {
             let emptyResultsAnimationSize = self.emptyResultsAnimation.update(
                 transition: .immediate,
                 component: AnyComponent(LottieComponent(
-                    content: LottieComponent.AppBundleContent(name: "ChatListNoResults"),
-                    lottieSettings: self.context.lottieRenderingSettings
+                    content: LottieComponent.AppBundleContent(name: "ChatListNoResults")
                 )),
                 environment: {},
                 containerSize: CGSize(width: emptyAnimationHeight, height: emptyAnimationHeight)
             )
   
             let emptyTotalHeight = emptyAnimationHeight + emptyAnimationSpacing + emptyResultsTitleSize.height + emptyResultsActionSize.height + emptyTextSpacing
-            let emptyAnimationY = topInset + floorToScreenPixels((visibleHeight - topInset - bottomInset - emptyTotalHeight) / 2.0)
+            let emptyLayout = peerInfoGiftsEmptyStateLayout(size: params.size, contentTopInset: contentTopInset, visibleHeight: visibleHeight, bottomInset: bottomInset, contentHeight: emptyTotalHeight)
+            let emptyAnimationY = emptyLayout.contentMinY
             
-            emptyResultsMinY = emptyAnimationY
+            panelTransition.setFrame(view: self.emptyResultsClippingView, frame: emptyLayout.clipFrame)
+            panelTransition.setBounds(view: self.emptyResultsClippingView, bounds: emptyLayout.clipFrame)
+            emptyResultsAreVisible = emptyLayout.isVisible
             let emptyResultsAnimationFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((params.size.width - emptyResultsAnimationSize.width) / 2.0), y: emptyAnimationY), size: emptyResultsAnimationSize)
             
             let emptyResultsTitleFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((params.size.width - emptyResultsTitleSize.width) / 2.0), y: emptyResultsAnimationFrame.maxY + emptyAnimationSpacing), size: emptyResultsTitleSize)
@@ -1006,7 +1102,7 @@ final class GiftsListView: UIView {
             }
         }
         
-        fadeTransition.setAlpha(view: self.emptyResultsClippingView, alpha: emptyResultsMinY < contentTopInset ? 0.0 : 1.0)
+        fadeTransition.setAlpha(view: self.emptyResultsClippingView, alpha: emptyResultsAreVisible ? 1.0 : 0.0)
         
         if self.peerId == self.context.account.peerId, !self.canSelect && !self.filteredResultsAreEmpty && self.profileGifts.collectionId == nil && self.emptyResultsClippingView.isHidden {
             let footerText: ComponentView<Empty>

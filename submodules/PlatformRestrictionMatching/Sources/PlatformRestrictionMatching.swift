@@ -26,7 +26,7 @@ public extension RestrictedContentMessageAttribute {
             if rule.reason == "sensitive" {
                 continue
             }
-            if rule.platform == "all" || rule.platform == "ios" || contentSettings.addContentRestrictionReasons.contains(rule.platform) {
+            if rule.appliesTo(platform: platform, contentSettings: contentSettings) {
                 if !contentSettings.ignoreContentRestrictionReasons.contains(rule.reason) {
                     return ggExtrasRestrictionText(rule.text, reason: rule.reason, platform: rule.platform) // GHOST: «Код ограничения» (GGExtrasCoreHooks.restrictionText)
                 }

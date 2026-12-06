@@ -27,12 +27,12 @@ swift_library(
         "//submodules/OpenSSLEncryptionProvider:OpenSSLEncryptionProvider",
         "//submodules/WebPBinding:WebPBinding",
         "//submodules/LottieBinding:LottieBinding",
-        "//submodules/LottieSettings:LottieSettings",
         "//submodules/GZip:GZip",
         "//submodules/PersistentStringHash:PersistentStringHash",
         "//submodules/Utils/RangeSet",
         "//submodules/Media/ConvertOpusToAAC",
         "//submodules/PasscodeCore",
+        "//submodules/AvatarPlaceholderColors",
     ],
     visibility = [
         "//visibility:public",
@@ -49,6 +49,9 @@ swift_library(
         ":NotificationServiceExtensionLib",
         "//submodules/Postbox:Postbox",
         "//submodules/TelegramCore:TelegramCore",
+        "//submodules/AccountContext:AccountContext",
+        "//submodules/AvatarNode:AvatarNode",
+        "//submodules/AvatarPlaceholderColors",
     ],
 )
 

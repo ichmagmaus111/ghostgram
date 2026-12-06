@@ -24,6 +24,9 @@ public final class MultilineTextComponent: Component {
     public let cutout: TextNodeCutout?
     public let insets: UIEdgeInsets
     public let tintColor: UIColor?
+    /// What it draws: the text, its emoji, or both. A text whose colour animates through `tintColor` draws `.text` in one
+    /// component and `.emoji` in another, untinted, laid over it: a tint would darken the emoji as well.
+    public let renderContentTypes: TextNode.RenderContentTypes
     public let textShadowColor: UIColor?
     public let textShadowBlur: CGFloat?
     public let textStroke: (UIColor, CGFloat)?
@@ -43,6 +46,7 @@ public final class MultilineTextComponent: Component {
         cutout: TextNodeCutout? = nil,
         insets: UIEdgeInsets = UIEdgeInsets(),
         tintColor: UIColor? = nil,
+        renderContentTypes: TextNode.RenderContentTypes = .all,
         textShadowColor: UIColor? = nil,
         textShadowBlur: CGFloat? = nil,
         textStroke: (UIColor, CGFloat)? = nil,
@@ -61,6 +65,7 @@ public final class MultilineTextComponent: Component {
         self.cutout = cutout
         self.insets = insets
         self.tintColor = tintColor
+        self.renderContentTypes = renderContentTypes
         self.textShadowColor = textShadowColor
         self.textShadowBlur = textShadowBlur
         self.textStroke = textStroke
@@ -97,6 +102,9 @@ public final class MultilineTextComponent: Component {
             return false
         }
         if lhs.tintColor != rhs.tintColor {
+            return false
+        }
+        if lhs.renderContentTypes != rhs.renderContentTypes {
             return false
         }
         if let lhsTextShadowColor = lhs.textShadowColor, let rhsTextShadowColor = rhs.textShadowColor {
@@ -137,6 +145,61 @@ public final class MultilineTextComponent: Component {
     }
     
     public final class View: ImmediateTextView {
+        // VoiceOver: a visible text is a static-text element reading exactly what it shows, unless a call site
+        // decides otherwise (anything it sets wins). A parent that is itself an element (a button, a merged row) hides
+        // it as usual. Computed in the getters, so nothing runs while no accessibility client asks.
+        private var explicitIsAccessibilityElement: Bool?
+        private var explicitAccessibilityLabel: String??
+        private var explicitAccessibilityTraits: UIAccessibilityTraits?
+        
+        override public var isAccessibilityElement: Bool {
+            get {
+                if let explicitIsAccessibilityElement = self.explicitIsAccessibilityElement {
+                    return explicitIsAccessibilityElement
+                }
+                if self.isHidden || self.alpha < 0.01 {
+                    return false
+                }
+                guard let label = self.accessibilityLabel, !label.isEmpty else {
+                    return false
+                }
+                // Silent when an element drawn over it already speaks these words (a hand-labelled area beside it).
+                return !accessibilityTextIsSpokenByCoveringElement(self, text: label)
+            } set(value) {
+                self.explicitIsAccessibilityElement = value
+            }
+        }
+        
+        override public var accessibilityLabel: String? {
+            get {
+                if let explicitAccessibilityLabel = self.explicitAccessibilityLabel {
+                    return explicitAccessibilityLabel
+                }
+                if self.explicitIsAccessibilityElement == false {
+                    // Turned off by the call site: nothing to announce from here either.
+                    return nil
+                }
+                return self.attributedText != nil ? self.accessibilityDisplayedText : nil
+            } set(value) {
+                self.explicitAccessibilityLabel = .some(value)
+            }
+        }
+        
+        override public var accessibilityTraits: UIAccessibilityTraits {
+            get {
+                if let explicitAccessibilityTraits = self.explicitAccessibilityTraits {
+                    return explicitAccessibilityTraits
+                }
+                if self.explicitIsAccessibilityElement == false {
+                    return []
+                }
+                // A text with tappable links: activation follows the first one (ImmediateTextView), so it says so.
+                return self.accessibilityLinks().isEmpty ? .staticText : [.staticText, .link]
+            } set(value) {
+                self.explicitAccessibilityTraits = value
+            }
+        }
+        
         public func update(component: MultilineTextComponent, availableSize: CGSize, transition: ComponentTransition) -> CGSize {
             let attributedString: NSAttributedString
             switch component.text {
@@ -156,6 +219,7 @@ public final class MultilineTextComponent: Component {
             self.lineSpacing = component.lineSpacing
             self.cutout = component.cutout
             self.insets = component.insets
+            self.renderContentTypes = component.renderContentTypes
             self.textShadowColor = component.textShadowColor
             self.textShadowBlur = component.textShadowBlur
             self.textStroke = component.textStroke

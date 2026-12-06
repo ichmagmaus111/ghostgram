@@ -29,6 +29,7 @@ swift_library(
         "//submodules/DirectMediaImageCache",
         # GHOST: hook points
         "//Ghostgram/GGCore:GGCore",
+        "//submodules/AvatarPlaceholderColors",
     ],
     visibility = [
         "//visibility:public",

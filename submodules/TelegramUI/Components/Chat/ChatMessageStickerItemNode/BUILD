@@ -13,6 +13,7 @@ swift_library(
         # GHOST: Ghostgram hook points
         "//Ghostgram/GGCore:GGCore",
         "//Ghostgram/GGHooks:GGHooks",
+        "//submodules/TelegramUI/Components/StaticGlassBackground",
         "//submodules/AsyncDisplayKit",
         "//submodules/Display",
         "//submodules/SSignalKit/SwiftSignalKit",

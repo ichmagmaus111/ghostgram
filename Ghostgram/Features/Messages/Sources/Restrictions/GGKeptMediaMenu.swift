@@ -13,7 +13,7 @@ import GGCore
 import GGHooks
 import GGFeaturesShared
 
-/// «Не сжигать исчезающие медиа» keeps view-once media unopened for the sender. «Отметить открытым»
+/// Self-destructing media is always kept unopened for the sender (`GGRestrictionHandlers`). «Отметить открытым»
 /// in the message's menu (press and hold the kept media in the chat) tells the sender on request and
 /// leaves the local copy in place. View-once media opens in its own viewer, which has no «…» menu,
 /// so the item lives where the media stays — in the chat.
@@ -35,9 +35,6 @@ enum GGKeptMediaMenu {
     }
 
     private static func item(message: Message, context: AccountContext) -> ContextMenuItem? {
-        guard GGMessagesSettings.keepSelfDestructingMedia.value else {
-            return nil
-        }
         guard message.flags.contains(.Incoming), message.ggRawContainsSecretMedia, message.id.namespace == Namespaces.Message.Cloud else { // raw: kept media reads as ordinary (secretMediaDisplay)
             return nil
         }

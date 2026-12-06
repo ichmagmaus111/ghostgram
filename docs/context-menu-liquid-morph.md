@@ -1,30 +1,53 @@
 # Custom context menu liquid morph
 
-## Scope (2026-09-29): single-button header capsules only
+## Which menus morph
 
-**Update 2026-10-18: navigation bar row capsules of any number of buttons.** UIKit morphs a menu out of a whole
-section of several bar items: filmed on iOS 27 with the reference app (`Tests/NativeNavigationReference`,
-`-menuPair 1`: `[search, …]` in one pill, `…` carrying a `UIMenu`), the pill with both glyphs becomes the menu
-(search's glyph visible, blurred, inside the morphing blob), nothing of the pill stays behind, and the menu closes
-back into the whole pill with both glyphs. Content sharp ~0.21 s after the touch, closed ~0.28 s after it.
-`NavigationBarComponent` now sets `morphsIntoContextMenu` on its left capsule and every right pill whatever their
-button count, so a menu from any button morphs the whole pill (the menu's source is the pill:
-`navigationButtonContextContainer(sourceView:)`). Ours measured on Saved Messages' `[search, …]`: sharp ~0.25 s,
-closed ~0.27 s. The iPhone Duo side column's capsule keeps the single-button rule (UIKit has no counterpart to
-measure). The rest of this section describes the 2026-09-29 state.
+The morph is opt-in per source view. `ContextControllerExtractedPresentationNode` morphs a `.reference` menu only when its
+reference view has `morphsIntoContextMenu` set (a `UIView` property in `Display/ContextContentSourceNode.swift`); every
+other source, and every `.extracted` or `.location` menu, uses the standard presentation. The rule is: a menu opened from
+a button drawn on glass morphs out of that glass. The call site passes the glass, not the button:
 
-The morph is opt-in per source view. `ContextControllerExtractedPresentationNode` morphs a `.reference` menu only when its reference view has `morphsIntoContextMenu` set (a `UIView` property in `Display/ContextContentSourceNode.swift`); every other source uses the standard presentation.
+- **Navigation-bar pills.** `NavigationBarComponent` sets the flag on its left capsule and every right pill whatever
+  their button count, so a menu from any button morphs the whole pill, as UIKit does with a section of several bar items
+  (filmed with `Tests/NativeNavigationReference`, `-menuPair 1`). The call site resolves the pill with
+  `navigationButtonContextContainer(sourceView:)` on the controller's `navigationBar`, on `ChatListHeaderComponent.View`
+  (`ChatListControllerImpl.headerMenuSourceView`) or on a hosted `NavigationBarComponent.View`. The iPhone Duo side
+  column's capsule sets it only while it holds one button (UIKit has no counterpart to measure), so the column's overflow
+  "…" does not morph; its back capsule never sets it.
+- **Glass containers.** A button built on `GlassContextExtractableContainer` sets the flag on it and passes it:
+  `GiftStoreScreen`'s balance pill, `QrStudioGlassButtonView`, `QrStudioCodePillView`, `LivePhotoButton`,
+  `AccountSwitchComponent`.
+- **`GlassBackgroundView`s handed out as `menuSourceView`.** `GlassBarButtonComponent.View` (its glass; itself in the
+  generic state), `GlassControlGroupComponent.View` (the group's glass: in a group of several items the whole pill
+  morphs, as a bar pill does), `FilterSelectorComponent`'s chips, the selection panel's trash button,
+  `BrowserNavigationBarComponent.menuSourceView(itemView:)`, `RichTextMediaContentComponent`'s "•••" button and the article
+  editor's bottom action bar (`RichTextActionBarComponent`: Add, List, Quote and Table morph the whole bar, the menu
+  centred on it) set the flag on their glass once. `LensTransitionContainer` morphs a `GlassBackgroundView` or a glass container through its native
+  effect view (`transitionView`), so the backdrop goes with the content; the glass stays the source's identity across
+  `renewNativeView`. The outline comes from `GlassBackgroundView.outlinePath`: the glass's rounding is the native view's
+  `layer.cornerRadius`, so the wrapper has none of its own, and without an outline the menu closes into a rectangle. `NewsChannelIslandView.menuSourceView` passes its effect view itself and flags it on every layout.
 
-Only navigation-header glass capsules that hold exactly one button set it, and they recompute it on every layout:
+A source must hand over its whole visible glass with the button's content inside it. Not morphing, for that reason:
 
-- `NavigationBarImpl`: left capsule (back button or the single left item) and right capsule, counting visible `NavigationButtonNodeImpl` items.
-- `ChatListHeaderComponent` (Contacts → Sort): back button plus buttons of the content views currently visible, so a primary/secondary crossfade counts both.
-- `PeerInfoHeaderNavigationButtonContainerNode`: distinct visible keys; normal and expanded sets crossfade with `expandFraction`, and the back button appears in both but is one element.
-- `GiftStoreScreen`'s balance pill, which is always a single element.
+- Buttons with no glass of their own: list-row "…" buttons (invite links, contacts), header panels (translation,
+  audio rate), section-header text buttons, value labels of rows, the Stories header "…", `PeerInfoHeaderButtonNode`'s
+  action row (blur, deliberately not opted in: to re-enable it, set `morphsIntoContextMenu` on those buttons'
+  `referenceNode.view`; its live-extraction support described below is intact).
+- `PlainButtonComponent` with a `GlassBackgroundComponent` background (the video chat's "…"): its content is a sibling of
+  the glass, so the content would stay on screen while the glass morphs.
+- A button in a glass toolbar shared by many buttons (the browser toolbar, the media editor's tools): the whole toolbar
+  would turn into the menu. The article editor's action bar does so on purpose.
+- The chat's floating navigate buttons (mentions, reactions, poll votes) open `.extracted` menus on a long press, and
+  their badge is separate glass.
+- Long presses on the back button (chat navigation stack) and on the chat's title avatar.
+
+A reference source that outsets its view (negative `insets`) gives the morph a source rect other than the view's bounds,
+which it morphs from as a plain rectangle; such a source drops the outset while it morphs
+(`MediaControlMenuReferenceSource`, `RichTextActionContextReferenceSource`).
 
 A morphing menu takes the source's place instead of opening below it. Its top edge sits on the source's top edge (for a `.top` source, its bottom edge on the source's bottom edge, growing upward), and it shares the source's left edge in the left half of the screen or its right edge in the right half. The screen-edge clamp still applies. The height limit is measured from that anchor edge, so the menu also gets the space the source occupied. In a two-list menu, the morphing main list sits on the source and the additional list follows it in the growth direction. `customPosition` is ignored. The placement is decided when the menu opens and kept for its lifetime (`hasActiveLiquidMorph`), even if the header relayouts and the capsule stops opting in. The morph still pivots on the source's center, which now lies inside the menu.
 
-Menus opened from a capsule shared by several buttons, and from any other source, do not morph and keep the standard placement. The profile action row (More / Mute, `PeerInfoHeaderButtonNode`) does not opt in either. Its live-extraction support described below is intact but unused, and its `prepareForContextMenu` (which cancels the release fade) runs only for an opted-in source. To re-enable it, set `morphsIntoContextMenu` on those buttons' `referenceNode.view`. The simulator gallery opts in its own sources so it still covers every shape.
+The profile action row's `prepareForContextMenu` (which cancels the release fade) runs only for an opted-in source. The simulator gallery opts in its own sources so it still covers every shape.
 
 Current profile sources use live foreground extraction and a matching live backdrop. The snapshot sections below describe earlier iterations, superseded by the final live-source section.
 
@@ -173,3 +196,103 @@ Each morph's claim on that link ends at its completion or one second after it st
 UIKit delivers a morph's completion from a main-queue drain and then, synchronously, removes its `_UIReparentingView`/`_UIPortalView`/`MagicMorphView` hierarchy. That cleanup puts the morph's source back on screen. When closing, that source is the menu, fully open. `LiquidMorphTransition` hands the completion over on the next main-queue turn, after the cleanup, so any frame committed in between showed the open menu once. With the hand-over stretched to 1.5 s in the prototype, the open menu stayed on screen for the whole gap.
 
 The close therefore takes a visibility assertion on the menu in its alongside callback, the same way opening holds the button for the menu's lifetime. `finishDismissal` releases it after setting the menu's alpha to 0. Recordings with and without the assertion show the same closing morph frame for frame; it only keeps the menu hidden after UIKit's cleanup.
+
+## The collapsed source: droplets (2026-11-19)
+
+Every morph collapses its source through the pivot at the source's centre, and UIKit keeps the collapsed morph view
+there until the whole morph completes:
+- **A close** collapses the menu to a glass droplet 2.5-5 pt across. Its spring reaches that size about 0.33 s into the
+  close, overshoots below it and grows back to it by about 0.45 s, and the morph completes about 1.2 s (prototype) to
+  1.6 s after the close starts. On profile v2's coloured buttons it read as a darker spot behind the icon from about
+  0.47 s until the morph ended. Before that, from about 0.24 s, the menu's glass is wholly inside the button, no longer
+  shapes the merge, and shows as a darker disc that shrinks to a speck under the icon (the user's second report: "a
+  small peck of old glass", still there after a hide at the droplet's size).
+- **An opening** collapses the button to a quarter of its size (13.5 pt for a 54 pt button) under the menu. Through the
+  menu's glass it shows as a faint lighter spot (6 luminance levels on K2's mute menu, at (263, 367) pt) from about
+  0.3 s until the opening completes, about 0.9 s in (the user's third report). **It is left there** (the user's call,
+  2026-11-19): hidden, a close that took the opening over (a menu closed before its opening completed) snapped the menu
+  white and opaque at its start. Bisected on K2 with launch switches; the lift below and a glass animation were not the
+  cause. The opening's hide selected the button's view by its scale (its own transform ends at 0.25; growing views end
+  at 1) and hid it at its final size; why showing it again on the takeover snapped was not found.
+
+`LensTransitionContainer`'s close passes `hidesCollapsedSource` (`LiquidMorphTransition.animate`). The bridge then
+takes the morph views in UIKit's morph container (a direct subview of the window) whose final frame, after
+`performTransition`, is no larger than the pivot, follows each one's presentation frame every frame and sets it hidden
+once it has entered the destination's frame (this transition's destination preview, on screen; seen outside it, then
+wholly inside), or, never having been outside, once it has come down to its final size after being larger. On K2 a
+close hides the menu at 0.24-0.27 s (18-29 pt across). Views that existed before `performTransition` count only when the
+transition takes a running morph over (a close during the opening, a quick dismiss): UIKit then retargets the opening's
+menu view to the pivot, and a close a frame or two into the opening finds it still at the pivot's size, so an inherited
+view is hidden as soon as it is there. Any other view already there is another transition's. A newer transition taking
+the morph over (a menu reopened while it closes) unhides it before UIKit's coordinator is created; the morph's
+completion just stops following it, as UIKit removes the view right after. A morph that never collapses (Reduce Motion,
+iOS 26.0, which has no pivot path) hides nothing.
+
+What was ruled out, and why:
+
+- **Not a shadow.** Paused in lldb, only that morph view's own alpha or hidden state removed the droplet. Layer shadows
+  under it (none set), its `MagicMorphLayer`, transform layers and portals, the lensing `CASDFElementLayer`s, and empty
+  `shadowPath`s on every preview did not. A smaller pivot made the droplet smaller; a source-sized one, larger.
+- **Not a direct close.** Returning no `platterTransitionView` selects UIKit's direct morph, which leaves no droplet but
+  looks wrong: the menu's content vanishes in one frame and a plain rectangle shrinks into the source, with no liquid
+  merge. Under Reduce Motion it also crashed: an opening taking over a running direct close traps in AnimationKit.
+  Returning the host or the source preview's container instead ended the morph as a 113 pt circle at the source.
+- **Hidden, not alpha.** UIKit sets a morph view's alpha back every frame while the morph runs; it keeps the view's
+  hidden state. An override-alpha assertion on it changes neither alpha nor layer opacity, so it is not used.
+- **No fade.** An opacity animation on the morph view (0.08 s, from the moment it was inside the source) showed in its
+  presentation layer, but on screen (K2, mute button) the disc kept its full darkness: its darkest pixel stayed 79-86
+  luminance levels below the settled button through the fade, down to a nominal opacity of 0.09 (81-92 without the
+  fade). Partial opacity does not reach the glass, so the view is hidden at once.
+- **The destination's frame is its preview's, not a morph view's.** UIKit's transform views between the morph container
+  and its morph views are offset while the morph runs (the button-side view's model frame converts to 30-35 pt above
+  the button), so the bridge places the destination from its preview (its target's container, centre and size) and
+  compares the collapsing view's presentation frame with it. Being inside it counts only after being outside: the first
+  display-link tick can read a new view at its final frame, before the morph's animations reach the presentation layer.
+  (An opening's destination is its menu, still growing: entering its final frame, a button that straddled the menu's
+  edge was hidden at 49 pt while it still merged, in the prototype, which is one more reason the opening passes no
+  flag.)
+- **No glass animation.** Starting the button's glass at the menu's tint and animating it back over 0.3 s (the
+  user's suggestion) only delayed the lavender by 30-50 ms on K2; the close's material change stays UIKit's cross-fade
+  (below).
+- **The morph view's class is named, twice.** It is `UIKit.MagicMorphView` on iOS 27 and `_UIMagicMorphView` on 26.5
+  (both in `Identifiers.inc`; a later rename hides nothing). The leaves of the morph container are no substitute: on
+  26.5 the morph view holds portal, transform and pivot views, one of them the source's portal.
+
+`testClosedMenuHidesItsCollapsedDroplet` checks the droplet is still visible 0.15 s into the close (the collapse) and
+hidden at 0.9 s; it failed with `hidesCollapsedSource` off. `testCollapsingMenuHidesOnceInsideItsSource` samples every
+frame of a close and allows the menu inside its source for at most one frame (6 with a fade, 8 or so hidden only at the
+pivot's size). `testCloseDuringOpeningHidesItsCollapsedDroplet` closes 4 ms to 2 s into the opening
+(`interruptingCurrent` while the opening runs, as the app passes it) and checks the source growing back is never hidden;
+before inherited views counted it failed at 4 and 12 ms (which delays fail depends on the frame phase).
+`testReopeningAfterTheDropletHidShowsEveryMorphView` checks a reopening shows every morph view again. All four skip
+where the menu does not collapse into a pivot. The prototype's closes that model Telegram's pass the flag. On iOS 26.0
+`testCloseRequestedAsOpenStartsTakesOverImmediately` and `testCloseRequestedDuringOpenTakesOverImmediately` fail with or
+without it (the close's alongside block does not run synchronously there).
+`testDisabledAnimationsCompleteAndReleaseNativeCoordinator` (no droplet flag) fails now and then in full runs (4 of 30
+on 2026-11-19, never alone): its coordinator was still alive 2 s after the check and released once the test method
+returned, so it is autoreleased into XCTest's pool around the test, a late release and not a leak. On iOS 26.5 the
+hidden view holds only the menu's portal and the pivot (the source's portal is in the other morph view), and the source
+renders the same with it hidden. On K2 (iOS 27 simulator) the More, mute and music pill closes keep their liquid merge
+into the source and leave no disc or spot, and the gallery's 26 checks and its overlap check pass. A quick dismiss
+(a close before the opening completes) on K2: scripted taps reached it only with UIKit's animations slowed 10× (lldb,
+`reference-sim-slow-animations-lldb`); the user checked it by hand.
+
+## A close is drawn at its destination's place (2026-11-19)
+
+UIKit's morph container is window subview 0, under the app's whole hierarchy. The morph shows through portals of it,
+one in each end's glass container (a `_UIReparentingView` in the menu's and in the source's `EffectSettingsContainerView`),
+and UIKit fades out the one at the morph's source end (its presentation opacity was 0.67-0.69 50 ms in, model alpha 0).
+An opening is therefore drawn in the menu's glass, in the overlay above everything; a close in its destination's, the
+button's, at that view's place among its parent's subviews. On profile v2 the cards and islands come after the action
+buttons in the page, so the closing menu passed under the info card: its labels drew over the collapsing menu and its
+background darkened it (the user's report; K2 frames).
+
+A close therefore asks the nearest ancestor of its destination that adopts `LensTransitionMorphLifting` (defined with
+`LensTransitionContainer`) to lift the destination's branch, and puts it back when the morph completes (or the
+container goes). The profile's screen view adopts it: the page's subview holding the destination gets a z-position
+above its siblings, counted per close, so overlapping closes keep it lifted until the last ends. Nothing overlaps the
+buttons otherwise, and touches still find the page's views in their subview order. Ruled out: making the close draw in
+the menu's glass (it would mean overriding UIKit's fade of a private view, with both portals drawing glass during the
+cross-fade), and taking the button into the overlay for the menu's lifetime as `CrossWindowSourceTake` does across
+windows (a far larger change to the profile's hierarchy). Screens that do not adopt the protocol draw a close at the
+source's place, as before.

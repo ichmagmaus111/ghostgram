@@ -29,6 +29,15 @@ public enum GGAppearanceSettings {
     public static let bubbleWidth = GGSetting<Double>("appearance.bubbles.width", default: 100.0)
     public static let bubbleBackgroundOpacity = GGSetting<Double>("appearance.bubbles.backgroundOpacity", default: 100.0)
     public static let bubbleOutlineOpacity = GGSetting<Double>("appearance.bubbles.outlineOpacity", default: 0.0)
+    /// pt, 0.5…3 in steps of 0.5 (OWN1108: the outline's thickness). 0.5 = Telegram's own hairline.
+    public static let bubbleOutlineWidth = GGSetting<Double>("appearance.bubbles.outlineWidth", default: 0.5)
+    /// "RRGGBB"; "" = the message's text color (as before OWN1108).
+    public static let bubbleOutlineColor = GGSetting<String>("appearance.bubbles.outlineColor", default: "")
+    /// `GGBubbleStyle.rawValue` (OWN1108): a solid fill, or liquid glass.
+    public static let bubbleStyle = GGSetting<String>("appearance.bubbles.style", default: GGBubbleStyle.solid.rawValue)
+    /// %, 0…100: how transparent liquid-glass bubbles are (owner 2026-11-09, «как тут крутая прозрачность»). 0 — frosted,
+    /// coloured; 100 — clear glass with only a trace of the bubble's colour. From 70 the system's clear material.
+    public static let bubbleGlassTransparency = GGSetting<Double>("appearance.bubbles.glassTransparency", default: 35.0)
     public static let bubbleHideTails = GGSetting<Bool>("appearance.bubbles.hideTails", default: false)
 
     // MARK: Checkmarks ("" = the theme's color)
@@ -77,6 +86,31 @@ public enum GGAppearanceSettings {
     public static let hideSeparators = GGSetting<Bool>("appearance.theme.hideSeparators", default: false)
     /// %, 0…100; 100 = the server's colors.
     public static let nameColorSaturation = GGSetting<Double>("appearance.theme.nameSaturation", default: 100.0)
+
+    // MARK: Liquid Glass (OWN1108, back after 2026-10-27; a new prefix: `appearance.glass.*` is wiped by a migration)
+
+    /// `GGGlassKind.rawValue`: the system's glass (iOS 26+) or Telegram's own. A glass view picks its
+    /// implementation when it is made, so the change applies after a restart.
+    public static let glassKind = GGSetting<String>("appearance.liquidGlass.kind", default: GGGlassKind.system.rawValue, flags: [.requiresRestart])
+    /// On: the glass as the system draws it (Telegram's look). Off: `glassTransparency` applies.
+    public static let glassFollowSystem = GGSetting<Bool>("appearance.liquidGlass.followSystem", default: true)
+    /// %, 0…100; 50 = Telegram's own glass, 0 — nearly opaque, 100 — clear.
+    public static let glassTransparency = GGSetting<Double>("appearance.liquidGlass.transparency", default: 50.0)
+    // The rest of the glass (owner 2026-11-09: «полноценный цвет, закругление, абсолютно все»). All of it
+    // applies only while «Как в системе» is off, to every glass view of the app (bars, buttons, the tab bar,
+    // the message field), and at once: a glass view reads it on its next layout.
+    /// `GGGlassStyle.rawValue`: the regular glass, or the clear one (iOS 26's `UIGlassEffect.Style.clear`).
+    public static let glassStyle = GGSetting<String>("appearance.liquidGlass.style", default: GGGlassStyle.regular.rawValue)
+    /// "RRGGBB"; "" = no colour of one's own.
+    public static let glassTintColor = GGSetting<String>("appearance.liquidGlass.tintColor", default: "")
+    /// %, 0…100: how strongly the colour tints the glass.
+    public static let glassTintIntensity = GGSetting<Double>("appearance.liquidGlass.tintIntensity", default: 35.0)
+    /// %, 0…100 of the rounding Telegram gives each glass view; 100 = as Telegram draws it, 0 = square corners.
+    public static let glassCornerRadius = GGSetting<Double>("appearance.liquidGlass.cornerRadius", default: 100.0)
+    /// pt, 0…20 (the system's glass only); 0 = the system's own blur.
+    public static let glassBlur = GGSetting<Double>("appearance.liquidGlass.blur", default: 0.0)
+    /// The glass answers a press (lifts and glows, `UIGlassEffect.isInteractive`).
+    public static let glassInteractive = GGSetting<Bool>("appearance.liquidGlass.interactive", default: true)
 
     // MARK: Screen edges («Затемнение краёв»: one group since 2026-10-27 instead of blur + gradient)
 
@@ -133,6 +167,10 @@ public enum GGAppearanceSettings {
         let _ = GGAppearanceSettings.bubbleWidth
         let _ = GGAppearanceSettings.bubbleBackgroundOpacity
         let _ = GGAppearanceSettings.bubbleOutlineOpacity
+        let _ = GGAppearanceSettings.bubbleOutlineWidth
+        let _ = GGAppearanceSettings.bubbleOutlineColor
+        let _ = GGAppearanceSettings.bubbleStyle
+        let _ = GGAppearanceSettings.bubbleGlassTransparency
         let _ = GGAppearanceSettings.bubbleHideTails
         let _ = GGAppearanceSettings.readCheckColor
         let _ = GGAppearanceSettings.unreadCheckColor
@@ -161,6 +199,15 @@ public enum GGAppearanceSettings {
         let _ = GGAppearanceSettings.amoledKeyboard
         let _ = GGAppearanceSettings.hideSeparators
         let _ = GGAppearanceSettings.nameColorSaturation
+        let _ = GGAppearanceSettings.glassKind
+        let _ = GGAppearanceSettings.glassFollowSystem
+        let _ = GGAppearanceSettings.glassTransparency
+        let _ = GGAppearanceSettings.glassStyle
+        let _ = GGAppearanceSettings.glassTintColor
+        let _ = GGAppearanceSettings.glassTintIntensity
+        let _ = GGAppearanceSettings.glassCornerRadius
+        let _ = GGAppearanceSettings.glassBlur
+        let _ = GGAppearanceSettings.glassInteractive
         let _ = GGAppearanceSettings.edgeStyle
         let _ = GGAppearanceSettings.edgeColor
         let _ = GGAppearanceSettings.edgeSize
@@ -239,6 +286,26 @@ public enum GGTripleTapDelete: String {
 public enum GGSnowStyle: String {
     case snow
     case lightning
+}
+
+/// How the bubbles of the bubble editor are filled (OWN1108).
+public enum GGBubbleStyle: String {
+    case solid
+    /// Translucent over a blurred copy of the wallpaper, with a light rim.
+    case glass
+}
+
+/// Which Liquid Glass draws the bars, buttons and fields (OWN1108). Only iOS 26+ has the system's.
+public enum GGGlassKind: String {
+    case system
+    case telegram
+}
+
+/// The glass material while «Как в системе» is off (2026-11-09).
+public enum GGGlassStyle: String {
+    case regular
+    /// Clearer, for glass over media (`UIGlassEffect.Style.clear`; Telegram's glass draws its clear kind).
+    case clear
 }
 
 /// "RRGGBB" / "#RRGGBB" → 0xRRGGBB; nil for "" and anything malformed.

@@ -33,7 +33,7 @@ enum GGMessageDecorations {
         if isIncoming && GGMessagesSettings.keywordFilter.value && GGKeywordMatcher.shared.matches(message.text) {
             decoration.alpha = min(decoration.alpha, GGMessageDecorations.filteredAlpha)
         }
-        if isIncoming && GGMessagesSettings.keepSelfDestructingMedia.value && message.ggRawContainsSecretMedia { // raw: the media itself is drawn as ordinary
+        if isIncoming && message.ggRawContainsSecretMedia { // raw: the media itself is drawn as ordinary
             decoration.statusPrefix = (decoration.statusPrefix ?? "") + GGMessageDecorations.keptMediaMark
         }
         if !isIncoming && GGMessagesSettings.sendWithoutViaBot.value {

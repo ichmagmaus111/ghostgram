@@ -6,6 +6,7 @@ import ComponentDisplayAdapters
 import UIKitRuntimeUtils
 import CoreImage
 import AppBundle
+import GGAppearanceSettings // GHOST: «Жидкое стекло» settings (OWN1108)
 
 private final class ContentContainer: UIView {
     private let maskContentView: UIView
@@ -48,6 +49,65 @@ private final class ContentContainer: UIView {
             subview.tintMask.removeFromSuperview()
         }
     }
+}
+
+/// VoiceOver: what a glass view that opts in (`listsShownContentForAccessibility`, the chat input panel's) lists itself.
+/// UIKit walks a visual effect view's content view as it is, so what the glass holds but does not show is in its order:
+/// the input panel's send button scaled out to 0.001 (a 0.04 pt "Send"), its faded-out accessory buttons, the hidden bot
+/// "Start" button. This keeps what the ASDK collector keeps (`_ASDisplayViewAccessiblity.mm`) except its culling to the visible
+/// rect (a glass chip scrolled out of view must stay reachable): shown views (not hidden, alpha at least 0.01, not
+/// `accessibilityElementsHidden`), elements and clipping containers only with a visible size, in reading order (by rows
+/// rather than its strict top-then-left).
+private func glassAccessibilityElements(_ views: [UIView]) -> [Any] {
+    var shown: [(view: UIView, frame: CGRect)] = []
+    for view in views {
+        if view.isHidden || view.alpha < 0.01 || view.accessibilityElementsHidden {
+            continue
+        }
+        // In the glass view's coordinates: the content view fills it from its origin, and converting through the
+        // effect view's internals does not give a usable rect while they have no size yet.
+        let frame = view.frame
+        if view.isAccessibilityElement || view.clipsToBounds {
+            if frame.width < 1.0 || frame.height < 1.0 {
+                continue
+            }
+        }
+        shown.append((view, frame))
+    }
+    // Reading order: rows from the top, each from the left (lines starting at one x from the top). A view joins a row
+    // when they overlap vertically by at least half the shorter height, so a field grown to several lines reads between
+    // the buttons aligned to its last line.
+    let byTop = shown.enumerated().sorted(by: { lhs, rhs in
+        if lhs.element.frame.minY != rhs.element.frame.minY {
+            return lhs.element.frame.minY < rhs.element.frame.minY
+        }
+        return lhs.offset < rhs.offset
+    })
+    var rows: [(minY: CGFloat, maxY: CGFloat, items: [(offset: Int, element: (view: UIView, frame: CGRect))])] = []
+    for item in byTop {
+        let frame = item.element.frame
+        if let last = rows.last {
+            let overlap = min(last.maxY, frame.maxY) - max(last.minY, frame.minY)
+            if overlap >= 0.0 && overlap >= 0.5 * min(frame.height, last.maxY - last.minY) {
+                rows[rows.count - 1] = (min(last.minY, frame.minY), max(last.maxY, frame.maxY), last.items + [item])
+                continue
+            }
+        }
+        rows.append((frame.minY, frame.maxY, [item]))
+    }
+    var result: [Any] = []
+    for row in rows {
+        result.append(contentsOf: row.items.sorted(by: { lhs, rhs in
+            if lhs.element.frame.minX != rhs.element.frame.minX {
+                return lhs.element.frame.minX < rhs.element.frame.minX
+            }
+            if lhs.element.frame.minY != rhs.element.frame.minY {
+                return lhs.element.frame.minY < rhs.element.frame.minY
+            }
+            return lhs.offset < rhs.offset
+        }).map { $0.element.view })
+    }
+    return result
 }
 
 public class GlassBackgroundView: UIView {
@@ -255,6 +315,9 @@ public class GlassBackgroundView: UIView {
         
         public enum Kind: Equatable {
             case panel
+            /// UIKit's own regular glass with no tint (`UIGlassEffect(style: .regular)`), as the iOS 27 tab bar
+            /// uses. The custom implementation draws it as `panel`.
+            case untinted
             case clear
             case custom(style: CustomStyle, color: UIColor)
         }
@@ -274,6 +337,8 @@ public class GlassBackgroundView: UIView {
             switch self.kind {
             case .panel:
                 return (false, UIColor(white: 1.0, alpha: isDark ? 0.025 : 0.1))
+            case .untinted:
+                return (false, nil)
             case let .custom(style, color):
                 return (style == .clear, color)
             case .clear:
@@ -514,9 +579,14 @@ public class GlassBackgroundView: UIView {
             }
         }
     }
+    // GHOST: «Размытие» of «Жидкое стекло» set `nativeBlurRadius` (an owner's own value is left alone)
+    private var ggOwnsBlurRadius = false
+    /// GHOST: drawn exactly as its owner asks, whatever «Жидкое стекло» says (glass bubbles have their own look).
+    public var ggKeepsOwnLook = false
     
     private let foregroundView: UIImageView?
-    private let shadowView: UIImageView?
+    /// The custom glass's shadow image (internal for the tests).
+    let shadowView: UIImageView?
     
     private let maskContainerView: UIView
     public let maskContentView: UIView
@@ -528,6 +598,22 @@ public class GlassBackgroundView: UIView {
     /// participates in the shape transition along with its content.
     public var transitionView: UIView {
         return self.nativeView ?? self
+    }
+
+    /// The glass's outline in its bounds, in the shape it was last laid out with. The rounding is drawn by the native
+    /// view (`layer.cornerRadius` there, not here), so a context menu that morphs out of this glass takes its outline
+    /// from this.
+    public var outlinePath: UIBezierPath? {
+        guard let shape = self.params?.shape else {
+            return nil
+        }
+        let bounds = self.bounds
+        switch shape {
+        case let .roundedRect(cornerRadius):
+            return UIBezierPath(roundedRect: bounds, cornerRadius: min(cornerRadius, min(bounds.width, bounds.height) * 0.5))
+        case .customRoundedRect:
+            return UIBezierPath(cgPath: GlassBackgroundView.generateRoundedRectPath(rect: bounds, cornerRadii: shape.cornerRadii(for: bounds.size)))
+        }
     }
 
     public var contentView: UIView {
@@ -555,21 +641,45 @@ public class GlassBackgroundView: UIView {
         nativeView.frame = CGRect(origin: CGPoint(), size: size)
         let clippingContext = ClippingShapeContext(view: nativeView)
         clippingContext.update(shape: shape, size: size, transition: .immediate)
+        // The new view goes into the window first: the content then moves without leaving the window, so a text field
+        // in it keeps the keyboard.
+        nativeParamsView.insertSubview(nativeView, aboveSubview: previous)
         for subview in previous.contentView.subviews {
             nativeView.contentView.addSubview(subview)
         }
-        nativeParamsView.insertSubview(nativeView, aboveSubview: previous)
         previous.removeFromSuperview()
         self.nativeView = nativeView
         self.nativeViewClippingContext = clippingContext
     }
     
     public private(set) var params: Params?
-        
+    /// The shape the legacy shadow image was drawn for (the clamped radii for a custom one).
+    private var shadowImageShape: Shape?
+
     public static var useCustomGlassImpl: Bool = false
-    
+
+    /// The backdrop luminance native glass sees (`EffectSettingsContainerView`'s limits, applied to every luma UIKit
+    /// reports by the `backdropLayer:didChangeLuma:` override in UIKitRuntimeUtils): the whole range on the theme's
+    /// side of the luminance at which UIKit would flip the glass to the other appearance, so it adapts to its
+    /// backdrop as UIKit's does but never leaves the theme's light or dark mode.
+    ///
+    /// UIKit flips light glass to dark below 0.1 on iOS 27 and below 0.2 on iOS 26, and dark glass to light above
+    /// 0.9 (`GlassMaterialProvider.HysteresisRange.default`: (0.1, 0.3, 0.7, 0.9) on iOS 27, (0.2, 0.5, 0.6, 0.9) on
+    /// iOS 26.5, read in the simulators), after quantizing the luminance to `min(31, floor(luma * 32)) / 31`
+    /// (`GlassGroupLayerView`). 0.125 quantizes to 0.129 and 0.874 to 0.871; iOS 26's 0.22 clears 0.2 either way.
+    static func adaptiveLumaRange(isDark: Bool) -> (min: Double, max: Double) {
+        if isDark {
+            return (0.0, 0.874)
+        }
+        if #available(iOS 27.0, *) {
+            return (0.125, 1.0)
+        } else {
+            return (0.22, 1.0)
+        }
+    }
+
     public override init(frame: CGRect) {
-        if #available(iOS 26.0, *), !GlassBackgroundView.useCustomGlassImpl {
+        if #available(iOS 26.0, *), !GlassBackgroundView.ggUsesCustomGlass { // GHOST: «Стекло: Telegram» (OWN1108)
             self.legacyView = nil
             self.legacyHighlightContainerView = nil
             self.legacyHighlightClippingContext = nil
@@ -646,6 +756,28 @@ public class GlassBackgroundView: UIView {
     @objc private func onHighlightGesture(_ recognizer: GlassHighlightGestureRecognizer) {
     }
     
+    /// VoiceOver lists only the content this glass shows, in reading order (`glassAccessibilityElements`), rather than
+    /// UIKit's walk of its content view. Off by default; the chat input panel turns it on for its glass.
+    public var listsShownContentForAccessibility: Bool = false
+
+    override public var accessibilityElements: [Any]? {
+        get {
+            if !self.listsShownContentForAccessibility {
+                return super.accessibilityElements
+            }
+            var views = self.contentView.subviews
+            for subview in self.subviews {
+                if subview === self.shadowView || subview === self.nativeParamsView || subview === self.legacyView || subview === self.foregroundView || subview === self.contentContainer || subview === self.legacyHighlightContainerView {
+                    continue
+                }
+                views.append(subview)
+            }
+            return glassAccessibilityElements(views)
+        } set(value) {
+            super.accessibilityElements = value
+        }
+    }
+    
     override public func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         if !self.isUserInteractionEnabled {
             return nil
@@ -679,6 +811,12 @@ public class GlassBackgroundView: UIView {
     }
 
     func update(size: CGSize, shape: Shape, isDark: Bool, tintColor: TintColor, isInteractive: Bool = false, isVisible: Bool = true, transition: ComponentTransition) {
+        // GHOST: «Жидкое стекло» (OWN1108, 2026-11-09): tint, style, colour, rounding, press and blur
+        let ggGlass = self.ggKeepsOwnLook ? GGGlassAppearance() : ggGlassAppearance()
+        let tintColor = ggGlassTint(tintColor, glass: ggGlass, isDark: isDark, isNative: self.nativeView != nil)
+        let shape = ggGlassShape(shape, glass: ggGlass)
+        let isInteractive = isInteractive && ggGlass.isInteractive
+        self.ggApplyBlur(ggGlass)
         
         if let glassHighlightRecognizer = self.glassHighlightRecognizer {
             glassHighlightRecognizer.isEnabled = isInteractive
@@ -687,8 +825,9 @@ public class GlassBackgroundView: UIView {
         // UIKit can sample backdrop luminance synchronously while changing
         // appearance or effect. Install the new limits before either update.
         if let nativeParamsView = self.nativeParamsView {
-            nativeParamsView.lumaMin = isDark ? 0.0 : 0.8
-            nativeParamsView.lumaMax = isDark ? 0.15 : 0.801
+            let lumaRange = GlassBackgroundView.adaptiveLumaRange(isDark: isDark)
+            nativeParamsView.lumaMin = lumaRange.min
+            nativeParamsView.lumaMax = lumaRange.max
         }
 
         if let nativeView = self.nativeView, let nativeViewClippingContext = self.nativeViewClippingContext, (nativeView.bounds.size != size || nativeViewClippingContext.shape != shape || (nativeView.overrideUserInterfaceStyle == .dark) != isDark) {
@@ -706,7 +845,7 @@ public class GlassBackgroundView: UIView {
         if let legacyView = self.legacyView {
             let style: LegacyGlassView.Style
             switch tintColor.kind {
-            case .panel:
+            case .panel, .untinted:
                 style = .normal
             case .clear:
                 style = .clear
@@ -776,11 +915,23 @@ public class GlassBackgroundView: UIView {
             self.params = params
             
             if let shadowView = self.shadowView {
+                // The shadow image depends on the shape it draws alone (its 40 pt blur is the costly drawing): a
+                // change of tint, variant or visibility keeps it.
+                let shadowShape: Shape
                 switch shape {
-                case let .roundedRect(cornerRadius):
-                    shadowView.image = Self.generateLegacyShadowImage(cornerRadius: cornerRadius, shadowInset: shadowInset)
+                case .roundedRect:
+                    shadowShape = shape
                 case let .customRoundedRect(cornerRadii):
-                    shadowView.image = Self.generateLegacyShadowImage(cornerRadii: GlassBackgroundView.clampedCornerRadii(size: size, cornerRadii: cornerRadii), shadowInset: shadowInset)
+                    shadowShape = .customRoundedRect(cornerRadii: GlassBackgroundView.clampedCornerRadii(size: size, cornerRadii: cornerRadii))
+                }
+                if shadowShape != self.shadowImageShape || shadowView.image == nil {
+                    self.shadowImageShape = shadowShape
+                    switch shadowShape {
+                    case let .roundedRect(cornerRadius):
+                        shadowView.image = Self.generateLegacyShadowImage(cornerRadius: cornerRadius, shadowInset: shadowInset)
+                    case let .customRoundedRect(cornerRadii):
+                        shadowView.image = Self.generateLegacyShadowImage(cornerRadii: cornerRadii, shadowInset: shadowInset)
+                    }
                 }
                 transition.setAlpha(view: shadowView, alpha: isVisible ? 1.0 : 0.0)
             }
@@ -789,7 +940,7 @@ public class GlassBackgroundView: UIView {
                 let fillColor: UIColor
                 let borderWidthFactor: CGFloat
                 switch tintColor.kind {
-                case .panel:
+                case .panel, .untinted:
                     borderWidthFactor = 1.0
                     if isDark {
                         fillColor = UIColor(white: 1.0, alpha: 1.0).mixedWith(.black, alpha: 1.0 - 0.11).withAlphaComponent(0.85)
@@ -898,6 +1049,23 @@ public class GlassBackgroundView: UIView {
         EffectSettingsContainerView.applyGlassBlurRadius(radius, toLayerTree: nativeParamsView.layer, depth: 0)
     }
 
+    /// GHOST: «Размытие» of «Жидкое стекло» (2026-11-09), the system's glass only. A blur the owner set
+    /// itself (the context menu's) is kept.
+    private func ggApplyBlur(_ glass: GGGlassAppearance) {
+        guard self.nativeParamsView != nil else {
+            return
+        }
+        if !glass.followsSystem && glass.blurRadius > 0.0 {
+            if self.nativeBlurRadius == nil || self.ggOwnsBlurRadius {
+                self.ggOwnsBlurRadius = true
+                self.nativeBlurRadius = CGFloat(glass.blurRadius)
+            }
+        } else if self.ggOwnsBlurRadius {
+            self.ggOwnsBlurRadius = false
+            self.nativeBlurRadius = nil
+        }
+    }
+
     public static var morphBlurRadius: CGFloat? {
         get {
             let value = EffectSettingsContainerView.morphGlassBlurRadius
@@ -932,7 +1100,7 @@ public final class GlassBackgroundContainerView: UIView {
     /// Whether containers merge the glass shapes in them: native glass does, the custom implementation (before iOS 26, or
     /// `GlassBackgroundView.useCustomGlassImpl`) only stacks them.
     public static var mergesShapes: Bool {
-        if #available(iOS 26.0, *), !GlassBackgroundView.useCustomGlassImpl {
+        if #available(iOS 26.0, *), !GlassBackgroundView.ggUsesCustomGlass { // GHOST: «Стекло: Telegram» (OWN1108)
             return true
         }
         return false
@@ -940,7 +1108,7 @@ public final class GlassBackgroundContainerView: UIView {
 
     public init(spacing: CGFloat = 7.0) {
         self.spacing = spacing
-        if #available(iOS 26.0, *), !GlassBackgroundView.useCustomGlassImpl {
+        if #available(iOS 26.0, *), !GlassBackgroundView.ggUsesCustomGlass { // GHOST: «Стекло: Telegram» (OWN1108)
             let effect = UIGlassContainerEffect()
             effect.spacing = spacing
             let nativeView = UIVisualEffectView(effect: effect)
@@ -975,6 +1143,20 @@ public final class GlassBackgroundContainerView: UIView {
         
         if subview !== self.nativeParamsView && subview !== self.legacyView {
             assertionFailure()
+        }
+    }
+    
+    /// As `GlassBackgroundView.listsShownContentForAccessibility`.
+    public var listsShownContentForAccessibility: Bool = false
+
+    override public var accessibilityElements: [Any]? {
+        get {
+            if !self.listsShownContentForAccessibility {
+                return super.accessibilityElements
+            }
+            return glassAccessibilityElements(self.contentView.subviews)
+        } set(value) {
+            super.accessibilityElements = value
         }
     }
     
@@ -1052,8 +1234,9 @@ public final class GlassBackgroundContainerView: UIView {
 
     public func update(size: CGSize, isDark: Bool, transition: ComponentTransition) {
         if let nativeParamsView = self.nativeParamsView, let nativeView = self.nativeView {
-            nativeParamsView.lumaMin = isDark ? 0.0 : 0.8
-            nativeParamsView.lumaMax = isDark ? 0.15 : 0.801
+            let lumaRange = GlassBackgroundView.adaptiveLumaRange(isDark: isDark)
+            nativeParamsView.lumaMin = lumaRange.min
+            nativeParamsView.lumaMax = lumaRange.max
             nativeView.overrideUserInterfaceStyle = isDark ? .dark : .light
             if let nativeParamsView = self.nativeParamsView {
                 transition.setFrame(view: nativeParamsView, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: size))
@@ -1676,6 +1859,8 @@ public final class GlassContextExtractableContainer: UIView, ContextExtractableC
     private struct NormalParams {
         let size: CGSize
         let cornerRadius: CGFloat
+        /// The bottom corners' own radius (a capsule whose bottom button is a rounded square), nil: `cornerRadius`.
+        var bottomCornerRadius: CGFloat?
         let isDark: Bool
         let tintColor: GlassBackgroundView.TintColor
         let isInteractive: Bool
@@ -1802,8 +1987,9 @@ public final class GlassContextExtractableContainer: UIView, ContextExtractableC
         self.glassView.frame = self.glassFrameBeforeLending
     }
 
-    public func update(size: CGSize, cornerRadius: CGFloat, isDark: Bool, tintColor: GlassBackgroundView.TintColor, isInteractive: Bool = false, isVisible: Bool = true, transition: ComponentTransition) {
-        let normalParams = NormalParams(size: size, cornerRadius: cornerRadius, isDark: isDark, tintColor: tintColor, isInteractive: isInteractive, isVisible: isVisible)
+    public func update(size: CGSize, cornerRadius: CGFloat, bottomCornerRadius: CGFloat? = nil, isDark: Bool, tintColor: GlassBackgroundView.TintColor, isInteractive: Bool = false, isVisible: Bool = true, transition: ComponentTransition) {
+        var normalParams = NormalParams(size: size, cornerRadius: cornerRadius, isDark: isDark, tintColor: tintColor, isInteractive: isInteractive, isVisible: isVisible)
+        normalParams.bottomCornerRadius = bottomCornerRadius
         self.normalParams = normalParams
         
         if case .normal = self.state {
@@ -1819,6 +2005,30 @@ public final class GlassContextExtractableContainer: UIView, ContextExtractableC
         self.applyState(previousState: previousState, transition: transition, completion: completion)
     }
     
+    private func updateNormalGlass(_ normalParams: NormalParams, transition: ComponentTransition) {
+        if let bottomCornerRadius = normalParams.bottomCornerRadius {
+            self.glassView.update(
+                size: normalParams.size,
+                cornerRadii: GlassBackgroundView.CornerRadii(topLeft: normalParams.cornerRadius, topRight: normalParams.cornerRadius, bottomLeft: bottomCornerRadius, bottomRight: bottomCornerRadius),
+                isDark: normalParams.isDark,
+                tintColor: normalParams.tintColor,
+                isInteractive: normalParams.isInteractive,
+                isVisible: normalParams.isVisible,
+                transition: transition
+            )
+        } else {
+            self.glassView.update(
+                size: normalParams.size,
+                cornerRadius: normalParams.cornerRadius,
+                isDark: normalParams.isDark,
+                tintColor: normalParams.tintColor,
+                isInteractive: normalParams.isInteractive,
+                isVisible: normalParams.isVisible,
+                transition: transition
+            )
+        }
+    }
+
     private func applyState(previousState: State?, transition: Transition, completion: ((Bool) -> Void)?) {
         guard let normalParams = self.normalParams else {
             completion?(true)
@@ -1860,15 +2070,7 @@ public final class GlassContextExtractableContainer: UIView, ContextExtractableC
                 completion?(completed)
             })
             
-            self.glassView.update(
-                size: normalParams.size,
-                cornerRadius: normalParams.cornerRadius,
-                isDark: normalParams.isDark,
-                tintColor: normalParams.tintColor,
-                isInteractive: normalParams.isInteractive,
-                isVisible: normalParams.isVisible,
-                transition: mappedTransition,
-            )
+            self.updateNormalGlass(normalParams, transition: mappedTransition)
         case let .extracted(size, cornerRadius, extractionState):
             switch extractionState {
             case .animatedOut:
@@ -1876,15 +2078,7 @@ public final class GlassContextExtractableContainer: UIView, ContextExtractableC
                     completion?(completed)
                 })
                 
-                self.glassView.update(
-                    size: normalParams.size,
-                    cornerRadius: normalParams.cornerRadius,
-                    isDark: normalParams.isDark,
-                    tintColor: normalParams.tintColor,
-                    isInteractive: normalParams.isInteractive,
-                    isVisible: normalParams.isVisible,
-                    transition: mappedTransition
-                )
+                self.updateNormalGlass(normalParams, transition: mappedTransition)
             case .animatedIn:
                 mappedTransition.setAlpha(view: self.normalContentView, alpha: 0.0, completion: { completed in
                     completion?(completed)

@@ -35,6 +35,9 @@ swift_library(
         "//submodules/ShimmerEffect",
         "//submodules/Media/ConvertOpusToAAC",
         "//submodules/Media/LocalAudioTranscription",
+        "//submodules/TelegramUI/Components/Chat/ChatMessageLocalTranscription",
+        "//submodules/TelegramUI/Components/Chat/ChatInputDictation",
+        "//submodules/TelegramUI/Components/Chat/ChatInputDictationEngine",
         "//submodules/TextSelectionNode",
         "//submodules/TelegramUI/Components/AudioTranscriptionPendingIndicatorComponent",
         "//submodules/UndoUI",
@@ -52,6 +55,7 @@ swift_library(
         "//Ghostgram/Features/Voice:GGVoiceTranscription",
         "//submodules/TextFormat:TextFormat",
         "//submodules/LocalizedPeerData:LocalizedPeerData",
+        "//submodules/TelegramUI/Components/StaticGlassBackground",
     ],
     visibility = [
         "//visibility:public",

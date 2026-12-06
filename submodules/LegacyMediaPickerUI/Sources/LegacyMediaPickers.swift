@@ -365,6 +365,12 @@ public struct LegacyAssetPickerEnqueueMessage {
     public var message: EnqueueMessage
     public var uniqueId: String?
     public var isFile: Bool
+    
+    public init(message: EnqueueMessage, uniqueId: String?, isFile: Bool) {
+        self.message = message
+        self.uniqueId = uniqueId
+        self.isFile = isFile
+    }
 }
 
 public func legacyAssetPickerEnqueueMessages(
@@ -906,6 +912,12 @@ public func legacyAssetPickerEnqueueMessages(
                                 case let .asset(asset):
                                     if let assetFileName = asset.fileName, !assetFileName.isEmpty {
                                         fileName = (assetFileName as NSString).lastPathComponent
+                                        // Sent as a video, it is re-encoded to MP4: keep the stem, not the ".mov" the server
+                                        // refuses for a self-destructing video (TTL_MEDIA_INVALID, bugs.telegram.org/c/68342).
+                                        if !asFile {
+                                            let stem = (fileName as NSString).deletingPathExtension
+                                            fileName = stem.isEmpty ? "video.mp4" : stem + ".mp4"
+                                        }
                                     }
                                     resource = VideoLibraryMediaResource(localIdentifier: asset.backingAsset.localIdentifier, conversion: asFile ? .passthrough : .compress(resourceAdjustments))
                                 case let .tempFile(path, _, _):

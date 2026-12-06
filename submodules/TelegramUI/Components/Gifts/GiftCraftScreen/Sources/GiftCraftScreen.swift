@@ -1,5 +1,4 @@
 import Foundation
-import LottieSettings
 import UIKit
 import Display
 import ComponentFlow
@@ -646,8 +645,7 @@ private final class CraftGiftPageContent: Component {
                                     providesPlaceholder: true
                                 ),
                                 color: .white,
-                                size: CGSize(width: 32.0, height: 32.0),
-                                lottieSettings: component.context.lottieRenderingSettings
+                                size: CGSize(width: 32.0, height: 32.0)
                             )
                         )
                     )
@@ -1213,6 +1211,8 @@ private final class CraftGiftPageContent: Component {
                             var references: [StarGiftReference] = []
                             for gift in selectedGifts.values {
                                 references.append(gift.reference)
+                                // The profile list may hold the gift under another reference kind; the slug always matches.
+                                references.append(.slug(slug: gift.gift.slug))
                             }
                             Queue.mainQueue().after(0.5) {
                                 controller.profileGiftsContext?.removeStarGifts(references: references)
@@ -1666,8 +1666,7 @@ private final class SheetContainerComponent: CombinedComponent {
                     color: environment.theme.list.itemCheckColors.foregroundColor,
                     startingPosition: .begin,
                     size: CGSize(width: 28.0, height: 28.0),
-                    playOnce: playButtonAnimation,
-                    lottieSettings: component.context.lottieRenderingSettings
+                    playOnce: playButtonAnimation
                 ))))
                 buttonTitle.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(ButtonTextContentComponent(
                     text: strings.Gift_Craft_Info_Understood,
@@ -1891,6 +1890,8 @@ private final class SheetContainerComponent: CombinedComponent {
                                         state.isCrafting = true
                                         state.result = .gift(result)
                                         state.updated(transition: .spring(duration: 0.8))
+                                        // The gifts are spent: they must not be offered for another craft before the reload lands.
+                                        craftContext.removeGifts(references: references)
                                         
                                         if case let .unique(uniqueGift) = result.gift {
                                             for attribute in uniqueGift.attributes {
@@ -1914,6 +1915,8 @@ private final class SheetContainerComponent: CombinedComponent {
                                             state.isCrafting = true
                                             state.result = .fail
                                             state.updated(transition: .spring(duration: 0.8))
+                                            // A failed craft spends the gifts too.
+                                            craftContext.removeGifts(references: references)
                                             
                                             Queue.mainQueue().after(1.0) {
                                                 craftContext.reload()
@@ -2031,19 +2034,24 @@ public class GiftCraftScreen: ViewControllerComponentContainer {
 
 
 
-private struct GiftCraftConfiguration {
+struct GiftCraftConfiguration {
     static var defaultValue: GiftCraftConfiguration {
         return GiftCraftConfiguration(
-            craftAttributePermilles: [[90], [80, 200], [70, 190, 460], [60, 180, 450, 1000]]
+            craftAttributePermilles: [[90], [80, 200], [70, 190, 460], [60, 180, 450, 1000]],
+            craftMintedFirstSource: false
         )
     }
     
     let craftAttributePermilles: [[Int32]]
+    /// Whether a minted (on-chain) gift can be used as the first gift for crafting.
+    let craftMintedFirstSource: Bool
         
     fileprivate init(
-        craftAttributePermilles: [[Int32]]
+        craftAttributePermilles: [[Int32]],
+        craftMintedFirstSource: Bool
     ) {
         self.craftAttributePermilles = craftAttributePermilles
+        self.craftMintedFirstSource = craftMintedFirstSource
     }
     
     static func with(appConfiguration: AppConfiguration) -> GiftCraftConfiguration {
@@ -2058,7 +2066,8 @@ private struct GiftCraftConfiguration {
             }
             
             return GiftCraftConfiguration(
-                craftAttributePermilles: craftAttributePermilles
+                craftAttributePermilles: craftAttributePermilles,
+                craftMintedFirstSource: (data["stargifts_craft_minted_first_source"] as? Bool) ?? false
             )
         } else {
             return .defaultValue

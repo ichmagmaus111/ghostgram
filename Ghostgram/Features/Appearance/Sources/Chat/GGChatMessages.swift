@@ -117,10 +117,16 @@ private final class GGChatProfileSwipe: NSObject, UIGestureRecognizerDelegate {
             guard let self, let peer, let controller = self.controller, let navigationController = controller.navigationController as? NavigationController else {
                 return
             }
-            guard let infoController = context.sharedContext.makePeerInfoController(context: context, updatedPresentationData: nil, peer: peer, mode: .generic, avatarInitiallyExpanded: false, fromChat: true, requestsContext: nil) else {
-                return
+            // Telegram 13.5 builds the profile asynchronously; it is pushed once built, if the chat is still there.
+            Task { @MainActor [weak controller, weak navigationController] in
+                guard let infoController = await context.sharedContext.makePeerInfoController(context: context, updatedPresentationData: nil, peer: peer, mode: .generic, avatarInitiallyExpanded: false, fromChat: true, requestsContext: nil) else {
+                    return
+                }
+                guard controller != nil, let navigationController else {
+                    return
+                }
+                navigationController.pushViewController(infoController)
             }
-            navigationController.pushViewController(infoController)
         }))
     }
 }

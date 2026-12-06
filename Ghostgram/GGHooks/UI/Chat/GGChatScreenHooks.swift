@@ -69,12 +69,21 @@ public struct GGComposedTextRequest {
     public let state: ChatTextInputState
     /// Replaces the composer content (keeps it undoable for the user); call before `proceed`.
     public let replace: (ChatTextInputState) -> Void
+    /// The composer edits a sent message (2026-11-09: a feature that sends something else must leave edits alone).
+    public let isEditing: Bool
+    /// The message the composed text replies to, if any.
+    public let replyToMessageId: EngineMessage.Id?
+    /// Drops the reply panel: a feature that took the send over sent the reply itself.
+    public let clearReply: () -> Void
 
-    public init(context: AccountContext, chatLocation: ChatLocation, state: ChatTextInputState, replace: @escaping (ChatTextInputState) -> Void) {
+    public init(context: AccountContext, chatLocation: ChatLocation, state: ChatTextInputState, replace: @escaping (ChatTextInputState) -> Void, isEditing: Bool = false, replyToMessageId: EngineMessage.Id? = nil, clearReply: @escaping () -> Void = {}) {
         self.context = context
         self.chatLocation = chatLocation
         self.state = state
         self.replace = replace
+        self.isEditing = isEditing
+        self.replyToMessageId = replyToMessageId
+        self.clearReply = clearReply
     }
 }
 

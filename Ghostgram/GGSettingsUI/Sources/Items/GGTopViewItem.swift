@@ -6,7 +6,6 @@ import SwiftSignalKit
 import TelegramPresentationData
 import AccountContext
 import ItemListUI
-import LottieSettings
 import AnimatedStickerNode
 import TelegramAnimatedStickerNode
 
@@ -30,7 +29,7 @@ final class GGTopViewItem: ListViewItem, ItemListItem {
 
     func nodeConfiguredForParams(async: @escaping (@escaping () -> Void) -> Void, params: ListViewItemLayoutParams, synchronousLoads: Bool, neighbors: ListViewItemNeighbors, completion: @escaping (ListViewItemNode, @escaping () -> (Signal<Void, NoError>?, (ListViewItemApply) -> Void)) -> Void) {
         async {
-            let node = GGTopViewItemNode(lottieSettings: self.context.lottieRenderingSettings)
+            let node = GGTopViewItemNode()
             let (layout, apply) = node.asyncLayout()(self, params, itemListNeighbors(item: self, topFacet: neighbors.previous?.base(ItemListNeighborFacet.self), bottomFacet: neighbors.next?.base(ItemListNeighborFacet.self)))
 
             node.contentSize = layout.contentSize
@@ -69,12 +68,12 @@ private final class GGTopViewItemNode: ListViewItemNode {
     private var item: GGTopViewItem?
     private var setupAnimationName: String?
 
-    init(lottieSettings: LottieRenderingSettings) {
+    init() {
         self.textNode = TextNode()
         self.textNode.isUserInteractionEnabled = false
         self.textNode.displaysAsynchronously = false
 
-        self.animationNode = DefaultAnimatedStickerNodeImpl(lottieSettings: lottieSettings)
+        self.animationNode = DefaultAnimatedStickerNodeImpl()
 
         super.init(layerBacked: false)
 

@@ -11,7 +11,7 @@
   "sending.menu.autoQuoteInfo": "A reply quotes the message text at once",
   "sending.menu.autoQuoteSkipComments": "Except comments",
   "sending.menu.hideSendAs": "Hide “Send as”",
-  "sending.menu.hyperlink": "Hyperlink spoofing",
+  "sending.menu.hyperlink": "Profile Link in Text",
   "sending.menu.hyperlinkInfo": "The text becomes a link to the chosen profile; links and code stay untouched",
   "sending.menu.hyperlinkTarget": "Linked profile",
   "sending.menu.hyperlinkTargetNone": "Not set",

@@ -1,5 +1,4 @@
 import Foundation
-import LottieSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -203,13 +202,11 @@ public final class ChatEmptyNodeGreetingChatContent: ASDisplayNode, ChatEmptyNod
             let sticker: Signal<TelegramMediaFile?, NoError>
             if let customStickerFile {
                 sticker = .single(customStickerFile)
-            } else if let preloadedSticker = interfaceState.greetingData?.sticker {
-                sticker = preloadedSticker
             } else {
-                sticker = self.context.engine.stickers.randomGreetingSticker()
+                sticker = chatEmptyNodeGreetingSticker(preloaded: interfaceState.greetingData?.sticker, random: self.context.engine.stickers.randomGreetingSticker()
                 |> map { item -> TelegramMediaFile? in
                     return item?.file
-                }
+                })
             }
             
             if !isFirstTime, case let .emptyChat(emptyChat) = subject, case .customGreeting = emptyChat {
@@ -1052,10 +1049,8 @@ public final class ChatEmptyNodePremiumRequiredChatContent: ASDisplayNode, ChatE
     private var currentStrings: PresentationStrings?
     
     private let stars: Int64?
-    private let lottieSettings: LottieRenderingSettings
     
     public init(context: AccountContext, interaction: ChatPanelInterfaceInteraction?, stars: Int64?) {
-        self.lottieSettings = context.lottieRenderingSettings
         let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
         self.isPremiumDisabled = premiumConfiguration.isPremiumDisabled
         self.stars = stars
@@ -1239,8 +1234,7 @@ public final class ChatEmptyNodePremiumRequiredChatContent: ASDisplayNode, ChatE
                         content: LottieComponent.AppBundleContent(name: "PremiumRequired"),
                         color: serviceColor.primaryText,
                         size: CGSize(width: 120.0, height: 120.0),
-                        loop: true,
-                        lottieSettings: self.lottieSettings
+                        loop: true
                     )
                 )
             }

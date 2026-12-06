@@ -36,6 +36,8 @@ swift_library(
         "//submodules/UndoUI:UndoUI",
         "//submodules/LocalizedPeerData:LocalizedPeerData",
         "//submodules/TelegramStringFormatting:TelegramStringFormatting",
+        # The «when?» tooltip in the Settings header (OWN1108-B item 8).
+        "//submodules/TooltipUI:TooltipUI",
         # GGChatListHooks (preview text of chats whose last message is hidden) compile into ChatListUI.
         "//submodules/ChatListUI:ChatListUI",
     ],

@@ -9,7 +9,6 @@ import OpenSSLEncryptionProvider
 import TelegramUIPreferences
 import WebPBinding
 import LottieBinding
-import LottieSettings
 import GZip
 import UIKit
 import Intents
@@ -19,6 +18,7 @@ import AppLockState
 import NotificationsPresentationData
 import RangeSet
 import ConvertOpusToAAC
+import AvatarPlaceholderColors
 import CoreServices
 import ImageIO
 import UniformTypeIdentifiers
@@ -281,9 +281,9 @@ private extension CGSize {
     }
 }
 
-private func convertLottieImage(data: Data, size: CGSize, forceSquare: Bool, lottieSettings: LottieRenderingSettings) -> UIImage? {
+private func convertLottieImage(data: Data, size: CGSize, forceSquare: Bool) -> UIImage? {
     let decompressedData = TGGUnzipData(data, 512 * 1024) ?? data
-    guard let animation = makeLottieInstance(data: decompressedData, fitzModifier: .none, colorReplacements: nil, cacheKey: "", settings: lottieSettings) else {
+    guard let animation = makeLottieInstance(data: decompressedData, fitzModifier: .none, colorReplacements: nil) else {
         return nil
     }
     let actualSize: CGSize
@@ -362,17 +362,17 @@ private extension UIColor {
     }
 }
 
-private let gradientColors: [NSArray] = [
-    [UIColor(rgb: 0xff516a).cgColor, UIColor(rgb: 0xff885e).cgColor],
-    [UIColor(rgb: 0xffa85c).cgColor, UIColor(rgb: 0xffcd6a).cgColor],
-    [UIColor(rgb: 0x665fff).cgColor, UIColor(rgb: 0x82b1ff).cgColor],
-    [UIColor(rgb: 0x54cb68).cgColor, UIColor(rgb: 0xa0de7e).cgColor],
-    [UIColor(rgb: 0x4acccd).cgColor, UIColor(rgb: 0x00fcfd).cgColor],
-    [UIColor(rgb: 0x2a9ef1).cgColor, UIColor(rgb: 0x72d5fd).cgColor],
-    [UIColor(rgb: 0xd669ed).cgColor, UIColor(rgb: 0xe0a2f3).cgColor],
-]
+/// The gradient of `peer`'s placeholder avatar, as the app's `AvatarNode` picks it (nil: none, drawn gray).
+func notificationAvatarGradientIndex(peer: Peer, availableReplyColors: EngineAvailableColorOptions) -> Int? {
+    return avatarPlaceholderGradientIndex(peer: EnginePeer(peer), availableReplyColors: availableReplyColors)
+}
 
-private func avatarViewLettersImage(size: CGSize, peerId: PeerId, letters: [String], isStory: Bool) -> UIImage? {
+/// The cache key of a placeholder avatar: peers with the same letters can have different colours.
+func notificationLettersAvatarCacheKey(letters: [String], gradientIndex: Int?, isStory: Bool) -> String {
+    return "lettersAvatar3-\(avatarPlaceholderCacheKey(letters: letters, gradientIndex: gradientIndex))\(isStory ? "-story" : "")"
+}
+
+func avatarViewLettersImage(size: CGSize, peer: Peer, availableReplyColors: EngineAvailableColorOptions, letters: [String], isStory: Bool) -> UIImage? {
     UIGraphicsBeginImageContextWithOptions(size, false, 2.0)
     let context = UIGraphicsGetCurrentContext()
 
@@ -384,14 +384,7 @@ private func avatarViewLettersImage(size: CGSize, peerId: PeerId, letters: [Stri
     }
     context?.clip()
 
-    let colorIndex: Int
-    if peerId.namespace == .max {
-        colorIndex = 0
-    } else {
-        colorIndex = abs(Int(clamping: peerId.id._internalGetInt64Value()))
-    }
-
-    let colorsArray = gradientColors[colorIndex % gradientColors.count]
+    let colorsArray = avatarPlaceholderColors(gradientIndex: notificationAvatarGradientIndex(peer: peer, availableReplyColors: availableReplyColors)).map(\.cgColor) as NSArray
     var locations: [CGFloat] = [1.0, 0.0]
     let gradient = CGGradient(colorsSpace: deviceColorSpace, colors: colorsArray, locations: &locations)!
 
@@ -444,11 +437,11 @@ private func avatarViewLettersImage(size: CGSize, peerId: PeerId, letters: [Stri
     return image
 }
 
-private func avatarImage(path: String?, peerId: PeerId, letters: [String], size: CGSize, isStory: Bool) -> UIImage {
+private func avatarImage(path: String?, peer: Peer, availableReplyColors: EngineAvailableColorOptions, letters: [String], size: CGSize, isStory: Bool) -> UIImage {
     if let path = path, let image = UIImage(contentsOfFile: path), let roundImage = avatarRoundImage(size: size, source: image, isStory: isStory) {
         return roundImage
     } else {
-        return avatarViewLettersImage(size: size, peerId: peerId, letters: letters, isStory: isStory)!
+        return avatarViewLettersImage(size: size, peer: peer, availableReplyColors: availableReplyColors, letters: letters, isStory: isStory)!
     }
 }
 
@@ -467,13 +460,13 @@ private func storeTemporaryImage(path: String, fileExtension: String) -> String 
 }
 
 @available(iOS 15.0, *)
-private func peerAvatar(mediaBox: MediaBox, accountPeerId: PeerId, peer: Peer, isStory: Bool) -> INImage? {
+private func peerAvatar(mediaBox: MediaBox, accountPeerId: PeerId, peer: Peer, availableReplyColors: EngineAvailableColorOptions, isStory: Bool) -> INImage? {
     if let resource = smallestImageRepresentation(peer.profileImageRepresentations)?.resource, let path = mediaBox.completedResourcePath(resource) {
         let cachedPath = mediaBox.cachedRepresentationPathForId(resource.id.stringRepresentation, representationId: "intents\(isStory ? "-story2" : "").png", keepDuration: .shortLived)
         if let _ = fileSize(cachedPath), !"".isEmpty {
             return INImage(url: URL(fileURLWithPath: storeTemporaryImage(path: cachedPath, fileExtension: "jpg")))
         } else {
-            let image = avatarImage(path: path, peerId: peer.id, letters: peer.displayLetters, size: CGSize(width: 50.0, height: 50.0), isStory: isStory)
+            let image = avatarImage(path: path, peer: peer, availableReplyColors: availableReplyColors, letters: peer.displayLetters, size: CGSize(width: 50.0, height: 50.0), isStory: isStory)
             if let data = image.pngData() {
                 let _ = try? FileManager.default.removeItem(atPath: cachedPath)
                 let _ = try? data.write(to: URL(fileURLWithPath: cachedPath), options: .atomic)
@@ -483,11 +476,11 @@ private func peerAvatar(mediaBox: MediaBox, accountPeerId: PeerId, peer: Peer, i
         }
     }
 
-    let cachedPath = mediaBox.cachedRepresentationPathForId("lettersAvatar2-\(peer.displayLetters.joined(separator: ","))\(isStory ? "-story" : "")", representationId: "intents.png", keepDuration: .shortLived)
+    let cachedPath = mediaBox.cachedRepresentationPathForId(notificationLettersAvatarCacheKey(letters: peer.displayLetters, gradientIndex: notificationAvatarGradientIndex(peer: peer, availableReplyColors: availableReplyColors), isStory: isStory), representationId: "intents.png", keepDuration: .shortLived)
     if let _ = fileSize(cachedPath) {
         return INImage(url: URL(fileURLWithPath: storeTemporaryImage(path: cachedPath, fileExtension: "jpg")))
     } else {
-        let image = avatarImage(path: nil, peerId: peer.id, letters: peer.displayLetters, size: CGSize(width: 50.0, height: 50.0), isStory: isStory)
+        let image = avatarImage(path: nil, peer: peer, availableReplyColors: availableReplyColors, letters: peer.displayLetters, size: CGSize(width: 50.0, height: 50.0), isStory: isStory)
         if let data = image.pngData() {
             let _ = try? data.write(to: URL(fileURLWithPath: cachedPath), options: .atomic)
         }
@@ -497,7 +490,6 @@ private func peerAvatar(mediaBox: MediaBox, accountPeerId: PeerId, peer: Peer, i
 
 @available(iOSApplicationExtension 10.0, iOS 10.0, *)
 private struct NotificationContent: CustomStringConvertible {
-    var lottieSettings: LottieRenderingSettings = .noAccountFallback
     struct CustomEmoji {
         var range: Range<Int>
         var fileId: Int64
@@ -558,9 +550,9 @@ private struct NotificationContent: CustomStringConvertible {
         return string
     }
 
-    mutating func addSenderInfo(mediaBox: MediaBox, accountPeerId: PeerId, peer: Peer, topicTitle: String?, contactIdentifier: String?, isStory: Bool) {
+    mutating func addSenderInfo(mediaBox: MediaBox, accountPeerId: PeerId, peer: Peer, availableReplyColors: EngineAvailableColorOptions, topicTitle: String?, contactIdentifier: String?, isStory: Bool) {
         if #available(iOS 15.0, *) {
-            let image = peerAvatar(mediaBox: mediaBox, accountPeerId: accountPeerId, peer: peer, isStory: isStory)
+            let image = peerAvatar(mediaBox: mediaBox, accountPeerId: accountPeerId, peer: peer, availableReplyColors: availableReplyColors, isStory: isStory)
 
             self.senderImage = image
 
@@ -630,28 +622,37 @@ private struct NotificationContent: CustomStringConvertible {
         }
         if let body = self.body {
             if #available(iOS 18.0, *) {
-                if !self.resolvedEmojiFiles.isEmpty {
+                // Not while locked: the locked message below replaces only `body`, and an `attributedBody` set
+                // here would still show the message's text.
+                if self.isLockedMessage == nil, !self.resolvedEmojiFiles.isEmpty {
                     let attributedString = NSMutableAttributedString(string: body)
                     
                     let sortedEmoji = self.customEmoji.sorted(by: { $0.range.lowerBound < $1.range.lowerBound })
                     
+                    // An emoji repeated in the body is decoded once.
+                    var images: [Int64: UIImage] = [:]
                     for emoji in sortedEmoji.reversed() {
                         if emoji.range.lowerBound < 0 || emoji.range.upperBound > attributedString.length {
                             continue
                         }
-                        guard let filePath = self.resolvedEmojiFiles[emoji.fileId] else {
-                            continue
-                        }
-                        guard let fileData = try? Data(contentsOf: URL(fileURLWithPath: filePath)) else {
-                            continue
-                        }
                         let image: UIImage
-                        if let lottieImage = convertLottieImage(data: fileData, size: CGSize(width: 40.0, height: 40.0), forceSquare: false, lottieSettings: self.lottieSettings) {
-                            image = lottieImage
-                        } else if let webpImage = WebP.convert(fromWebP: fileData) {
-                            image = webpImage
+                        if let cachedImage = images[emoji.fileId] {
+                            image = cachedImage
                         } else {
-                            continue
+                            guard let filePath = self.resolvedEmojiFiles[emoji.fileId] else {
+                                continue
+                            }
+                            guard let fileData = try? Data(contentsOf: URL(fileURLWithPath: filePath)) else {
+                                continue
+                            }
+                            if let lottieImage = convertLottieImage(data: fileData, size: CGSize(width: 40.0, height: 40.0), forceSquare: false) {
+                                image = lottieImage
+                            } else if let webpImage = WebP.convert(fromWebP: fileData) {
+                                image = webpImage
+                            } else {
+                                continue
+                            }
+                            images[emoji.fileId] = image
                         }
                         
                         let emojiRange = NSRange(location: emoji.range.lowerBound, length: emoji.range.upperBound - emoji.range.lowerBound)
@@ -990,23 +991,11 @@ private final class NotificationServiceHandler {
                     return _internal_cachedNotificationSoundList(transaction: transaction)
                 }
 
-                // The extension has a postbox but no AccountContext, so the backend
-                // is read straight from app configuration. Carried through the
-                // combineLatest that already feeds this closure rather than read
-                // synchronously at the render site.
-                let lottieSettings = stateManager.postbox.transaction { transaction -> LottieRenderingSettings in
-                    let appConfiguration = currentAppConfiguration(transaction: transaction)
-                    if let data = appConfiguration.data, let _ = data["ios_killswitch_disable_tlottie"] {
-                        return LottieRenderingSettings(backend: .rlottie)
-                    }
-                    return LottieRenderingSettings(backend: .tlottie)
-                }
-
                 // Read up front so that the first content handed over, the one shown if the
-                // extension runs out of time, already names the account. Only with several
-                // accounts: every transaction here takes the database write lock the app may hold.
+                // extension runs out of time, already names the account. Only when it is named:
+                // every transaction here takes the database write lock the app may hold.
                 let recipientAccountName: Signal<String?, NoError>
-                if notificationsNameRecipientAccount(records: records.records) && !GGExtrasPolicy.hidesRecipientAccountInNotifications { // GHOST: «Не называть аккаунт в уведомлениях» (GGExtrasPolicy)
+                if notificationsNameRecipientAccount(records: records.records, notificationsFromAllAccounts: inAppNotificationSettings.displayNotificationsFromAllAccounts, isCurrentAccount: isCurrentAccount) && !GGExtrasPolicy.hidesRecipientAccountInNotifications { // GHOST: «Не называть аккаунт в уведомлениях» (GGExtrasPolicy)
                     recipientAccountName = stateManager.postbox.transaction { transaction -> String? in
                         return notificationRecipientAccountName(accountPeer: transaction.getPeer(accountPeerId).flatMap(EnginePeer.init))
                     }
@@ -1017,9 +1006,8 @@ private final class NotificationServiceHandler {
                 strongSelf.notificationKeyDisposable.set((combineLatest(queue: strongSelf.queue,
                     existingMasterNotificationsKey(postbox: stateManager.postbox),
                     settings,
-                    lottieSettings,
                     recipientAccountName
-                ) |> deliverOn(strongSelf.queue)).start(next: { notificationsKey, notificationSoundList, lottieSettings, recipientAccountName in
+                ) |> deliverOn(strongSelf.queue)).start(next: { notificationsKey, notificationSoundList, recipientAccountName in
                     guard let strongSelf = self else {
                         // GHOST: a failure, not a drop: no content, so the original push is shown (GGEmptyNotifications)
                         completed()
@@ -1563,9 +1551,9 @@ private final class NotificationServiceHandler {
                                 let pollCompleted = Atomic<Bool>(value: false)
                                 let connectionGaveUp = Atomic<Bool>(value: false)
 
-                                let pollCompletion: (NotificationContent, Media?) -> Void = { content, customMedia in
+                                let pollCompletion: (NotificationContent, Message?) -> Void = { content, storedMessage in
                                     var content = content
-                                    ggMarkNotificationContent(&content.userInfo, media: customMedia) // GHOST: a «pinned» service message (GGNotificationServiceHooks.content)
+                                    ggMarkNotificationContent(&content.userInfo, media: storedMessage?.media.first) // GHOST: a «pinned» service message (GGNotificationServiceHooks.content); 13.5 passes the fetched message, 13.2 passed its first media
 
                                     queue.async {
                                         guard let strongSelf = self, let stateManager = strongSelf.stateManager else {
@@ -1575,7 +1563,7 @@ private final class NotificationServiceHandler {
                                             return
                                         }
                                         
-                                        let mediaAttachment = mediaAttachment ?? customMedia
+                                        let mediaAttachment = notificationMediaAttachment(payloadMedia: mediaAttachment, message: storedMessage)
 
                                         var fetchMediaSignal: Signal<Data?, NoError> = .single(nil)
                                         if let mediaAttachment {
@@ -1984,7 +1972,7 @@ private final class NotificationServiceHandler {
                                                             stateManager.postbox.mediaBox.storeResourceData(resource.id, data: mediaData, synchronous: true)
                                                         }
                                                         if let storedPath = stateManager.postbox.mediaBox.completedResourcePath(resource) {
-                                                            if let data = try? Data(contentsOf: URL(fileURLWithPath: storedPath)), let image = convertLottieImage(data: data, size: CGSize(width: 200.0, height: 200.0), forceSquare: false, lottieSettings: lottieSettings) {
+                                                            if let data = try? Data(contentsOf: URL(fileURLWithPath: storedPath)), let image = convertLottieImage(data: data, size: CGSize(width: 200.0, height: 200.0), forceSquare: false) {
                                                                 let tempFile = TempBox.shared.tempFile(fileName: "image.png")
                                                                 let _ = try? image.pngData()?.write(to: URL(fileURLWithPath: tempFile.path))
                                                                 if let attachment = try? UNNotificationAttachment(identifier: "image", url: URL(fileURLWithPath: tempFile.path), options: nil) {
@@ -2055,13 +2043,7 @@ private final class NotificationServiceHandler {
                                     if peerId.namespace == Namespaces.Peer.CloudChannel {
                                         Logger.shared.log("NotificationService \(episode)", "Will poll channel \(peerId)")
 
-                                        unboundedPollSignal = standalonePollChannelOnce(
-                                            accountPeerId: stateManager.accountPeerId,
-                                            postbox: stateManager.postbox,
-                                            network: stateManager.network,
-                                            peerId: peerId,
-                                            stateManager: stateManager
-                                        )
+                                        unboundedPollSignal = stateManager.standalonePollChannel(peerId: peerId)
                                     } else {
                                         Logger.shared.log("NotificationService \(episode)", "Will perform non-specific getDifference")
                                         enum ControlError {
@@ -2102,9 +2084,9 @@ private final class NotificationServiceHandler {
                                     })
                                 }
 
-                                let pollWithUpdatedContent: Signal<(NotificationContent, Media?), NoError>
+                                let pollWithUpdatedContent: Signal<(NotificationContent, Message?), NoError>
                                 if interactionAuthorId != nil || messageId != nil {
-                                    pollWithUpdatedContent = stateManager.postbox.transaction { transaction -> (NotificationContent, Media?) in
+                                    pollWithUpdatedContent = stateManager.postbox.transaction { transaction -> (NotificationContent, Message?) in
                                         var content = initialContent
                                         
                                         if let interactionAuthorId = interactionAuthorId {
@@ -2129,7 +2111,7 @@ private final class NotificationServiceHandler {
                                                     return true
                                                 })
                                                 
-                                                content.addSenderInfo(mediaBox: stateManager.postbox.mediaBox, accountPeerId: stateManager.accountPeerId, peer: peer, topicTitle: topicTitle, contactIdentifier: foundLocalId, isStory: false)
+                                                content.addSenderInfo(mediaBox: stateManager.postbox.mediaBox, accountPeerId: stateManager.accountPeerId, peer: peer, availableReplyColors: currentAvailableColorOptions(transaction: transaction, scope: .replies), topicTitle: topicTitle, contactIdentifier: foundLocalId, isStory: false)
                                             }
                                         }
                                         
@@ -2157,19 +2139,16 @@ private final class NotificationServiceHandler {
                                     }
                                     |> then(
                                         pollSignal
-                                        |> map { _ -> (NotificationContent, Media?) in }
+                                        |> map { _ -> (NotificationContent, Message?) in }
                                     )
                                     |> takeLast
-                                    |> mapToSignal { content, _ -> Signal<(NotificationContent, Media?), NoError> in
-                                        return stateManager.postbox.transaction { transaction -> (NotificationContent, Media?) in
+                                    |> mapToSignal { content, _ -> Signal<(NotificationContent, Message?), NoError> in
+                                        return stateManager.postbox.transaction { transaction -> (NotificationContent, Message?) in
                                             var content = content
                                             
-                                            var parsedMedia: Media?
-                                            if let messageId, let message = transaction.getMessage(messageId), !message.containsSecretMedia, !message.attributes.contains(where: { $0 is MediaSpoilerMessageAttribute }) {
-                                                if let media = message.media.first {
-                                                    parsedMedia = media
-                                                }
-                                                if enableInlineEmoji, let textEntitiesAttribute = message.textEntitiesAttribute, let author = message.author {
+                                            let storedMessage = messageId.flatMap(transaction.getMessage)
+                                            if let message = storedMessage, !message.containsSecretMedia, !message.attributes.contains(where: { $0 is MediaSpoilerMessageAttribute }) {
+                                                if enableInlineEmoji, let author = message.author {
                                                     let authorTitle = author.debugDisplayTitle
                                                     var needsPrefix = false
                                                     if message.id.peerId.namespace == Namespaces.Peer.CloudGroup {
@@ -2181,23 +2160,34 @@ private final class NotificationServiceHandler {
                                                     }
                                                     let messagePrefix = needsPrefix ? "\(authorTitle): " : ""
                                                     let messagePrefixLength = (messagePrefix as NSString).length
-                                                    for entity in textEntitiesAttribute.entities {
-                                                        if case let .CustomEmoji(_, fileId) = entity.type {
-                                                            content.customEmoji.append(NotificationContent.CustomEmoji(range: (entity.range.lowerBound + messagePrefixLength) ..< (entity.range.upperBound + messagePrefixLength), fileId: fileId))
+                                                    if let textEntitiesAttribute = message.textEntitiesAttribute {
+                                                        for entity in textEntitiesAttribute.entities {
+                                                            if case let .CustomEmoji(_, fileId) = entity.type {
+                                                                content.customEmoji.append(NotificationContent.CustomEmoji(range: (entity.range.lowerBound + messagePrefixLength) ..< (entity.range.upperBound + messagePrefixLength), fileId: fileId))
+                                                            }
+                                                        }
+                                                        if !content.customEmoji.isEmpty {
+                                                            content.body = messagePrefix + message.text
                                                         }
                                                     }
-                                                    if !content.customEmoji.isEmpty {
-                                                        content.body = messagePrefix + message.text
+                                                    // A rich message's emoji are in its page, and its text is empty: the server's
+                                                    // body is kept, with each emoji found in it by its alt text.
+                                                    if content.customEmoji.isEmpty, let richText = message.richText, let body = content.body {
+                                                        let page = richText.fullInstantPage ?? richText.instantPage
+                                                        let start = body.hasPrefix(messagePrefix) ? messagePrefixLength : 0
+                                                        for emoji in notificationRichTextCustomEmoji(body: body, from: start, runs: page.customEmojiTextRuns) {
+                                                            content.customEmoji.append(NotificationContent.CustomEmoji(range: emoji.range, fileId: emoji.fileId))
+                                                        }
                                                     }
                                                 }
                                             }
                                             
-                                            return (content, parsedMedia)
+                                            return (content, storedMessage)
                                         }
                                     }
                                 } else {
                                     pollWithUpdatedContent = pollSignal
-                                    |> map { _ -> (NotificationContent, Media?) in }
+                                    |> map { _ -> (NotificationContent, Message?) in }
                                 }
                                 
                                 let reportDeliverySignal: Signal<Bool, NoError>
@@ -2213,19 +2203,19 @@ private final class NotificationServiceHandler {
                                 }
 
                                 var updatedContent = initialContent
-                                var updatedMedia: Media?
+                                var updatedMessage: Message?
                                 // The link is stored before any network work so the deadline and
                                 // payload-only fallbacks, which still deliver this notification, find
                                 // it committed; `then` keeps the fetch behind it.
                                 let linkedPollWithUpdatedContent = (recordNotificationLink
-                                |> map { _ -> (NotificationContent, Media?) in })
+                                |> map { _ -> (NotificationContent, Message?) in })
                                 |> then(pollWithUpdatedContent)
 
-                                strongSelf.pollDisposable.set(combineLatest(linkedPollWithUpdatedContent, reportDeliverySignal).start(next: { contentAndMedia, _ in
-                                    updatedContent = contentAndMedia.0
-                                    updatedMedia = contentAndMedia.1
+                                strongSelf.pollDisposable.set(combineLatest(linkedPollWithUpdatedContent, reportDeliverySignal).start(next: { contentAndMessage, _ in
+                                    updatedContent = contentAndMessage.0
+                                    updatedMessage = contentAndMessage.1
                                 }, completed: {
-                                    pollCompletion(updatedContent, updatedMedia)
+                                    pollCompletion(updatedContent, updatedMessage)
                                 }))
                             } else {
                                 completed()
@@ -2481,7 +2471,7 @@ private final class NotificationServiceHandler {
                                                     return true
                                                 })
                                                 
-                                                content.addSenderInfo(mediaBox: stateManager.postbox.mediaBox, accountPeerId: stateManager.accountPeerId, peer: peer, topicTitle: topicTitle, contactIdentifier: foundLocalId, isStory: false)
+                                                content.addSenderInfo(mediaBox: stateManager.postbox.mediaBox, accountPeerId: stateManager.accountPeerId, peer: peer, availableReplyColors: currentAvailableColorOptions(transaction: transaction, scope: .replies), topicTitle: topicTitle, contactIdentifier: foundLocalId, isStory: false)
                                             }
                                         }
 

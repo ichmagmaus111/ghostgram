@@ -42,16 +42,6 @@ public enum GGNetworkSpoofShared {
     public static let loopbackHost = "127.0.0.1"
 }
 
-/// The way from Telegram's own proxy screen to «VPN по подписке». The proxy screen (SettingsUI) sits
-/// below GGVless, so GGVless fills these at launch (app only; they stay nil in the extensions).
-/// Arguments and results are type-erased because this module sits below AccountContext and Display.
-public enum GGVpnEntryPoint {
-    /// Builds the VPN screen: takes an `AccountContext`, returns a `ViewController`. Main thread.
-    public static var makeScreen: ((AnyObject) -> AnyObject?)?
-    /// Short state for the row's label (on / off / no core). Main thread, snapshot reads only.
-    public static var stateText: (() -> String)?
-}
-
 /// Tracks whether the system has a VPN up. Re-evaluated only when the network path changes
 /// (NWPathMonitor, event driven) or the setting is switched; `effectiveActiveServer` reads the cached flag.
 public final class GGSystemVPNMonitor {

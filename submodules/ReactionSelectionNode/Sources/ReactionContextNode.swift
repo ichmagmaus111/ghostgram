@@ -1,5 +1,4 @@
 import Foundation
-import LottieSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -27,6 +26,7 @@ import GZip
 import BalancedTextComponent
 import Markdown
 import PremiumStarComponent
+import ReactionContextGeometry
 
 public final class ReactionItem {
     public struct Reaction: Equatable {
@@ -131,8 +131,10 @@ private final class ExpandItemView: UIView {
     let tintView: UIView
     
     override init(frame: CGRect) {
+        // The button is only the vibrancy, with no fill (a fill over it greys it out), at half strength so that the white
+        // arrow stays legible: the alpha of `tintView`'s colour, as the view's own alpha is animated.
         self.tintView = UIView()
-        self.tintView.backgroundColor = .black
+        self.tintView.backgroundColor = UIColor(white: 0.0, alpha: 0.5)
         
         self.arrowView = UIImageView()
         self.arrowView.image = generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/ReactionExpandArrow"), color: .white)
@@ -144,10 +146,6 @@ private final class ExpandItemView: UIView {
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
-    }
-    
-    func updateTheme(theme: PresentationTheme) {
-        self.backgroundColor = theme.chat.inputMediaPanel.panelContentControlVibrantOverlayColor.mixedWith(theme.contextMenu.backgroundColor.withMultipliedAlpha(0.4), alpha: 0.5)
     }
     
     func update(size: CGSize, transition: ContainedViewLayoutTransition) {
@@ -243,6 +241,27 @@ private final class TitleLabelView: UIView {
         }
         
         return 6.0 + contentSize.height
+    }
+}
+
+/// The name VoiceOver reads for a reaction in the picker: the emoji itself, or the paid (star) and Premium items by
+/// name. A custom emoji's alt emoji is looked up by `ReactionNode` when VoiceOver asks, not here (it decodes the file).
+func reactionContextItemAccessibilityLabel(_ item: ReactionContextItem, strings: PresentationStrings) -> String? {
+    switch item {
+    case let .staticEmoji(emoji):
+        return emoji
+    case let .reaction(reactionItem, _):
+        switch reactionItem.reaction.rawValue {
+        case let .builtin(value):
+            return value
+        case .custom:
+            // Read from the file only when VoiceOver asks (ReactionNode.accessibilityLabel).
+            return nil
+        case .stars:
+            return strings.Stars_Intro_Transaction_Reaction_Title
+        }
+    case .premium:
+        return strings.VoiceOver_Reactions_Premium
     }
 }
 
@@ -389,6 +408,10 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
     
     public var displayTail: Bool = true
     public var forceTailToRight: Bool = false
+    /// The bar starts where the anchor does instead of hanging off its corner, taking the room from there to as close to
+    /// the opposite screen edge as the anchor is to its own; the reactions get smaller to keep their count if that is too
+    /// narrow. Set by a context menu whose content lines its menu up with its left edge (the bubble-free chat mode).
+    public var alignsToAnchorLeadingEdge: Bool = false
     public var forceDark: Bool = false
     public var hideBackground: Bool = false
     
@@ -401,6 +424,16 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
     private var contentTopInset: CGFloat = 0.0
     public var contentHeight: CGFloat {
         return self.contentTopInset + self.currentContentHeight
+    }
+    
+    /// What `updateLayout` adds to its side insets for the bar's background.
+    private static let backgroundSideInset: CGFloat = 6.0
+    
+    /// The highest anchor the bar hangs from at its full distance, for the insets given to `updateLayout`: above it, the
+    /// bar's top clamp holds the bar down onto whatever is below the anchor.
+    public func minAnchorY(insets: UIEdgeInsets) -> CGFloat {
+        let barMinY = reactionContextBarMinY(topInset: insets.top, backgroundLeftInset: insets.left + ReactionContextNode.backgroundSideInset, forceTailToRight: self.forceTailToRight)
+        return reactionContextBarMinAnchorY(barMinY: barMinY, height: self.contentHeight)
     }
     
     private var currentContentHeight: CGFloat = 46.0
@@ -490,12 +523,13 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
         }
     }
     
+    /// The picker is glass: light or dark with the theme, or tinted (dark screens). Its tail, where it hangs from content,
+    /// is glass too unless `glassHasTail` is off (stories and video chats show none).
     public enum Style {
-        case legacy
         case glass(isTinted: Bool)
     }
     
-    public init(context: AccountContext, animationCache: AnimationCache, presentationData: PresentationData, style: Style = .legacy, items: [ReactionContextItem], selectedItems: Set<AnyHashable>, title: String? = nil, reactionsLocked: Bool, alwaysAllowPremiumReactions: Bool, allPresetReactionsAreAvailable: Bool, getEmojiContent: ((AnimationCache, MultiAnimationRenderer) -> Signal<EmojiPagerContentComponent, NoError>)?, isExpandedUpdated: @escaping (ContainedViewLayoutTransition) -> Void, requestLayout: @escaping (ContainedViewLayoutTransition) -> Void, requestUpdateOverlayWantsToBeBelowKeyboard: @escaping (ContainedViewLayoutTransition) -> Void) {
+    public init(context: AccountContext, animationCache: AnimationCache, presentationData: PresentationData, style: Style = .glass(isTinted: false), glassHasTail: Bool = true, items: [ReactionContextItem], selectedItems: Set<AnyHashable>, title: String? = nil, reactionsLocked: Bool, alwaysAllowPremiumReactions: Bool, allPresetReactionsAreAvailable: Bool, getEmojiContent: ((AnimationCache, MultiAnimationRenderer) -> Signal<EmojiPagerContentComponent, NoError>)?, isExpandedUpdated: @escaping (ContainedViewLayoutTransition) -> Void, requestLayout: @escaping (ContainedViewLayoutTransition) -> Void, requestUpdateOverlayWantsToBeBelowKeyboard: @escaping (ContainedViewLayoutTransition) -> Void) {
         self.context = context
         self.presentationData = presentationData
         self.items = items
@@ -511,9 +545,10 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
         (self.animationRenderer as? DCTMultiAnimationRendererImpl)?.useYuvA = context.sharedContext.immediateExperimentalUISettings.compressedEmojiCache
         
         self.backgroundMaskNode = ASDisplayNode()
-        var backgroundGlassParams: ReactionContextBackgroundNode.GlassParams?
-        if case let .glass(isTinted) = style {
-            backgroundGlassParams = ReactionContextBackgroundNode.GlassParams(isDark: presentationData.theme.overallDarkAppearance, isTinted: isTinted)
+        let backgroundGlassParams: ReactionContextBackgroundNode.GlassParams
+        switch style {
+        case let .glass(isTinted):
+            backgroundGlassParams = ReactionContextBackgroundNode.GlassParams(isDark: presentationData.theme.overallDarkAppearance, isTinted: isTinted, hasTail: glassHasTail)
         }
         self.backgroundNode = ReactionContextBackgroundNode(glass: backgroundGlassParams, largeCircleSize: largeCircleSize, smallCircleSize: smallCircleSize, maskNode: self.backgroundMaskNode)
         self.leftBackgroundMaskNode = ASDisplayNode()
@@ -586,6 +621,10 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
         
         if getEmojiContent != nil && !self.reactionsLocked {
             let expandItemView = ExpandItemView()
+            expandItemView.isAccessibilityElement = true
+            expandItemView.accessibilityLabel = presentationData.strings.VoiceOver_Reactions_ShowAll
+            expandItemView.accessibilityTraits = .button
+            expandItemView.tintView.accessibilityElementsHidden = true
             self.expandItemView = expandItemView
             
             self.contentContainer.view.addSubview(expandItemView)
@@ -869,13 +908,16 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
             sideInset = 11.0 + insets.left
             rightSideInset = 11.0 + insets.right
         }
-        let backgroundOffset: CGPoint = CGPoint(x: 22.0, y: -7.0)
+        let backgroundOffset: CGPoint = CGPoint(x: 22.0, y: -reactionContextBarAnchorSpacing)
         
         var rect: CGRect
         let isLeftAligned: Bool
         if self.forceTailToRight {
             rect = CGRect(origin: CGPoint(x: anchorRect.minX - backgroundOffset.x - 4.0, y: anchorRect.minY - contentSize.height + backgroundOffset.y), size: contentSize)
             isLeftAligned = false
+        } else if self.alignsToAnchorLeadingEdge {
+            rect = CGRect(origin: CGPoint(x: anchorRect.minX, y: anchorRect.minY - contentSize.height + backgroundOffset.y), size: contentSize)
+            isLeftAligned = true
         } else if anchorRect.minX < containerSize.width - anchorRect.maxX {
             rect = CGRect(origin: CGPoint(x: anchorRect.maxX - contentSize.width + backgroundOffset.x, y: anchorRect.minY - contentSize.height + backgroundOffset.y), size: contentSize)
             isLeftAligned = true
@@ -883,17 +925,11 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
             rect = CGRect(origin: CGPoint(x: anchorRect.minX - backgroundOffset.x - 4.0, y: anchorRect.minY - contentSize.height + backgroundOffset.y), size: contentSize)
             isLeftAligned = false
         }
-        rect.origin.x = max(sideInset, rect.origin.x)
-        rect.origin.y = max(insets.top + sideInset, rect.origin.y)
-        rect.origin.x = min(containerSize.width - contentSize.width - rightSideInset, rect.origin.x)
-        
-        let rightEdge = containerSize.width - rightSideInset
-        if rect.maxX > rightEdge {
-            rect.origin.x = containerSize.width - rightSideInset - rect.width
-        }
-        if rect.minX < sideInset {
-            rect.origin.x = sideInset
-        }
+        rect.origin.y = max(reactionContextBarMinY(topInset: insets.top, backgroundLeftInset: insets.left, forceTailToRight: self.forceTailToRight), rect.origin.y)
+        // Master's clamp between the side insets; a bar lined up with the anchor may come as close to the screen edges as
+        // the anchor itself, keeping the right side's own extra inset (iPhone Duo's strip).
+        let barInsets = reactionContextBarInsets(sideInset: sideInset, rightSideInset: rightSideInset, anchorMinX: anchorRect.minX, alignsToAnchorLeadingEdge: self.alignsToAnchorLeadingEdge, forceTailToRight: self.forceTailToRight)
+        rect.origin.x = reactionContextClampedBarX(x: rect.origin.x, width: contentSize.width, containerWidth: containerSize.width, leftInset: barInsets.left, rightInset: barInsets.right)
         
         if centerAligned {
             rect.origin.x = insets.left + floor((containerSize.width - insets.left - insets.right - rect.width) / 2.0)
@@ -902,6 +938,9 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
         let cloudSourcePoint: CGFloat
         if self.forceTailToRight {
             cloudSourcePoint = min(rect.maxX - 46.0 / 2.0, anchorRect.maxX - 4.0)
+        } else if isLeftAligned && self.alignsToAnchorLeadingEdge, let tailBesideAnchor = reactionContextTailBesideAnchor(anchorRect: anchorRect, barMaxX: rect.maxX, largeCircleSize: largeCircleSize) {
+            // A bar lined up with a card drops its tail beside the card, past its trailing edge, when it reaches that far.
+            cloudSourcePoint = tailBesideAnchor
         } else if isLeftAligned {
             cloudSourcePoint = min(rect.maxX - 46.0 / 2.0, anchorRect.maxX - 4.0)
         } else {
@@ -1091,6 +1130,10 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
                         itemNode = PremiumReactionsNode(theme: self.presentationData.theme)
                         maskNode = itemNode.maskNode
                     }
+                    // VoiceOver: each reaction is a button named by its emoji (a custom one by its alt emoji). Activation is
+                    // the tap at its centre, so it goes through `tapGesture` exactly as a tap does.
+                    itemNode.isAccessibilityElement = true
+                    itemNode.accessibilityLabel = reactionContextItemAccessibilityLabel(self.items[i], strings: self.presentationData.strings)
                     self.visibleItemNodes[i] = itemNode
                     
                     self.scrollNode.addSubnode(itemNode)
@@ -1101,6 +1144,8 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
                     }
                 }
                 maskTransition = itemTransition
+                
+                itemNode.accessibilityTraits = isSelected ? [.button, .selected] : .button
                 
                 if let selectionView = itemNode.selectionView, let selectionTintView = itemNode.selectionTintView {
                     if isSelected {
@@ -1270,10 +1315,6 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
     }
     
     private func updateLayout(size: CGSize, insets: UIEdgeInsets, anchorRect: CGRect, centerAligned: Bool, isCoveredByInput: Bool, isAnimatingOut: Bool, forceUpdate: Bool = false, transition: ContainedViewLayoutTransition, animateInFromAnchorRect: CGRect?, animateOutToAnchorRect: CGRect?, animateReactionHighlight: Bool = false) {
-        if let expandItemView = self.expandItemView {
-            expandItemView.updateTheme(theme: self.presentationData.theme)
-        }
-        
         self.validLayout = (size, insets, anchorRect, isCoveredByInput, centerAligned)
         
         let externalSideInset: CGFloat = 4.0
@@ -1286,6 +1327,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
         var itemCount: Int
         var visibleContentWidth: CGFloat
         var completeContentWidth: CGFloat
+        let visibleItemCount: CGFloat
         
         if !self.reactionsLocked && self.getEmojiContent != nil {
             let totalItemSlotCount = self.items.count + 1
@@ -1304,6 +1346,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
             }
             
             let minVisibleItemCount: CGFloat = CGFloat(itemCount)
+            visibleItemCount = minVisibleItemCount
             completeContentWidth = CGFloat(itemCount) * itemSize + (CGFloat(itemCount) - 1.0) * itemSpacing + sideInset * 2.0
             visibleContentWidth = floor(minVisibleItemCount * itemSize + (minVisibleItemCount - 1.0) * itemSpacing + sideInset * 2.0)
             if visibleContentWidth > size.width - sideInset * 2.0 {
@@ -1314,11 +1357,19 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
             completeContentWidth = floor(CGFloat(itemCount) * itemSize + (CGFloat(itemCount) - 1.0) * itemSpacing + sideInset * 2.0)
             
             let minVisibleItemCount = min(CGFloat(self.items.count), 6.5)
+            visibleItemCount = minVisibleItemCount
             
             visibleContentWidth = floor(minVisibleItemCount * itemSize + (minVisibleItemCount - 1.0) * itemSpacing + sideInset * 2.0)
             if visibleContentWidth > size.width - sideInset * 2.0 {
                 visibleContentWidth = size.width - sideInset * 2.0
             }
+        }
+        
+        // A bar lined up with a card keeps its reactions' count in the room it has there, making them smaller instead.
+        if self.alignsToAnchorLeadingEdge, let shrunkItemSize = reactionContextShrunkItemSize(visibleContentWidth: visibleContentWidth, availableWidth: reactionContextAvailableWidth(containerWidth: size.width, anchorMinX: anchorRect.minX, sideInset: sideInset, rightInset: insets.right), visibleItemCount: visibleItemCount, itemSpacing: itemSpacing, sideInset: sideInset) {
+            itemSize = shrunkItemSize
+            completeContentWidth = CGFloat(itemCount) * itemSize + (CGFloat(itemCount) - 1.0) * itemSpacing + sideInset * 2.0
+            visibleContentWidth = floor(visibleItemCount * itemSize + (visibleItemCount - 1.0) * itemSpacing + sideInset * 2.0)
         }
         
         if let title = self.title, let titleLabelView = self.titleLabelView {
@@ -1346,8 +1397,8 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
         let contentHeight = verticalInset * 2.0 + rowHeight
         
         var backgroundInsets = insets
-        backgroundInsets.left += sideInset
-        backgroundInsets.right += sideInset
+        backgroundInsets.left += ReactionContextNode.backgroundSideInset
+        backgroundInsets.right += ReactionContextNode.backgroundSideInset
         
         let (actualBackgroundFrame, visualBackgroundFrame, isLeftAligned, cloudSourcePoint) = self.calculateBackgroundFrame(containerSize: CGSize(width: size.width, height: size.height), insets: backgroundInsets, anchorRect: anchorRect, contentSize: CGSize(width: visibleContentWidth, height: contentHeight), centerAligned: centerAligned)
         self.isLeftAligned = isLeftAligned
@@ -1374,6 +1425,10 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
         if !self.contentContainer.bounds.equalTo(CGRect(origin: CGPoint(), size: visualBackgroundFrame.size)) {
             transition.updateBounds(node: self.contentContainer, bounds: CGRect(origin: CGPoint(), size: visualBackgroundFrame.size), beginWithCurrentState: true)
         }
+        // The collapsed glass bar's corners (`ReactionContextBackgroundNode`), so no content shows past its rounded ends as
+        // it grows out of its source. Expanded, the clip is square again: rounded, it would put the scrolling emoji grid
+        // under an offscreen mask every frame.
+        transition.updateCornerRadius(layer: self.contentContainer.layer, cornerRadius: self.isExpanded ? 0.0 : min(23.0, visualBackgroundFrame.height * 0.5))
         
         transition.updateFrame(node: self.contentTintContainer, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: visualBackgroundFrame.size), beginWithCurrentState: true)
         transition.updateFrame(view: self.contentContainerMask, frame: CGRect(origin: CGPoint(), size: visualBackgroundFrame.size), beginWithCurrentState: true)
@@ -1608,28 +1663,44 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
         }
         
         if let animateInFromAnchorRect = animateInFromAnchorRect, !self.reduceMotion {
-            let springDuration: Double = 0.5
-            let springDamping: CGFloat = 104.0
-            let springScaleDelay: Double = 0.1
-            let springDelay: Double = springScaleDelay + 0.01
-            
             let sourceBackgroundFrame = self.calculateBackgroundFrame(containerSize: size, insets: backgroundInsets, anchorRect: animateInFromAnchorRect, contentSize: CGSize(width: visualBackgroundFrame.height, height: contentHeight), centerAligned: false).0
             
-            self.backgroundNode.animateInFromAnchorRect(size: visualBackgroundFrame.size, sourceBackgroundFrame: sourceBackgroundFrame.offsetBy(dx: -visualBackgroundFrame.minX, dy: -visualBackgroundFrame.minY))
+            // The content opens on its own just after the bar's scheduled start, on the bar's spring, and restarts on the
+            // bar's own animation if the bar starts before that. It never waits for the bar longer: a main queue busy past
+            // the delay starts the bar late, and the content held at its source until then left an empty bar for as long
+            // (#207, the Saved Messages tag picker after a share-sheet forward). A bar that late lets the content show
+            // before its glass, until the main queue gets to the bar.
+            let barGrowth = ReactionContextBackgroundNode.glassBarGrowth
+            let contentClipDelay = reactionContextContentClipDelay(barGrowthDelay: ReactionContextBackgroundNode.glassBarGrowthDelay)
+            let contentClipStart = CACurrentMediaTime() + contentClipDelay * UIView.animationDurationFactor()
+            self.backgroundNode.animateInFromAnchorRect(size: visualBackgroundFrame.size, sourceBackgroundFrame: sourceBackgroundFrame.offsetBy(dx: -visualBackgroundFrame.minX, dy: -visualBackgroundFrame.minY), barStartsGrowing: { [weak self] in
+                guard let self, reactionContextContentClipFollowsBar(barStart: CACurrentMediaTime(), contentClipStart: contentClipStart) else {
+                    return
+                }
+                // On time, the content restarts on the bar's own spring, in the bar's transaction.
+                self.animateContentClipIn(from: sourceBackgroundFrame, to: visualBackgroundFrame, duration: barGrowth.duration, delay: 0.0, stiffness: barGrowth.stiffness, damping: barGrowth.damping)
+            })
             
-            let xOffset = sourceBackgroundFrame.midX - visualBackgroundFrame.midX
             self.animateInInfo = (sourceBackgroundFrame.minX - visualBackgroundFrame.minX, visualBackgroundFrame.width)
-            self.contentContainer.layer.animateSpring(from: NSValue(cgPoint: CGPoint(x: xOffset, y: 0.0)), to: NSValue(cgPoint: CGPoint()), keyPath: "position", duration: springDuration, delay: springDelay, initialVelocity: 0.0, damping: springDamping, additive: true)
-            self.contentContainer.layer.animateSpring(from: NSValue(cgRect: CGRect(origin: CGPoint(x: (sourceBackgroundFrame.minX - visualBackgroundFrame.minX), y: 0.0), size: sourceBackgroundFrame.size)), to: NSValue(cgRect: CGRect(origin: CGPoint(), size: visualBackgroundFrame.size)), keyPath: "bounds", duration: springDuration, delay: springDelay, initialVelocity: 0.0, damping: springDamping)
-            
-            self.contentTintContainer.layer.animateSpring(from: NSValue(cgPoint: CGPoint(x: xOffset, y: 0.0)), to: NSValue(cgPoint: CGPoint()), keyPath: "position", duration: springDuration, delay: springDelay, initialVelocity: 0.0, damping: springDamping, additive: true)
-            self.contentTintContainer.layer.animateSpring(from: NSValue(cgRect: CGRect(origin: CGPoint(x: (sourceBackgroundFrame.minX - visualBackgroundFrame.minX), y: 0.0), size: sourceBackgroundFrame.size)), to: NSValue(cgRect: CGRect(origin: CGPoint(), size: visualBackgroundFrame.size)), keyPath: "bounds", duration: springDuration, delay: springDelay, initialVelocity: 0.0, damping: springDamping)
+            self.animateContentClipIn(from: sourceBackgroundFrame, to: visualBackgroundFrame, duration: barGrowth.duration, delay: contentClipDelay, stiffness: barGrowth.stiffness, damping: barGrowth.damping)
         } else if let animateOutToAnchorRect = animateOutToAnchorRect {
             let targetBackgroundFrame = self.calculateBackgroundFrame(containerSize: size, insets: backgroundInsets, anchorRect: animateOutToAnchorRect, contentSize: CGSize(width: visibleContentWidth, height: contentHeight), centerAligned: false).0
             
             let offset = CGPoint(x: -(targetBackgroundFrame.minX - visualBackgroundFrame.minX), y: -(targetBackgroundFrame.minY - visualBackgroundFrame.minY))
             self.position = CGPoint(x: self.position.x - offset.x, y: self.position.y - offset.y)
             self.layer.animatePosition(from: offset, to: CGPoint(), duration: 0.2, removeOnCompletion: true, additive: true)
+        }
+    }
+    
+    /// The content's clip (the content and its tint) opening from the bar's source to the bar, a window moving over content
+    /// that stays in place. A later call replaces an earlier one's animations.
+    private func animateContentClipIn(from sourceBackgroundFrame: CGRect, to visualBackgroundFrame: CGRect, duration: Double, delay: Double, stiffness: CGFloat, damping: CGFloat) {
+        let xOffset = sourceBackgroundFrame.midX - visualBackgroundFrame.midX
+        let fromBounds = CGRect(origin: CGPoint(x: sourceBackgroundFrame.minX - visualBackgroundFrame.minX, y: 0.0), size: sourceBackgroundFrame.size)
+        let toBounds = CGRect(origin: CGPoint(), size: visualBackgroundFrame.size)
+        for layer in [self.contentContainer.layer, self.contentTintContainer.layer] {
+            layer.animateSpring(from: NSValue(cgPoint: CGPoint(x: xOffset, y: 0.0)), to: NSValue(cgPoint: CGPoint()), keyPath: "position", duration: duration, delay: delay, initialVelocity: 0.0, stiffness: stiffness, damping: damping, additive: true, key: "contentClipInPosition")
+            layer.animateSpring(from: NSValue(cgRect: fromBounds), to: NSValue(cgRect: toBounds), keyPath: "bounds", duration: duration, delay: delay, initialVelocity: 0.0, stiffness: stiffness, damping: damping)
         }
     }
     
@@ -1765,31 +1836,22 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
                     }
                 })
             },
-            clearGroup: { [weak self] groupId in
+            clearGroup: { [weak self] groupId, sourceView, sourceRect in
                 guard let strongSelf = self else {
                     return
                 }
                 if groupId == AnyHashable("popular") {
                     let presentationData = strongSelf.presentationData
-                    let actionSheet = ActionSheetController(theme: ActionSheetControllerTheme(presentationTheme: presentationData.theme, fontSize: presentationData.listsFontSize))
-                    var items: [ActionSheetItem] = []
                     let context = strongSelf.context
-                    items.append(ActionSheetTextItem(title: presentationData.strings.Chat_ClearReactionsAlertText, parseMarkdown: true))
-                    items.append(ActionSheetButtonItem(title: presentationData.strings.Chat_ClearReactionsAlertAction, color: .destructive, action: { [weak actionSheet] in
-                        actionSheet?.dismissAnimated()
+                    let contextController = context.sharedContext.makeEmojiClearGroupContextController(presentationData: presentationData, title: presentationData.strings.Chat_ClearReactionsAlertAction, sourceView: sourceView, sourceRect: sourceRect, action: {
                         guard let strongSelf = self else {
                             return
                         }
                         
                         strongSelf.scheduledEmojiContentAnimationHint = EmojiPagerContentComponent.ContentAnimation(type: .groupRemoved(id: "popular"))
                         let _ = strongSelf.context.engine.stickers.clearRecentlyUsedReactions().start()
-                    }))
-                    actionSheet.setItemGroups([ActionSheetItemGroup(items: items), ActionSheetItemGroup(items: [
-                        ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
-                            actionSheet?.dismissAnimated()
-                        })
-                    ])])
-                    context.sharedContext.mainWindow?.presentInGlobalOverlay(actionSheet)
+                    })
+                    context.sharedContext.mainWindow?.presentInGlobalOverlay(contextController)
                 }
             },
             editAction: { _ in },
@@ -2444,7 +2506,8 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
             peekBehavior: nil,
             customLayout: emojiContentLayout,
             externalBackground: self.backgroundNode.backgroundTintMaskContainer.isHidden ? nil : EmojiPagerContentComponent.ExternalBackground(
-                effectContainerView: self.backgroundNode.vibrantExpandedContentContainer
+                effectContainerView: self.backgroundNode.vibrantExpandedContentContainer,
+                isVibrantInDarkTheme: true
             ),
             externalExpansionView: self.view,
             customContentView: nil,
@@ -2735,6 +2798,19 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
         
         let transition: ContainedViewLayoutTransition = .animated(duration: 0.2, curve: .linear)
         
+        // Set before the expanding layout below, which creates the animation that reports its start (a node expanded
+        // earlier has already reported it).
+        let iconHandoff = ReactionFlyInIconHandoff()
+        if itemNode.didBeginExpandedAnimation {
+            iconHandoff.expandedAnimationBegan()
+        }
+        itemNode.expandedAnimationDidBegin = { [weak targetView] in
+            iconHandoff.expandedAnimationBegan()
+            if iconHandoff.hidesTargetIcon, let targetView = targetView as? ReactionIconView {
+                targetView.updateIsAnimationHidden(isAnimationHidden: true, transition: .immediate)
+            }
+        }
+        
         self.addSubnode(itemNode)
         itemNode.position = expandedFrame.center
         transition.updateBounds(node: itemNode, bounds: CGRect(origin: CGPoint(), size: expandedFrame.size))
@@ -2763,7 +2839,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
         }
         
         if let additionalAnimation = additionalAnimation {
-            let additionalAnimationNodeValue = DefaultAnimatedStickerNodeImpl(lottieSettings: self.context.lottieRenderingSettings)
+            let additionalAnimationNodeValue = DefaultAnimatedStickerNodeImpl()
             additionalAnimationNode = additionalAnimationNodeValue
             if self.didTriggerExpandedReaction {
                 if incomingMessage {
@@ -2899,7 +2975,8 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
                         targetView.updateIsAnimationHidden(isAnimationHidden: false, transition: .immediate)
                         itemNode.isHidden = true
                     } else {
-                        targetView.updateIsAnimationHidden(isAnimationHidden: true, transition: .immediate)
+                        iconHandoff.land()
+                        targetView.updateIsAnimationHidden(isAnimationHidden: iconHandoff.hidesTargetIcon, transition: .immediate)
                         targetView.addSubnode(itemNode)
                         itemNode.frame = selfTargetBounds
                     }
@@ -2942,6 +3019,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
             }
             
             DispatchQueue.main.asyncAfter(deadline: DispatchTime.now() + min(5.0, maxDuration * UIView.animationDurationFactor()), execute: { [self] in
+                iconHandoff.finish()
                 if self.didTriggerExpandedReaction {
                     self.animateFromItemNodeToReaction(itemNode: itemNode, targetView: targetView, hideNode: hideNode, completion: { [weak self] in
                         if let strongSelf = self, strongSelf.didTriggerExpandedReaction, let addStandaloneReactionAnimation = addStandaloneReactionAnimation {
@@ -3477,9 +3555,9 @@ public final class StandaloneReactionAnimation: ASDisplayNode {
         if let additionalAnimationResource {
             let additionalAnimationNodeValue: AnimatedStickerNode
             if self.useDirectRendering {
-                additionalAnimationNodeValue = DirectAnimatedStickerNode(lottieSettings: context.lottieRenderingSettings)
+                additionalAnimationNodeValue = DirectAnimatedStickerNode()
             } else {
-                additionalAnimationNodeValue = DefaultAnimatedStickerNodeImpl(lottieSettings: context.lottieRenderingSettings)
+                additionalAnimationNodeValue = DefaultAnimatedStickerNodeImpl()
             }
             additionalAnimationNode = additionalAnimationNodeValue
             
@@ -3508,9 +3586,9 @@ public final class StandaloneReactionAnimation: ASDisplayNode {
             if let effectURL {
                 let additionalAnimationNodeValue: AnimatedStickerNode
                 if self.useDirectRendering {
-                    additionalAnimationNodeValue = DirectAnimatedStickerNode(lottieSettings: context.lottieRenderingSettings)
+                    additionalAnimationNodeValue = DirectAnimatedStickerNode()
                 } else {
-                    additionalAnimationNodeValue = DefaultAnimatedStickerNodeImpl(lottieSettings: context.lottieRenderingSettings)
+                    additionalAnimationNodeValue = DefaultAnimatedStickerNodeImpl()
                 }
                 additionalAnimationNode = additionalAnimationNodeValue
                 
@@ -3916,7 +3994,7 @@ public final class StandaloneReactionAnimation: ASDisplayNode {
         }
         
         if let additionalAnimation = additionalAnimation {
-            let additionalAnimationNodeValue = DefaultAnimatedStickerNodeImpl(lottieSettings: context.lottieRenderingSettings)
+            let additionalAnimationNodeValue = DefaultAnimatedStickerNodeImpl()
             additionalAnimationNode = additionalAnimationNodeValue
             if didTriggerExpandedReaction {
                 if incomingMessage {

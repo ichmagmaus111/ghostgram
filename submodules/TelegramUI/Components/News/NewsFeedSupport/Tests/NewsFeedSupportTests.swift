@@ -80,38 +80,6 @@ final class NewsFeedSupportTests: XCTestCase {
         XCTAssertEqual(resolved[0].messageIds, [album.messageIds[1]])
     }
 
-    // MARK: swiping between the tabs
-
-    func testPagerFlickGoesItsOwnWay() {
-        XCTAssertEqual(newsPagerSettledIndex(currentIndex: 0, pageCount: 2, translation: -20.0, velocity: -300.0, width: 400.0), 1)
-        XCTAssertEqual(newsPagerSettledIndex(currentIndex: 1, pageCount: 2, translation: 20.0, velocity: 300.0, width: 400.0), 0)
-        // A flick back cancels a long drag.
-        XCTAssertEqual(newsPagerSettledIndex(currentIndex: 0, pageCount: 2, translation: -300.0, velocity: 300.0, width: 400.0), 0)
-    }
-
-    // Peer Info's version of this rule sends a slow release past half the width back the way it came.
-    func testPagerSlowReleaseGoesOnPastHalfTheWidth() {
-        XCTAssertEqual(newsPagerSettledIndex(currentIndex: 0, pageCount: 2, translation: -250.0, velocity: 0.0, width: 400.0), 1)
-        XCTAssertEqual(newsPagerSettledIndex(currentIndex: 1, pageCount: 2, translation: 250.0, velocity: 0.0, width: 400.0), 0)
-        XCTAssertEqual(newsPagerSettledIndex(currentIndex: 0, pageCount: 2, translation: -150.0, velocity: 0.0, width: 400.0), 0)
-    }
-
-    func testPagerStaysWithinThePages() {
-        XCTAssertEqual(newsPagerSettledIndex(currentIndex: 1, pageCount: 2, translation: -20.0, velocity: -300.0, width: 400.0), 1)
-        XCTAssertEqual(newsPagerSettledIndex(currentIndex: 0, pageCount: 2, translation: 20.0, velocity: 300.0, width: 400.0), 0)
-    }
-
-    // Each list keeps its own position, so mid-swipe the header is between the two lists' folds.
-    func testPagerHeaderBlendsTheTwoFolds() {
-        XCTAssertEqual(newsPagerHeaderOffset(current: 0.0, next: 300.0, progress: 0.5, foldHeight: 54.0), 27.0)
-        XCTAssertEqual(newsPagerHeaderOffset(current: 10.0, next: 300.0, progress: 0.0, foldHeight: 54.0), 10.0)
-        XCTAssertEqual(newsPagerHeaderOffset(current: 10.0, next: 300.0, progress: 1.0, foldHeight: 54.0), 54.0)
-    }
-
-    func testPagerHeaderIgnoresOverscrollAndCountsAnUnloadedTopAsFolded() {
-        XCTAssertEqual(newsPagerHeaderOffset(current: -40.0, next: nil, progress: 0.5, foldHeight: 54.0), 27.0)
-    }
-
     // MARK: For you interests block
 
     // The test server sends an empty For you without the block, which left no way to pick interests.
@@ -135,8 +103,13 @@ final class NewsFeedSupportTests: XCTestCase {
 
     // MARK: For you list status
 
+    // Cached posts must appear without the placeholders' fade and the rows' cascade: nothing shows until they are read.
+    func testForYouShowsNothingUntilTheCachedFeedIsRead() {
+        XCTAssertEqual(newsForYouListStatus(hasPosts: false, didLoadSnapshot: false, isLoadingMore: false, isExhausted: false, hasError: false), .awaitingSnapshot)
+        XCTAssertEqual(newsForYouListStatus(hasPosts: false, didLoadSnapshot: false, isLoadingMore: true, isExhausted: false, hasError: false), .awaitingSnapshot)
+    }
+
     func testForYouLoadingShowsPlaceholders() {
-        XCTAssertEqual(newsForYouListStatus(hasPosts: false, didLoadSnapshot: false, isLoadingMore: false, isExhausted: false, hasError: false), .placeholders)
         XCTAssertEqual(newsForYouListStatus(hasPosts: false, didLoadSnapshot: true, isLoadingMore: true, isExhausted: false, hasError: false), .placeholders)
         XCTAssertEqual(newsForYouListStatus(hasPosts: false, didLoadSnapshot: true, isLoadingMore: false, isExhausted: false, hasError: true), .error)
     }
@@ -170,13 +143,14 @@ final class NewsFeedSupportTests: XCTestCase {
         XCTAssertNil(newsNewestFullyVisiblePosition(rows: rows, viewport: viewport))
     }
 
-    // MARK: dev gate and kill switch
+    // MARK: the news_feed switch and Premium
 
+    // `dev` stays in the fixture to show the gate does not read it.
     private func configuration(_ value: JSON?, dev: Double? = 1.0) -> AppConfiguration {
         var configuration = AppConfiguration.defaultValue
         var data: [String: JSON] = [:]
         if let value {
-            data[newsFeedEnabledAppConfigurationKey] = value
+            data[newsFeedAppConfigurationKey] = value
         }
         if let dev {
             data["dev"] = .number(dev)
@@ -188,39 +162,90 @@ final class NewsFeedSupportTests: XCTestCase {
     }
 
     // The app-config rule, as it applies once the feed API is compiled in.
-    private func isEnabled(_ configuration: AppConfiguration) -> Bool {
-        return isNewsFeedEnabled(appConfiguration: configuration, apiIsAvailable: true)
+    private func isEnabled(_ configuration: AppConfiguration, isPremium: Bool = false) -> Bool {
+        return isNewsFeedEnabled(appConfiguration: configuration, isPremium: isPremium, apiIsAvailable: true)
     }
 
-    func testNewsIsForDevOnly() {
-        XCTAssertFalse(self.isEnabled(AppConfiguration.defaultValue))
-        XCTAssertFalse(self.isEnabled(self.configuration(nil, dev: nil)))
-        XCTAssertFalse(self.isEnabled(self.configuration(nil, dev: 0.0)))
-        XCTAssertTrue(self.isEnabled(self.configuration(nil, dev: 1.0)))
-        // The kill switch alone does not enable it.
-        XCTAssertFalse(self.isEnabled(self.configuration(.bool(true), dev: nil)))
+    private let devValues: [Double?] = [nil, 0.0, 1.0]
+
+    func testTheKeyIsNewsFeed() {
+        XCTAssertEqual(newsFeedAppConfigurationKey, "news_feed")
     }
 
-    func testKillSwitchFollowsABool() {
-        XCTAssertFalse(self.isEnabled(self.configuration(.bool(false))))
-        XCTAssertTrue(self.isEnabled(self.configuration(.bool(true))))
+    func testAccessParsesTheThreeStrings() {
+        XCTAssertEqual(newsFeedAccess(appConfiguration: self.configuration(.string("enabled"))), .enabled)
+        XCTAssertEqual(newsFeedAccess(appConfiguration: self.configuration(.string("premium"))), .premium)
+        XCTAssertEqual(newsFeedAccess(appConfiguration: self.configuration(.string("disabled"))), .disabled)
+        XCTAssertNil(newsFeedAccess(appConfiguration: AppConfiguration.defaultValue))
+        XCTAssertNil(newsFeedAccess(appConfiguration: self.configuration(nil)))
+        XCTAssertNil(newsFeedAccess(appConfiguration: self.configuration(.string("Enabled"))))
+        XCTAssertNil(newsFeedAccess(appConfiguration: self.configuration(.string("beta"))))
+        XCTAssertNil(newsFeedAccess(appConfiguration: self.configuration(.bool(true))))
+        XCTAssertNil(newsFeedAccess(appConfiguration: self.configuration(.number(1.0))))
     }
 
-    func testKillSwitchParsesNumbersAndIgnoresOtherTypes() {
-        XCTAssertFalse(self.isEnabled(self.configuration(.number(0.0))))
-        XCTAssertTrue(self.isEnabled(self.configuration(.number(1.0))))
-        XCTAssertTrue(self.isEnabled(self.configuration(.string("false"))))
+    // `enabled`: every account, Premium or not, dev or not.
+    func testEnabledIsForEveryAccount() {
+        for dev in self.devValues {
+            for isPremium in [false, true] {
+                XCTAssertTrue(self.isEnabled(self.configuration(.string("enabled"), dev: dev), isPremium: isPremium))
+            }
+        }
     }
 
-    // Layer 232 parks the feed API: News stays off whatever the app config says.
+    // `premium`: Premium accounts only, dev ones as any other.
+    func testPremiumIsForPremiumAccounts() {
+        for dev in self.devValues {
+            let configuration = self.configuration(.string("premium"), dev: dev)
+            XCTAssertTrue(self.isEnabled(configuration, isPremium: true))
+            XCTAssertFalse(self.isEnabled(configuration, isPremium: false))
+        }
+    }
+
+    // `disabled`: no account, dev ones included.
+    func testDisabledIsForNobody() {
+        for dev in self.devValues {
+            for isPremium in [false, true] {
+                XCTAssertFalse(self.isEnabled(self.configuration(.string("disabled"), dev: dev), isPremium: isPremium))
+            }
+        }
+    }
+
+    // Without a known `news_feed`: no account, dev ones included.
+    func testWithoutTheSwitchItIsOff() {
+        let unknown: [JSON?] = [nil, .string("beta"), .string(""), .bool(true), .number(1.0)]
+        for value in unknown {
+            for dev in self.devValues {
+                for isPremium in [false, true] {
+                    XCTAssertFalse(self.isEnabled(self.configuration(value, dev: dev), isPremium: isPremium))
+                }
+            }
+        }
+        XCTAssertFalse(self.isEnabled(AppConfiguration.defaultValue, isPremium: true))
+    }
+
+    // The old key is not read any more.
+    func testTheOldKeyIsIgnored() {
+        for dev in self.devValues {
+            var data: [String: JSON] = ["news_feed_enabled": .bool(true)]
+            if let dev {
+                data["dev"] = .number(dev)
+            }
+            var configuration = AppConfiguration.defaultValue
+            configuration.data = .dictionary(data)
+            XCTAssertFalse(self.isEnabled(configuration, isPremium: true))
+        }
+    }
+
+    // With the feed API parked News stays off, whatever the app config says.
     func testNewsIsOffWhileTheFeedApiIsParked() {
-        XCTAssertFalse(isNewsFeedEnabled(appConfiguration: self.configuration(nil, dev: 1.0), apiIsAvailable: false))
-        XCTAssertFalse(isNewsFeedEnabled(appConfiguration: self.configuration(.bool(true), dev: 1.0), apiIsAvailable: false))
+        XCTAssertFalse(isNewsFeedEnabled(appConfiguration: self.configuration(.string("enabled"), dev: 1.0), isPremium: true, apiIsAvailable: false))
+        XCTAssertFalse(isNewsFeedEnabled(appConfiguration: self.configuration(.string("premium"), dev: nil), isPremium: true, apiIsAvailable: false))
     }
 
-    // Call sites pass no argument: the gate follows the build's feed API.
+    // Call sites pass no `apiIsAvailable`: the gate follows the build's feed API.
     func testTheGateFollowsTheBuildsFeedApi() {
-        XCTAssertEqual(isNewsFeedEnabled(appConfiguration: self.configuration(nil, dev: 1.0)), newsFeedApiIsAvailable)
+        XCTAssertEqual(isNewsFeedEnabled(appConfiguration: self.configuration(.string("enabled"), dev: nil), isPremium: false), newsFeedApiIsAvailable)
     }
 
     // MARK: preview text

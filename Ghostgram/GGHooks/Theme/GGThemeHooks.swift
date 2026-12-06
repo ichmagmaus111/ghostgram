@@ -50,6 +50,10 @@ public struct GGBubbleShape {
     /// nil = upstream (the tail follows `neighbors`); `false` = no tail, the corners stay as the
     /// neighbours make them.
     public var drawsTail: Bool?
+    /// nil = upstream (a hairline); otherwise the width of the outline image's stroke, pt (the
+    /// bubble editor's «Толщина контура», OWN1108). Kept within 3 pt: the image leaves 2 pt around
+    /// the shape and the stroke is centred on its edge.
+    public var outlineWidth: CGFloat? = nil
 }
 
 public extension GGThemeHooks {
@@ -78,6 +82,22 @@ public func ggBubbleDrawsTail(incoming: Bool) -> Bool {
     }
     let (_, _, _, drawsTail) = ggBubbleShape(maxCornerRadius: 16.0, minCornerRadius: 8.0, incoming: incoming, neighbors: .none)
     return drawsTail ?? true
+}
+
+/// The stroke width of a bubble's outline image (`messageBubbleImage(…, onlyOutline: true)`); nil —
+/// upstream's hairline. Images are cached per theme, so this runs once per image.
+func ggBubbleOutlineWidth(incoming: Bool) -> CGFloat? {
+    if GGThemeHooks.bubbleShape.isEmpty {
+        return nil
+    }
+    var shape = GGBubbleShape(maxCornerRadius: 16.0, minCornerRadius: 8.0, neighbors: .none, incoming: incoming, drawsTail: nil)
+    for handler in GGThemeHooks.bubbleShape.handlers {
+        handler(&shape)
+    }
+    guard let width = shape.outlineWidth else {
+        return nil
+    }
+    return min(3.0, max(0.33, width))
 }
 
 private let ggThemeRevisionCounter = Atomic<Int>(value: 0)

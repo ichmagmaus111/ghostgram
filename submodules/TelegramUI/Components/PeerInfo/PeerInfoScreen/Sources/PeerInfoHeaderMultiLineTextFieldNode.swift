@@ -131,6 +131,10 @@ final class PeerInfoHeaderMultiLineTextFieldNode: ASDisplayNode, PeerInfoHeaderT
         if self.textNode.attributedPlaceholderText == nil || !self.textNode.attributedPlaceholderText!.isEqual(to: attributedPlaceholderText) {
             self.textNode.attributedPlaceholderText = attributedPlaceholderText
         }
+        // The field is named by its placeholder, which is hidden once there is text.
+        self.textNode.textView.accessibilityLabel = placeholder
+        self.clearButtonNode.accessibilityLabel = presentationData.strings.WebSearch_RecentSectionClear
+        self.clearButtonNode.accessibilityTraits = .button
         
         if let updateText = updateText {
             let attributedText = NSAttributedString(string: updateText, font: titleFont, textColor: presentationData.theme.list.itemPrimaryTextColor)
@@ -172,6 +176,18 @@ final class PeerInfoHeaderMultiLineTextFieldNode: ASDisplayNode, PeerInfoHeaderT
         return height
     }
     
+    /// The field, then its clear button (the button's frame starts higher, so by frame it would read first).
+    override var accessibilityElements: [Any]? {
+        get {
+            var elements: [Any] = [self.textNode.textView]
+            if !self.clearButtonNode.isHidden {
+                elements.append(self.clearButtonNode.view)
+            }
+            return elements
+        } set(value) {
+        }
+    }
+    
     func editableTextNodeDidBeginEditing(_ editableTextNode: ASEditableTextNode) {
         self.updateClearButtonVisibility()
     }
@@ -184,7 +200,7 @@ final class PeerInfoHeaderMultiLineTextFieldNode: ASDisplayNode, PeerInfoHeaderT
         let isHidden = !self.textNode.isFirstResponder() || self.text.isEmpty
         self.clearIconNode.isHidden = isHidden
         self.clearButtonNode.isHidden = isHidden
-        self.clearButtonNode.isAccessibilityElement = isHidden
+        self.clearButtonNode.isAccessibilityElement = !isHidden
     }
     
     func editableTextNode(_ editableTextNode: ASEditableTextNode, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {

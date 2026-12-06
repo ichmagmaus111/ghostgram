@@ -12,6 +12,7 @@ import TelegramPresentationData
 import DustEffect
 import TooltipUI
 import TelegramNotices
+import ChatMessageItemCommon
 import GGAppearanceSettings // GHOST: no background blur under the message menu
  
 final class ChatMessageContextLocationContentSource: ContextLocationContentSource {
@@ -62,6 +63,21 @@ final class ChatMessageContextExtractedContentSource: ContextExtractedContentSou
             }
         }
         |> distinctUntilChanged
+    }
+    
+    // Bubble mode off: an incoming message lifts on a card on the text column, and the menu and the reactions line up
+    // with its left edge rather than each keeping a distance of its own from the screen edge (spec 5.9).
+    var actionsHorizontalAlignment: ContextActionsHorizontalAlignment {
+        guard let chatController = self.chatController, !chatController.presentationInterfaceState.bubbleCorners.bubbleMode else {
+            return .default
+        }
+        var isMessageOptions = false
+        if case .messageOptions = chatController.presentationInterfaceState.subject {
+            isMessageOptions = true
+        }
+        // A message on the page or a card lifts on a card; service messages lift alone and keep master's placement.
+        let style = chatMessageBubbleStyle(bubbleMode: false, isMessageOptions: isMessageOptions, incoming: self.message.effectivelyIncoming(self.engine.account.peerId), message: self.message._asMessage())
+        return style.isBubbleless ? .left : .default
     }
     
     init(chatController: ChatControllerImpl, chatNode: ChatControllerNode, engine: TelegramEngine, message: EngineMessage, selectAll: Bool, centerVertically: Bool = false, keepDefaultContentTouches: Bool = false, snapshot: Bool = false) {

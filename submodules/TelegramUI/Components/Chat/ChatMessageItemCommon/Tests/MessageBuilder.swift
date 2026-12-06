@@ -32,7 +32,35 @@ func makeUser(id: Int64) -> TelegramUser {
     )
 }
 
-func makeChannel(id: Int64, info: TelegramChannelInfo, flags: TelegramChannelFlags = TelegramChannelFlags(), adminRights: TelegramChatAdminRights? = nil, defaultBannedRights: TelegramChatBannedRights? = nil) -> TelegramChannel {
+func makeBot(id: Int64) -> TelegramUser {
+    return TelegramUser(
+        id: makeUserPeerId(id),
+        accessHash: nil,
+        firstName: "B\(id)",
+        lastName: nil,
+        username: nil,
+        phone: nil,
+        photo: [],
+        botInfo: BotUserInfo(flags: [], inlinePlaceholder: nil),
+        restrictionInfo: nil,
+        flags: UserInfoFlags(),
+        emojiStatus: nil,
+        usernames: [],
+        storiesHidden: nil,
+        nameColor: nil,
+        backgroundEmojiId: nil,
+        profileColor: nil,
+        profileBackgroundEmojiId: nil,
+        subscriberCount: nil,
+        verificationIconFileId: nil
+    )
+}
+
+func makeSecretChat(id: Int64, with userId: Int64) -> TelegramSecretChat {
+    return TelegramSecretChat(id: PeerId(namespace: Namespaces.Peer.SecretChat, id: PeerId.Id._internalFromInt64Value(id)), creationDate: 0, regularPeerId: makeUserPeerId(userId), accessHash: 0, role: .creator, embeddedState: .active, messageAutoremoveTimeout: nil)
+}
+
+func makeChannel(id: Int64, info: TelegramChannelInfo, flags: TelegramChannelFlags = TelegramChannelFlags(), adminRights: TelegramChatAdminRights? = nil, defaultBannedRights: TelegramChatBannedRights? = nil, linkedMonoforumId: PeerId? = nil, verificationIconFileId: Int64? = nil) -> TelegramChannel {
     return TelegramChannel(
         id: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(id)),
         accessHash: nil,
@@ -57,9 +85,9 @@ func makeChannel(id: Int64, info: TelegramChannelInfo, flags: TelegramChannelFla
         emojiStatus: nil,
         approximateBoostLevel: nil,
         subscriptionUntilDate: nil,
-        verificationIconFileId: nil,
+        verificationIconFileId: verificationIconFileId,
         sendPaidMessageStars: nil,
-        linkedMonoforumId: nil
+        linkedMonoforumId: linkedMonoforumId
     )
 }
 
@@ -104,16 +132,19 @@ func makeForwardInfo(author: Peer?, authorSignature: String?, date: Int32, isImp
 /// behavior, not a builder artifact.
 func makeMessage(
     stableId: UInt32 = 1,
+    namespace: MessageId.Namespace = Namespaces.Message.Cloud,
     peer: Peer,
     author: Peer?,
     timestamp: Int32 = 1000,
     isOutgoing: Bool = false,
+    extraFlags: MessageFlags = [],
+    localTags: LocalMessageTags = LocalMessageTags(),
     attributes: [MessageAttribute] = [],
     media: [Media] = [],
     forwardInfo: MessageForwardInfo? = nil,
     extraPeers: [Peer] = []
 ) -> Message {
-    var flags = MessageFlags()
+    var flags = extraFlags
     if !isOutgoing {
         flags.insert(.Incoming)
     }
@@ -130,7 +161,7 @@ func makeMessage(
     return Message(
         stableId: stableId,
         stableVersion: 0,
-        id: MessageId(peerId: peer.id, namespace: Namespaces.Message.Cloud, id: Int32(stableId)),
+        id: MessageId(peerId: peer.id, namespace: namespace, id: Int32(stableId)),
         globallyUniqueId: nil,
         groupingKey: nil,
         groupInfo: nil,
@@ -139,7 +170,7 @@ func makeMessage(
         flags: flags,
         tags: MessageTags(),
         globalTags: GlobalMessageTags(),
-        localTags: LocalMessageTags(),
+        localTags: localTags,
         customTags: [],
         forwardInfo: forwardInfo,
         author: author,

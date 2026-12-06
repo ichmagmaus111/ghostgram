@@ -72,6 +72,9 @@ public final class ShareScreenHostController: ViewController {
         self.navigation.isOpaqueWhenInOverlay = false
         super.init(navigationBarPresentationData: nil)
         self.statusBar.statusBarStyle = .Ignore
+        // VoiceOver: while the sheet is up only the sheet is read (the screen under it is hidden), as for alerts.
+        // Nothing else reads this flag: it is not opacity and does not change what is drawn.
+        self.blocksBackgroundWhenInOverlay = true
         self.navigationPresentation = .default
         screen.navigationPresentation = .default
         self.navigation.setViewControllers([screen], animated: false)
@@ -173,6 +176,7 @@ private final class ShareScreenHeaderComponent: Component {
 
         func update(component: ShareScreenHeaderComponent, availableSize: CGSize, transition: ComponentTransition) -> CGSize {
             self.isUserInteractionEnabled = !component.isHidden
+            self.accessibilityElementsHidden = component.isHidden
             transition.setAlpha(view: self, alpha: component.isHidden ? 0.0 : 1.0)
             transition.setBlur(layer: self.layer, radius: component.isHidden ? 8.0 : 0.0)
             // Keep the sheet's title slot independent of the subtitle's measured width.
@@ -200,6 +204,8 @@ private final class ShareScreenHeaderComponent: Component {
                     }
                 }
                 view.frame = CGRect(x: floorToScreenPixels((size.width - titleSize.width) * 0.5), y: 0.0, width: titleSize.width, height: titleSize.height)
+                // The sheet's title ("Share with", or the opened forum/community) is its heading.
+                view.accessibilityTraits = [.staticText, .header]
             }
             let subtitleFont = Font.regular(12.0)
             var subtitleItems: [AnimatedTextComponent.Item] = []
@@ -272,9 +278,14 @@ private final class ShareScreenHeaderComponent: Component {
 public final class ShareScreen: ViewControllerComponentContainer {
     public typealias Subject = ShareScreenSubject
 
-    public var enqueued: (([EnginePeer.Id], [Int64]) -> Void)?
+    public var sent: (([EnginePeer.Id]) -> Void)?
+    public var enqueued: (([EnginePeer.Id], [Int64]) -> Void)? {
+        didSet { self.sender.enqueued = self.enqueued }
+    }
     public var actionCompleted: (() -> Void)?
     public var linkCopied: ((Int32?) -> Void)?
+    /// The content goes to the system's share sheet.
+    public var externalShareStarted: (() -> Void)?
     public var dismissed: (() -> Void)?
 
     private var context: AccountContext
@@ -290,6 +301,9 @@ public final class ShareScreen: ViewControllerComponentContainer {
     fileprivate private(set) var startAtTimestampEnabled = false
     private let peerDisposable = MetaDisposable()
     private let showSenderNames = ValuePromise<Bool>(true)
+    private var showsSenderNames = true {
+        didSet { self.showSenderNames.set(self.showsSenderNames) }
+    }
     fileprivate let contentReady = Promise<Bool>(false)
     public var shareStory: (() -> Void)? {
         didSet { self.refreshComponent() }
@@ -298,6 +312,7 @@ public final class ShareScreen: ViewControllerComponentContainer {
     fileprivate let externalConfiguration: ShareScreenExternalConfiguration?
     fileprivate var loadingNode: ASDisplayNode?
     fileprivate var captureCaption: (() -> NSAttributedString)?
+    fileprivate var dismissEmojiSearch: (() -> Void)?
     private let accountInUse = MetaDisposable()
     private let completionDisposable = MetaDisposable()
     private var uploadCompleted = false
@@ -472,16 +487,17 @@ public final class ShareScreen: ViewControllerComponentContainer {
             let environment: ShareControllerEnvironment = self.externalConfiguration?.environment ?? ShareControllerAppEnvironment(sharedContext: self.context.sharedContext)
             environment.donateSendMessageIntent(account: ShareControllerAppAccountContext(context: self.context), peerIds: ids)
         }
-        self.sender.enqueued = { [weak self] ids, correlations in
+        self.sender.sent = { [weak self] ids in
             guard let self else { return }
             let haptic = HapticFeedback()
             let hapticDelay = ids.count == 1 && ids.first == self.context.account.peerId ? 0.88 : 0.44
             Queue.mainQueue().after(hapticDelay) {
                 haptic.success()
             }
-            self.enqueued?(ids, correlations)
+            self.sent?(ids)
             self.close()
         }
+        self.sender.enqueued = self.enqueued
         self.sender.externalStatusUpdated = { [weak self] status in self?.updateExternalStatus(status) }
         self.sender.mediaStartTimestamp = self.effectiveStartTimestamp
     }
@@ -492,14 +508,13 @@ public final class ShareScreen: ViewControllerComponentContainer {
 
     fileprivate func presentAccountMenu(source: GlassContextExtractableContainer) {
         guard !self.sender.isSending, let configuration = self.externalConfiguration else { return }
-        source.morphsIntoContextMenu = true
         let data = self.context.sharedContext.currentPresentationData.with { $0 }
         let items: [ContextMenuItem] = configuration.accounts.map { account in
             .custom(AccountPeerContextItem(context: account.context, account: account.context.account, peer: account.peer, action: { [weak self] _, dismiss in
                 dismiss(.default)
                 guard let self, self.context.account.id != account.context.account.id else { return }
                 self.caption = self.captureCaption?() ?? self.caption
-                self.view.endEditing(true)
+                self.endEditing()
                 self.model.updated = nil
                 self.context = account.context
                 self.model = ShareScreenState(context: account.context)
@@ -515,14 +530,22 @@ public final class ShareScreen: ViewControllerComponentContainer {
         self.presentInGlobalOverlay(menu)
     }
 
+    private var showsSenderNameOptions: Bool {
+        return self.externalConfiguration == nil && self.sender.sendsForwards
+    }
+
+    /// "Hide Sender's Name" from the Send button's menu, for whichever send follows: the menu's own or the button's.
+    private var hidesSenderNames: Bool {
+        return self.showsSenderNameOptions && !self.showsSenderNames
+    }
+
     fileprivate func presentSendOptions(source: UIView) {
         guard !self.sender.isSending, !self.model.selection.peers.isEmpty else { return }
         let data = self.context.sharedContext.currentPresentationData.with { $0 }
         let isExternal = self.externalConfiguration != nil
-        let showsSenderNameOptions = !isExternal && self.sender.sendsForwards
+        let showsSenderNameOptions = self.showsSenderNameOptions
         let canSendInHighQuality = self.canSendInHighQuality
-        let showNames = self.showSenderNames
-        let items: Signal<ContextController.Items, NoError> = showNames.get()
+        let items: Signal<ContextController.Items, NoError> = self.showSenderNames.get()
         |> map { [weak self] showNamesValue -> ContextController.Items in
             func sendItem(_ title: String, icon: String, silently: Bool) -> ContextMenuItem {
                 return .action(ContextMenuActionItem(text: title, icon: { theme in
@@ -530,15 +553,14 @@ public final class ShareScreen: ViewControllerComponentContainer {
                 }, action: { _, dismiss in
                     dismiss(.default)
                     guard let self else { return }
-                    self.sender.hidesSenderNames = showsSenderNameOptions && !showNamesValue
-                    self.sender.send(peers: self.model.selection.peers, topics: self.model.selection.topics, caption: self.captureCaption?() ?? self.caption, silently: silently)
+                    self.sender.send(peers: self.model.selection.peers, topics: self.model.selection.topics, caption: self.captureCaption?() ?? self.caption, silently: silently, hidesSenderNames: self.hidesSenderNames)
                 }))
             }
             func checkItem(_ title: String, isChecked: Bool, value: Bool) -> ContextMenuItem {
                 return .action(ContextMenuActionItem(text: title, icon: { theme in
                     isChecked ? generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor) : UIImage()
                 }, action: { _, _ in
-                    showNames.set(value)
+                    self?.showsSenderNames = value
                 }))
             }
             var items: [ContextMenuItem] = []
@@ -563,12 +585,16 @@ public final class ShareScreen: ViewControllerComponentContainer {
         guard let configuration = self.externalConfiguration, !self.uploadCompleted else { return }
         let data = self.context.sharedContext.currentPresentationData.with { $0 }
         if self.loadingNode == nil { self.caption = self.captureCaption?() ?? self.caption }
-        self.view.endEditing(true)
+        self.endEditing()
         let previousNode = self.loadingNode
-        if case let .preparing(long) = status, long, !(self.loadingNode is ShareProlongedLoadingContainerNode) {
-            self.loadingNode = ShareProlongedLoadingContainerNode(theme: data.theme, strings: data.strings, forceNativeAppearance: true, environment: configuration.environment)
-        } else if self.loadingNode == nil {
-            self.loadingNode = ShareLoadingContainerNode(theme: data.theme, forceNativeAppearance: true)
+        // Every send plays the animation; only one that uploads (`.preparing(true)`: photos, videos, larger files)
+        // adds the percentage and the bar. The send's own `.progress` follows text and contacts too, so it says nothing.
+        var displaysProgress = false
+        if case .preparing(true) = status { displaysProgress = true }
+        if let loadingNode = self.loadingNode as? ShareProlongedLoadingContainerNode {
+            if displaysProgress { loadingNode.setDisplaysProgress(true, animated: true) }
+        } else {
+            self.loadingNode = ShareProlongedLoadingContainerNode(theme: data.theme, strings: data.strings, forceNativeAppearance: true, environment: configuration.environment, displaysProgress: displaysProgress)
         }
         let loadingState: ShareLoadingState
         switch status {
@@ -620,12 +646,18 @@ public final class ShareScreen: ViewControllerComponentContainer {
         return self.copyIsLink ? strings.ShareMenu_CopyShareLink : strings.Conversation_ContextMenuCopy
     }
 
+    /// The emoji search field is in the keyboard's window, out of reach of the view's `endEditing`.
+    private func endEditing() {
+        self.dismissEmojiSearch?()
+        self.view.endEditing(true)
+    }
+
     fileprivate func close(animated: Bool = true) {
         guard !self.sender.isEnqueuing, !self.isClosing else { return }
         self.isClosing = true
         self.sender.cancelPreparation(notify: false)
         if animated && self.externalConfiguration == nil {
-            self.view.endEditing(true)
+            self.endEditing()
             self.animateOut.invoke(Action { [weak self] _ in self?.dismiss() })
         } else {
             // The sheet has already completed its interactive dismissal.
@@ -677,7 +709,7 @@ public final class ShareScreen: ViewControllerComponentContainer {
             if self.copyIsLink, let linkCopied = self.linkCopied { linkCopied(self.effectiveStartTimestamp) } else { self.actionCompleted?() }
             self.close()
         } else {
-            self.sender.send(peers: self.model.selection.peers, topics: self.model.selection.topics, caption: caption)
+            self.sender.send(peers: self.model.selection.peers, topics: self.model.selection.topics, caption: caption, hidesSenderNames: self.hidesSenderNames)
         }
     }
 
@@ -710,13 +742,25 @@ public final class ShareScreen: ViewControllerComponentContainer {
         }, completed: { [weak self] in self?.isSaving = false }))
     }
 
+    /// Content that went to another app through the system's share sheet is shared, so the sheet closes behind it; a
+    /// system sheet the user cancelled leaves it open.
+    static func closesAfterExternalShare(activityType: UIActivity.ActivityType?, completed: Bool) -> Bool {
+        return completed && activityType != nil
+    }
+
     fileprivate func externalShare() {
         guard !self.sender.isSending else { return }
+        if self.externalShareSubject != nil || self.effectiveCopyText != nil {
+            self.externalShareStarted?()
+        }
+        let completion: (UIActivity.ActivityType?, Bool) -> Void = { [weak self] activityType, completed in
+            guard let self, ShareScreen.closesAfterExternalShare(activityType: activityType, completed: completed) else { return }
+            self.close()
+        }
         if let subject = self.externalShareSubject {
-            let controller = self.context.sharedContext.makeShareController(context: self.context, params: ShareControllerParams(subject: subject, externalShare: true, immediateExternalShare: true, shareAsLink: self.shareAsLink))
-            self.present(controller, in: .window(.root))
+            presentExternalShare(context: self.context, subject: subject, shareAsLink: self.shareAsLink, completion: completion)
         } else if let text = self.effectiveCopyText {
-            presentExternalShare(context: self.context, text: text, parentController: self)
+            presentExternalShare(context: self.context, text: text, parentController: self, completion: completion)
         }
     }
 
@@ -745,7 +789,7 @@ public final class ShareScreen: ViewControllerComponentContainer {
         ), elevatedLayout: false, animateInAsReplacement: false, action: { [weak self] action in
             guard let self else { return false }
             if case .undo = action, let navigation = self.navigationController as? NavigationController {
-                self.view.endEditing(true)
+                self.endEditing()
                 let controller = self.context.sharedContext.makePremiumIntroController(context: self.context, source: .settings, forceDark: false, dismissed: nil)
                 controller.navigationPresentation = .modal
                 navigation.pushViewController(controller)
@@ -761,17 +805,18 @@ public final class ShareScreen: ViewControllerComponentContainer {
             return
         }
         if case .community = peer {
-            self.view.endEditing(true)
+            self.endEditing()
             self.model.openCommunity(peer)
         } else if !self.model.selection.contains(peer.id), peer._asPeer().isForumOrMonoForum {
-            self.view.endEditing(true)
+            self.endEditing()
             self.model.openForum(peer)
-        } else if self.model.isSearching && !self.model.query.isEmpty {
+        } else if self.model.isSearching && !self.model.peersQuery.isEmpty {
+            // The rows on screen answer `peersQuery`: a typed query's results may still be on their way.
             if !self.model.selection.contains(peer.id) {
                 self.model.selection.toggle(peer)
             }
             self.model.noteSelectedInSearch(peer)
-            self.view.endEditing(true)
+            self.endEditing()
             self.model.setSearching(false)
         } else {
             self.model.selection.toggle(peer)
@@ -783,7 +828,7 @@ public final class ShareScreen: ViewControllerComponentContainer {
     fileprivate func createGroup(caption: NSAttributedString) {
         guard !self.sender.isSending else { return }
         self.caption = caption
-        self.view.endEditing(true)
+        self.endEditing()
         let users = self.model.selection.peers.filter { peer in
             if case let .user(user) = peer { return user.botInfo == nil && user.id != self.context.account.peerId }
             return false
@@ -929,6 +974,7 @@ private final class ShareScreenComponent: Component {
                 self.panelState.initialCaption = component.initialCaption
             }
             (controller() as? ShareScreen)?.captureCaption = { [weak self] in self?.panelState.caption() ?? NSAttributedString(string: "") }
+            (controller() as? ShareScreen)?.dismissEmojiSearch = { [weak self] in self?.panelState.dismissEmojiSearch() }
             let selected = model.selection.peers
             var subtitle: [AnimatedTextComponent.Item] = []
             if selected.isEmpty {
@@ -1028,7 +1074,9 @@ private final class ShareScreenComponent: Component {
                 slidesOutBottomItem: isEmbedded,
                 animatesAppearance: self.animatesSheetAppearance,
                 scrollsContentWhenCentered: true,
-                centeredSize: environment.metrics.widthClass == .regular ? CGSize(width: min(414.0, availableSize.width - 20.0), height: min(670.0, availableSize.height - 88.0)) : nil,
+                // A centered card where floating panels are shown; iPhone Duo's regular-width unfolded landscape keeps
+                // the phone sheet, in the band beside the strip.
+                centeredSize: environment.presentsFloatingPanels ? CGSize(width: min(414.0, availableSize.width - 20.0), height: min(670.0, availableSize.height - 88.0)) : nil,
                 defaultHeight: sheetDefaultHeight, externalState: self.externalState, animateOut: component.animateOut
             )), environment: {
                 environment
@@ -1065,8 +1113,9 @@ private final class ShareScreenComponent: Component {
                     self.pendingSearchExitExpansion = nil
                     view.setExpansionFraction(expansion, transition: transition)
                 } else if model.isSearching && inputHeightChanged, let previousContentOffset {
-                    // Keyboard changes alter the sheet's collapsed inset. Keep
-                    // the list at the same offset relative to the expanded sheet.
+                    // Locked expanded, the sheet keeps its inset through keyboard
+                    // changes (#210); where it did not, keep the list at the same
+                    // offset relative to the expanded sheet.
                     view.setContentScrollOffset(max(0.0, previousContentOffset), transition: transition)
                 }
             }

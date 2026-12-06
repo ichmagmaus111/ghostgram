@@ -120,7 +120,7 @@ enum GGMessageMenuCustomization {
         var result: [GGMessageMenuEntry] = []
 
         if GGMessagesSettings.menuSaveToCloud.value && canForward && messages[0].id.peerId != accountContext.account.peerId {
-            result.append(GGMessageMenuEntry(position: .bottom, item: .action(ContextMenuActionItem(text: GGStrings.MessageMenu.Menu.saveToCloud, icon: { theme in
+            result.append(GGMessageMenuEntry(position: .bottom, item: .action(ContextMenuActionItem(id: AnyHashable("gg.saveToCloud"), text: GGStrings.MessageMenu.Menu.saveToCloud, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Fave"), color: theme.contextMenu.primaryColor)
             }, action: { _, f in
                 f(.default)
@@ -128,7 +128,7 @@ enum GGMessageMenuCustomization {
             }))))
         }
         if GGMessagesSettings.menuForwardWithoutAuthor.value && canForward {
-            result.append(GGMessageMenuEntry(position: .bottom, item: .action(ContextMenuActionItem(text: GGStrings.MessageMenu.Menu.forwardWithoutAuthor, icon: { theme in
+            result.append(GGMessageMenuEntry(position: .bottom, item: .action(ContextMenuActionItem(id: AnyHashable("gg.forwardWithoutAuthor"), text: GGStrings.MessageMenu.Menu.forwardWithoutAuthor, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Forward"), color: theme.contextMenu.primaryColor)
             }, action: { _, f in
                 f(.default)
@@ -230,7 +230,7 @@ enum GGMessageMenuCustomization {
             return nil
         }
         let channelId = channel.id
-        return .action(ContextMenuActionItem(text: GGStrings.MessageMenu.Menu.restrict, icon: { theme in
+        return .action(ContextMenuActionItem(id: AnyHashable("gg.restrict"), text: GGStrings.MessageMenu.Menu.restrict, icon: { theme in
             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Restrict"), color: theme.contextMenu.primaryColor)
         }, action: { _, f in
             f(.default)

@@ -26,7 +26,8 @@ enum GGDownloadStatusViews {
             guard GGCallsMediaSettings.statusInChatList.value, !rowContext.isArchive, let peer = rowContext.peer else {
                 return nil
             }
-            guard let status = GGDownloadStatusService.existing(accountId: rowContext.context.account.id)?.status(peerId: peer.id) else {
+            // A forum topic's row shows only that topic's downloads (2026-11-09: one download showed in every topic).
+            guard let status = GGDownloadStatusService.existing(accountId: rowContext.context.account.id)?.status(peerId: peer.id, threadId: rowContext.threadId) else {
                 return nil
             }
             let presentationData = rowContext.context.sharedContext.currentPresentationData.with { $0 }
@@ -97,7 +98,7 @@ final class GGDownloadRowProgressView: UIView {
             return
         }
         let existing = objc_getAssociatedObject(layout.node, &ggDownloadRowViewKey) as? GGDownloadRowProgressView
-        guard GGCallsMediaSettings.statusInChatList.value, let peer = layout.peer, let itemNode = layout.node as? ChatListItemNode, let service = GGDownloadStatusService.existing(accountId: layout.context.account.id), service.status(peerId: peer.id) != nil else {
+        guard GGCallsMediaSettings.statusInChatList.value, let peer = layout.peer, let itemNode = layout.node as? ChatListItemNode, let service = GGDownloadStatusService.existing(accountId: layout.context.account.id), service.status(peerId: peer.id, threadId: layout.threadId) != nil else {
             existing?.detach()
             return
         }
@@ -119,7 +120,7 @@ final class GGDownloadRowProgressView: UIView {
             container.addSubview(view)
         }
         let presentationData = layout.context.sharedContext.currentPresentationData.with { $0 }
-        view.setup(service: service, peerId: peer.id, theme: presentationData.theme, fontSize: presentationData.listsFontSize.itemListBaseFontSize)
+        view.setup(service: service, peerId: peer.id, threadId: layout.threadId, theme: presentationData.theme, fontSize: presentationData.listsFontSize.itemListBaseFontSize)
         // The text node has two lines: the file name and an empty one held for this view.
         let textFrame = textNode.frame
         let lineHeight = floor(textFrame.height / 2.0)
@@ -136,6 +137,7 @@ final class GGDownloadRowProgressView: UIView {
     private let percentLabel = UILabel()
     private let disposable = MetaDisposable()
     private var peerId: EnginePeer.Id?
+    private var threadId: Int64?
     private var status: GGDownloadPeerStatus?
 
     override init(frame: CGRect) {
@@ -160,21 +162,23 @@ final class GGDownloadRowProgressView: UIView {
     func detach() {
         self.disposable.set(nil)
         self.peerId = nil
+        self.threadId = nil
         self.status = nil
         self.removeFromSuperview()
     }
 
-    func setup(service: GGDownloadStatusService, peerId: EnginePeer.Id, theme: PresentationTheme, fontSize: CGFloat) {
+    func setup(service: GGDownloadStatusService, peerId: EnginePeer.Id, threadId: Int64?, theme: PresentationTheme, fontSize: CGFloat) {
         self.trackLayer.backgroundColor = theme.chatList.messageTextColor.withAlphaComponent(0.15).cgColor
         self.fillLayer.backgroundColor = theme.list.itemAccentColor.cgColor
         self.percentLabel.font = Font.regular(floor(fontSize * 13.0 / 17.0))
         self.percentLabel.textColor = theme.chatList.messageTextColor.withAlphaComponent(0.6)
-        if self.peerId == peerId {
+        if self.peerId == peerId && self.threadId == threadId {
             return
         }
         self.peerId = peerId
-        self.status = service.status(peerId: peerId)
-        self.disposable.set((service.statusSignal(peerId: peerId)
+        self.threadId = threadId
+        self.status = service.status(peerId: peerId, threadId: threadId)
+        self.disposable.set((service.statusSignal(peerId: peerId, threadId: threadId)
         |> deliverOnMainQueue).start(next: { [weak self] status in
             guard let strongSelf = self else {
                 return

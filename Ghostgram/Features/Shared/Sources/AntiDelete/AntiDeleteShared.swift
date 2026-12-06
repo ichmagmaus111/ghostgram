@@ -27,6 +27,10 @@ public enum GGAntiDeleteShared {
         GGUpdateHooks.messageWillBeEdited.register({ request, attributes in
             return GGAntiDeleteCapture.messageWillBeEdited(request, attributes)
         })
+        // Telegram 13.2: a history fill does not ask the server again about what is kept already.
+        GGUpdateHooks.keptMessages.register({ transaction, accountPeerId, ids in
+            return GGAntiDeleteCapture.keptMessages(transaction: transaction, accountPeerId: accountPeerId, ids: ids)
+        })
         // A message stored again from the server (holes, validation) keeps its local attributes.
         GGMessageAttributeHooks.mergeAttributes.register({ previous, updated in
             GGAntiDeleteCapture.carryOverLocalAttributes(from: previous, into: &updated)

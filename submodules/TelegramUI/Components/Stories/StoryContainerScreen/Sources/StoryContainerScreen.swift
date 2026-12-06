@@ -310,6 +310,11 @@ private final class StoryContainerScreenComponent: Component {
         
         let tintLayer = SimpleGradientLayer()
         
+        // Holds the item set's transitionCloneContainerView in transitionCloneMasterView at the item set's frame. The
+        // clones are laid out in the item set's coordinates, which coincide with the container's only when the item set
+        // fills it: not for the card (iPad, unfolded iPhone Duo), nor beside iPhone Duo's side strip.
+        let transitionCloneHostView: UIView
+        
         var rotationFraction: CGFloat?
         
         override static var layerClass: AnyClass {
@@ -317,6 +322,9 @@ private final class StoryContainerScreenComponent: Component {
         }
         
         override init(frame: CGRect) {
+            self.transitionCloneHostView = UIView()
+            self.transitionCloneHostView.isUserInteractionEnabled = false
+            
             super.init(frame: frame)
             
             self.tintLayer.opacity = 0.0
@@ -355,7 +363,7 @@ private final class StoryContainerScreenComponent: Component {
         }
     }
 
-    final class View: UIView, UIGestureRecognizerDelegate {
+    final class View: UIView, UIGestureRecognizerDelegate, StoryAccessibilityPeerNavigating {
         private var component: StoryContainerScreenComponent? {
             didSet {
                 if self.component != nil {
@@ -372,6 +380,11 @@ private final class StoryContainerScreenComponent: Component {
         
         private let backgroundLayer: SimpleLayer
         private let backgroundEffectView: BlurredBackgroundView
+        /// iPhone Duo: takes the touches in the side strip beside the stories' band, which only the backdrop layer
+        /// covers, and taps there as the card layout's backdrop does (#258).
+        private let sideStripView: UIView
+        /// The stories' band when they keep to one (iPhone Duo's folded screen), else nil.
+        private var itemSetsBand: CGRect?
         
         private let focusedItem = ValuePromise<EngineStoryId?>(nil, ignoreRepeated: true)
         private var stateValue: StoryContentContextState?
@@ -389,6 +402,8 @@ private final class StoryContainerScreenComponent: Component {
         
         private var itemSetPinchState: StoryItemSetContainerComponent.PinchState?
         private var itemSetPanState: ItemSetPanState?
+        /// The story whose dismiss pan a swipe beside it (`addSideAreaDismissPan`) drives, from its start to its end.
+        private weak var sideAreaDismissPanTarget: StoryItemSetContainerComponent.View?
         private var isHoldingTouch: Bool = false
         
         private var transitionCloneMasterView: UIView
@@ -452,6 +467,12 @@ private final class StoryContainerScreenComponent: Component {
             
             self.backgroundEffectView = BlurredBackgroundView(color: UIColor(rgb: 0x000000, alpha: 0.9), enableBlur: true)
             self.backgroundEffectView.layer.zPosition = -1001.0
+            
+            self.sideStripView = UIView()
+            // A layer that renders nothing gets no real touches (docs/ios27-windows-and-touches.md).
+            self.sideStripView.layer.contents = generateImage(CGSize(width: 1.0, height: 1.0), opaque: false, rotatedContext: { size, context in
+                context.clear(CGRect(origin: CGPoint(), size: size))
+            })?.cgImage
             
             let transitionCloneMasterView = UIView()
             transitionCloneMasterView.isHidden = true
@@ -646,8 +667,13 @@ private final class StoryContainerScreenComponent: Component {
             }
             self.addGestureRecognizer(pinchRecognizer)
             
+            // The story's own dismiss pan never sees the touches the backdrop beside the card takes (`hitTest`).
+            self.addSideAreaDismissPan(to: self.backgroundEffectView)
+            
             let tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(self.tapGesture(_:)))
             self.backgroundEffectView.addGestureRecognizer(tapGestureRecognizer)
+            self.sideStripView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.tapGesture(_:))))
+            self.addSideAreaDismissPan(to: self.sideStripView)
             
             let muteMonitor = MuteMonitor(updated: { [weak self] isMuteSwitchOn in
                 Queue.mainQueue().async {
@@ -949,6 +975,50 @@ private final class StoryContainerScreenComponent: Component {
             }
         }
         
+        /// A swipe on `view`, which takes the touches beside the story (the backdrop beside the card, iPhone Duo's side
+        /// strip beside the band), in the side area (`storyViewerSideAreaContains`) drives the focused story's dismiss
+        /// pan as a swipe on the story does (#269): down closes the viewer, up opens the reply input or the view lists.
+        private func addSideAreaDismissPan(to view: UIView) {
+            view.addGestureRecognizer(InteractiveTransitionGestureRecognizer(target: self, action: #selector(self.sideAreaDismissPanGesture(_:)), allowedDirections: { [weak self, weak view] point in
+                guard let self, let view, !self.isAnimatingOut, !self.isDisplayingInteractionGuide else {
+                    return []
+                }
+                guard let stateValue = self.stateValue, let slice = stateValue.slice, let itemSetView = self.visibleItemSetViews[slice.peer.id], let itemSetComponentView = itemSetView.view.view as? StoryItemSetContainerComponent.View else {
+                    return []
+                }
+                if !storyViewerSideAreaContains(point: view.convert(point, to: itemSetView.superview), story: itemSetView.frame) {
+                    return []
+                }
+                // One finger drives the pan at a time: not while one on the story drives it. While this recognizer
+                // drives, a second finger here gets the story's answer, as a second finger on the story does.
+                if itemSetComponentView.isDismissPanDriven(elsewhereThan: view) {
+                    return []
+                }
+                return itemSetComponentView.dismissPanAllowedDirections(point: view.convert(point, to: itemSetComponentView))
+            }))
+        }
+        
+        @objc private func sideAreaDismissPanGesture(_ recognizer: UIPanGestureRecognizer) {
+            if case .began = recognizer.state {
+                if let stateValue = self.stateValue, let slice = stateValue.slice, let itemSetView = self.visibleItemSetViews[slice.peer.id] {
+                    self.sideAreaDismissPanTarget = itemSetView.view.view as? StoryItemSetContainerComponent.View
+                }
+            }
+            guard let target = self.sideAreaDismissPanTarget else {
+                return
+            }
+            // The state it arrived in: the story's handler may cancel the recognizer (a swipe up that opens the reply
+            // input), and that cancel still has to reach it, as a later call, to end its pan.
+            let state = recognizer.state
+            target.viewListDismissPanGesture(recognizer)
+            switch state {
+            case .ended, .cancelled:
+                self.sideAreaDismissPanTarget = nil
+            default:
+                break
+            }
+        }
+        
         @objc private func longPressGesture(_ recognizer: StoryLongPressRecognizer) {
             switch recognizer.state {
             case .began:
@@ -971,7 +1041,7 @@ private final class StoryContainerScreenComponent: Component {
         }
         
         @objc private func tapGesture(_ recognizer: UITapGestureRecognizer) {
-            guard case .recognized = recognizer.state else {
+            guard case .recognized = recognizer.state, !(self.isAnimatingOut && recognizer.view === self.sideStripView) else {
                 return
             }
             let location = recognizer.location(in: recognizer.view)
@@ -1000,6 +1070,9 @@ private final class StoryContainerScreenComponent: Component {
                 if !subview.isUserInteractionEnabled || subview.isHidden || subview.alpha == 0.0 {
                     continue
                 }
+                if subview === self.sideStripView {
+                    continue
+                }
                 
                 if subview === self.itemSetsContainerView {
                     if let stateValue = self.stateValue, let slice = stateValue.slice, let itemSetView = self.visibleItemSetViews[slice.peer.id], itemSetView.isUserInteractionEnabled, !itemSetView.isHidden, itemSetView.alpha != 0.0 {
@@ -1012,7 +1085,7 @@ private final class StoryContainerScreenComponent: Component {
                         if self.isCardLayout {
                             if result.isDescendant(of: self.backgroundEffectView) {
                                 if let stateValue = self.stateValue, let slice = stateValue.slice, let itemSetView = self.visibleItemSetViews[slice.peer.id] {
-                                    if point.x < itemSetView.frame.minX || point.x > itemSetView.frame.maxX {
+                                    if storyViewerSideAreaContains(point: point, story: itemSetView.frame) {
                                         return result
                                     }
                                     return itemSetView.view.view
@@ -1022,6 +1095,12 @@ private final class StoryContainerScreenComponent: Component {
                         return result
                     }
                 }
+            }
+            
+            // Also while the viewer closes, when a tap there does nothing (`tapGesture`): the chat list behind it must not
+            // take it either.
+            if self.sideStripView.superview === self, storyViewerSideStripTakesTouch(point: point, bounds: self.bounds, band: self.itemSetsBand) {
+                return self.sideStripView
             }
             
             return nil
@@ -1279,6 +1358,61 @@ private final class StoryContainerScreenComponent: Component {
             }
         }
 
+        /// Where the sideways swipe between authors is allowed (`horizontalPanRecognizer`'s directions): not while the
+        /// interaction guide or the viewers sheet is up; under VoiceOver also not while the story's tap would first close
+        /// something (the reaction picker, the keyboard), which escape closes. Evaluated when VoiceOver asks.
+        private func accessibilityAllowsPeerSwipe() -> Bool {
+            guard let stateValue = self.stateValue, let slice = stateValue.slice, let itemSetView = self.visibleItemSetViews[slice.peer.id], let itemSetComponentView = itemSetView.view.view as? StoryItemSetContainerComponent.View else {
+                return false
+            }
+            if self.isDisplayingInteractionGuide || self.itemSetPanState != nil {
+                return false
+            }
+            if !itemSetComponentView.allowsInteractiveGestures() || !itemSetComponentView.storyAccessibilityCanNavigate() {
+                return false
+            }
+            return true
+        }
+        
+        func accessibilityNeighbourPeers() -> (previous: EnginePeer?, next: EnginePeer?) {
+            guard let stateValue = self.stateValue, stateValue.slice != nil, self.accessibilityAllowsPeerSwipe() else {
+                return (nil, nil)
+            }
+            return (stateValue.previousSlice?.peer, stateValue.nextSlice?.peer)
+        }
+        
+        func accessibilityNavigatePeer(next: Bool) -> Bool {
+            guard let stateValue = self.stateValue, stateValue.slice != nil, self.accessibilityAllowsPeerSwipe() else {
+                return false
+            }
+            // The path `navigate(direction:)` takes past either end of an author's stories: a completed sideways swipe.
+            if next {
+                guard stateValue.nextSlice != nil else {
+                    return false
+                }
+                self.beginHorizontalPan(translation: CGPoint())
+                self.updateHorizontalPan(translation: CGPoint())
+                self.commitHorizontalPan(velocity: CGPoint(x: -200.0, y: 0.0))
+            } else {
+                guard stateValue.previousSlice != nil else {
+                    return false
+                }
+                self.beginHorizontalPan(translation: CGPoint())
+                self.updateHorizontalPan(translation: CGPoint())
+                self.commitHorizontalPan(velocity: CGPoint(x: 200.0, y: 0.0))
+            }
+            return true
+        }
+        
+        func accessibilityFocusShownStory() {
+            Queue.mainQueue().after(0.5, { [weak self] in
+                guard let self, let slice = self.stateValue?.slice, let itemSetView = self.visibleItemSetViews[slice.peer.id], let itemSetComponentView = itemSetView.view.view as? StoryItemSetContainerComponent.View else {
+                    return
+                }
+                UIAccessibility.post(notification: .layoutChanged, argument: itemSetComponentView.storyAccessibilityFocusElement())
+            })
+        }
+        
         fileprivate func navigateWithKeyShortcut(direction: StoryItemSetContainerComponent.NavigationDirection) {
             guard !hasFirstResponder(self) else {
                 return
@@ -1595,6 +1729,17 @@ private final class StoryContainerScreenComponent: Component {
             self.itemSetsContainerView.center = itemSetsContainerFrame.center
             self.itemSetsContainerView.bounds = itemSetsContainerFrame
             self.itemSetsContainerView.clipsToBounds = isItemSetsContainerBand && self.didAnimateIn && !self.isAnimatingOut
+            
+            self.itemSetsBand = isItemSetsContainerBand ? itemSetsContainerFrame : nil
+            if isItemSetsContainerBand {
+                // Full size, as the card layout's backdrop: the tap compares its location with the story's frame.
+                self.sideStripView.frame = CGRect(origin: CGPoint(), size: availableSize)
+                if self.sideStripView.superview !== self {
+                    self.insertSubview(self.sideStripView, belowSubview: self.itemSetsContainerView)
+                }
+            } else if self.sideStripView.superview != nil {
+                self.sideStripView.removeFromSuperview()
+            }
             
             var presentationContextInsets = UIEdgeInsets()
             if !currentSlices.isEmpty, let focusedIndex {
@@ -1925,17 +2070,24 @@ private final class StoryContainerScreenComponent: Component {
                                 //print("init time: \((CFAbsoluteTimeGetCurrent() - startTime) * 1000.0) ms")
                             }
                             itemSetView.isHidden = isItemSetsContainerBand && self.isAnimatingOut && i != focusedIndex
+                            // VoiceOver reads only the focused peer's stories: the neighbours kept for the cube
+                            // transition are not on screen.
+                            itemSetView.accessibilityElementsHidden = i != focusedIndex
                             if itemSetComponentView.superview == nil {
                                 itemSetView.tintLayer.isDoubleSided = false
                                 itemSetComponentView.layer.isDoubleSided = false
                                 itemSetView.addSubview(itemSetComponentView)
                                 itemSetView.layer.addSublayer(itemSetView.tintLayer)
                                 
-                                self.transitionCloneMasterView.addSubview(itemSetComponentView.transitionCloneContainerView)
+                                self.transitionCloneMasterView.addSubview(itemSetView.transitionCloneHostView)
+                                itemSetView.transitionCloneHostView.addSubview(itemSetComponentView.transitionCloneContainerView)
                             }
                             
                             itemSetTransition.setPosition(view: itemSetView, position: itemFrame.center.offsetBy(dx: 0.0, dy: dismissPanOffset))
                             itemSetTransition.setBounds(view: itemSetView, bounds: CGRect(origin: CGPoint(), size: itemFrame.size))
+                            
+                            itemSetTransition.setPosition(view: itemSetView.transitionCloneHostView, position: itemFrame.center.offsetBy(dx: 0.0, dy: dismissPanOffset))
+                            itemSetTransition.setBounds(view: itemSetView.transitionCloneHostView, bounds: CGRect(origin: CGPoint(), size: itemFrame.size))
                             
                             itemSetTransition.setPosition(view: itemSetComponentView, position: CGRect(origin: CGPoint(), size: itemFrame.size).center)
                             itemSetTransition.setBounds(view: itemSetComponentView, bounds: CGRect(origin: CGPoint(), size: itemFrame.size))
@@ -2056,6 +2208,7 @@ private final class StoryContainerScreenComponent: Component {
                     removedIds.append(id)
                     itemSetView.view.parentState = nil
                     itemSetView.removeFromSuperview()
+                    itemSetView.transitionCloneHostView.removeFromSuperview()
                     
                     if let view = itemSetView.view.view as? StoryItemSetContainerComponent.View {
                         view.saveDraft()
@@ -2278,9 +2431,27 @@ public class StoryContainerScreen: ViewControllerComponentContainer, KeyShortcut
 
     public var keyShortcuts: [KeyShortcut] {
         if self.isViewLoaded, hasFirstResponder(self.view) {
-            return []
+            // Typing a reply: Escape only puts the keyboard away. The viewer is the screen on top either way, so the
+            // key never reaches the chat or list under it.
+            return [
+                KeyShortcut(
+                    input: UIKeyCommand.inputEscape,
+                    action: { [weak self] in
+                        self?.view.endEditing(true)
+                    }
+                )
+            ]
         }
         var keyShortcuts: [KeyShortcut] = []
+        // Escape closes the viewer, the screen on top.
+        keyShortcuts.append(
+            KeyShortcut(
+                input: UIKeyCommand.inputEscape,
+                action: { [weak self] in
+                    self?.dismiss()
+                }
+            )
+        )
         keyShortcuts.append(
             KeyShortcut(
                 title: "",

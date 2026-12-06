@@ -135,6 +135,10 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
     private let strings: PresentationStrings
     
     public let micButtonBackgroundView: GlassBackgroundView
+    /// The send capsule's width; 40 unless the host sets its own (the agent composer's is 42).
+    public var sendButtonWidth: CGFloat = 40.0
+    /// The mic sits inside a glass container (the agent composer) and draws no circle of its own.
+    public var hidesMicBackground = false
     public let micButtonTintMaskView: UIImageView
     public let micButton: ChatTextInputMediaRecordingButton
     public let stopButtonIcon: GlassBackgroundView.ContentImageView
@@ -142,6 +146,24 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
     
     public let sendContainerNode: ASDisplayNode
     public let sendButtonBackgroundView: UIImageView
+    /// The send button is tinted glass: its light, drawn (it sits in the field's glass, where real glass shows nothing).
+    /// It goes with `sendButtonBackgroundView`, so the live glass of bubble-free mode, which hides that, has none.
+    private let sendButtonHighlightLayer: TintedGlassHighlightLayer
+    // Bubble mode off: the send button is a blue glass circle, in a glass container of its own (the panel's would fuse
+    // it into the input field's glass, smearing the blue over the field's gray). Made lazily; the flat
+    // `sendButtonBackgroundView` stays for the paid (stars) button.
+    private var sendButtonGlassContainer: GlassBackgroundContainerView?
+    private var sendButtonGlassView: GlassBackgroundView?
+    private var sendButtonGlassIsVisible = false
+    private var sendButtonGlassParams: (size: CGSize, isDark: Bool, tintColor: GlassBackgroundView.TintColor, isEnabled: Bool)?
+    public private(set) var sendButtonGlassTintColor: UIColor?
+    public var sendButtonGlassFrame: CGRect? {
+        guard self.sendButtonGlassTintColor != nil, let container = self.sendButtonGlassContainer else {
+            return nil
+        }
+        return container.convert(container.bounds, to: self.view)
+    }
+    private var sendButtonGlassIconCache: (source: UIImage, image: UIImage)?
     private var sendButtonBackgroundImageDiameter: CGFloat?
     private var sendButtonBackgroundEffectLayer: StarsParticleEffectLayer?
     public let sendButton: HighlightTrackingButtonNode
@@ -160,6 +182,11 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
     public var sendButtonLongPressed: ((ASDisplayNode, ContextGesture) -> Void)?
     
     private var gestureRecognizer: ContextGesture?
+    // From the long press opening the send menu until the finger lifts, the button stays pressed in, although the
+    // gesture cancels its touch: the menu opens only once its data has loaded, up to a few frames later, and its copy
+    // of the button takes over from the pressed-in size. Released at once, the button would grow back meanwhile and the
+    // copy then jump back down.
+    private var holdsSendButtonPress = false
     public var sendButtonLongPressEnabled = false {
         didSet {
             self.gestureRecognizer?.isEnabled = self.sendButtonLongPressEnabled
@@ -175,7 +202,16 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
     
     public var customSendColor: UIColor?
     public var isSendDisabled: Bool = false
-    
+    /// Something else draws the send glyph for now (dictation keeps its wave lines there).
+    public var sendIconHidden: Bool = false {
+        didSet {
+            if self.sendIconHidden != oldValue, self.textNode.isHidden {
+                self.sendButton.imageNode.layer.removeAnimation(forKey: "opacity")
+                self.sendButton.imageNode.alpha = self.sendIconHidden ? 0.0 : (self.isSendDisabled ? 0.4 : 1.0)
+            }
+        }
+    }
+
     private var slowmodeProgressTimestamp: (duration: Int32, timestamp: Int32)?
     private var slowmodeProgressTimer: Foundation.Timer?
     private var slowmodeProgressLayer: SimpleShapeLayer?
@@ -212,6 +248,8 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         self.sendButtonBackgroundView = UIImageView()
         // The image is (re)generated in `updateLayout` for the frame's `min(width, height)`, so the capsule's
         // radius is always half its shorter side rather than a baked-in constant.
+        self.sendButtonHighlightLayer = TintedGlassHighlightLayer()
+        self.sendButtonBackgroundView.layer.addSublayer(self.sendButtonHighlightLayer)
         self.sendButton = HighlightTrackingButtonNode(pointerStyle: nil)
         
         self.textNode = ImmediateAnimatedCountLabelNode()
@@ -244,8 +282,8 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
                 } else {
                     if highlighted {
                         strongSelf.sendContainerNode.layer.animateScale(from: 1.0, to: 0.75, duration: 0.4, removeOnCompletion: false)
-                    } else if let presentationLayer = strongSelf.sendContainerNode.layer.presentation() {
-                        strongSelf.sendContainerNode.layer.animateScale(from: CGFloat((presentationLayer.value(forKeyPath: "transform.scale.y") as? NSNumber)?.floatValue ?? 1.0), to: 1.0, duration: 0.25, removeOnCompletion: false)
+                    } else if !strongSelf.holdsSendButtonPress {
+                        strongSelf.animateSendButtonPressOut()
                     }
                 }
             }
@@ -287,13 +325,34 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
             guard let strongSelf = self else {
                 return
             }
+            strongSelf.holdsSendButtonPress = true
             strongSelf.sendButtonLongPressed?(strongSelf, recognizer)
+        }
+        // After activation the gesture reports `.ended` once, when the finger lifts or the gesture is cancelled.
+        gestureRecognizer.activationProgress = { [weak self] _, transition in
+            guard let self, case .ended = transition, self.holdsSendButtonPress else {
+                return
+            }
+            self.holdsSendButtonPress = false
+            self.animateSendButtonPressOut()
         }
         
         self.micButtonPointerInteraction = PointerInteraction(view: self.micButton, style: .circle(36.0))
         self.sendButtonPointerInteraction = PointerInteraction(view: self.sendButton.view, customInteractionView: self.sendButtonBackgroundView, style: .lift)
     }
     
+    private func animateSendButtonPressOut() {
+        guard let presentationLayer = self.sendContainerNode.layer.presentation() else {
+            return
+        }
+        self.sendContainerNode.layer.animateScale(from: CGFloat((presentationLayer.value(forKeyPath: "transform.scale.y") as? NSNumber)?.floatValue ?? 1.0), to: 1.0, duration: 0.25, removeOnCompletion: false)
+    }
+
+    public var sendButtonDisplayScale: CGFloat? {
+        let layer = self.sendContainerNode.layer.presentation() ?? self.sendContainerNode.layer
+        return ((layer.value(forKeyPath: "transform.scale.y") as? NSNumber)?.doubleValue).flatMap { CGFloat($0) }
+    }
+
     public func updateTheme(theme: PresentationTheme, wallpaper: TelegramWallpaper) {
         self.micButton.updateTheme(theme: theme)
         self.expandMediaInputButtonIcon.tintColor = theme.chat.inputPanel.panelControlColor
@@ -312,11 +371,48 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         }
     }
     
+    /// Bubble mode off: whether the send button is glass (not a paid one, which keeps its own colour).
+    public func usesSendButtonGlass(interfaceState: ChatPresentationInterfaceState) -> Bool {
+        return !interfaceState.bubbleCorners.bubbleMode && self.customSendColor == nil
+    }
+    
+    /// System glass does not follow its container's alpha, so the panel shows and hides the glass together with
+    /// `sendContainerNode` through this, and the glass dissolves on its own.
+    public func updateSendButtonGlassVisibility(_ isVisible: Bool, transition: ContainedViewLayoutTransition) {
+        if self.sendButtonGlassIsVisible == isVisible {
+            return
+        }
+        self.sendButtonGlassIsVisible = isVisible
+        self.applySendButtonGlass(transition: ComponentTransition(transition))
+    }
+    
+    private func applySendButtonGlass(transition: ComponentTransition) {
+        guard let params = self.sendButtonGlassParams, let glassView = self.sendButtonGlassView else {
+            return
+        }
+        glassView.update(size: params.size, cornerRadius: min(params.size.width, params.size.height) * 0.5, isDark: params.isDark, tintColor: params.tintColor, isInteractive: false, isVisible: params.isEnabled && self.sendButtonGlassIsVisible, transition: transition)
+    }
+    
+    /// The send glyph drawn white on the blue glass (a theme's glyph is dark when its accent is white).
+    public func sendButtonGlassIcon(_ image: UIImage?, interfaceState: ChatPresentationInterfaceState) -> UIImage? {
+        guard let image, self.usesSendButtonGlass(interfaceState: interfaceState) else {
+            return image
+        }
+        if let cache = self.sendButtonGlassIconCache, cache.source === image {
+            return cache.image
+        }
+        guard let tinted = generateTintedImage(image: image, color: .white) else {
+            return image
+        }
+        self.sendButtonGlassIconCache = (image, tinted)
+        return tinted
+    }
+    
     public func updateLayout(size: CGSize, isMediaInputExpanded: Bool, showTitle: Bool, currentMessageEffectId: Int64?, transition: ContainedViewLayoutTransition, interfaceState: ChatPresentationInterfaceState) -> CGSize {
         self.validLayout = size
         
         var innerSize = size
-        innerSize.width = 40.0 + 3.0 * 2.0
+        innerSize.width = self.sendButtonWidth + 3.0 * 2.0
         
         let defaultGlassTintColor: GlassBackgroundView.TintColor
         if case .clear = interfaceState.preferredGlassType {
@@ -378,7 +474,7 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         // does not follow its view's alpha (the panel's fade-out leaves it on screen, under the translucent blob), so
         // it is dissolved through the glass itself.
         let isRecording = interfaceState.inputTextPanelState.mediaRecordingState != nil
-        self.micButtonBackgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark:  interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: true, isVisible: !isRecording, transition: ComponentTransition(transition))
+        self.micButtonBackgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark:  interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: true, isVisible: !isRecording && !self.hidesMicBackground, transition: ComponentTransition(transition))
         
         transition.updatePosition(layer: self.micButton.layer, position: CGRect(origin: CGPoint(), size: size).center)
         transition.updateBounds(layer: self.micButton.layer, bounds: CGRect(origin: CGPoint(), size: size))
@@ -430,7 +526,16 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         let sendButtonCornerDiameter = min(sendButtonBackgroundFrame.width, sendButtonBackgroundFrame.height)
         if self.sendButtonBackgroundImageDiameter != sendButtonCornerDiameter {
             self.sendButtonBackgroundImageDiameter = sendButtonCornerDiameter
-            self.sendButtonBackgroundView.image = generateStretchableFilledCircleImage(diameter: sendButtonCornerDiameter, color: .white)?.withRenderingMode(.alwaysTemplate)
+            // A circle stretched from its middle column repeats a slice of its curve along the flat edges, so the
+            // straight part meets the rounding with a visible kink. The image is a capsule one point longer than its
+            // diameter each way, whose middle row and column are flat, and only those stretch.
+            let radius = sendButtonCornerDiameter * 0.5
+            self.sendButtonBackgroundView.image = generateImage(CGSize(width: sendButtonCornerDiameter + 1.0, height: sendButtonCornerDiameter + 1.0), rotatedContext: { size, context in
+                context.clear(CGRect(origin: CGPoint(), size: size))
+                context.setFillColor(UIColor.white.cgColor)
+                context.addPath(UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: size), cornerRadius: radius).cgPath)
+                context.fillPath()
+            })?.resizableImage(withCapInsets: UIEdgeInsets(top: radius, left: radius, bottom: radius, right: radius), resizingMode: .stretch).withRenderingMode(.alwaysTemplate)
         }
         
         let slowmodeInset: CGFloat = 4.0
@@ -482,6 +587,10 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         
         ComponentTransition(transition).setPosition(view: self.sendButtonBackgroundView, position: sendButtonBackgroundFrame.center)
         ComponentTransition(transition).setBounds(view: self.sendButtonBackgroundView, bounds: CGRect(origin: CGPoint(), size: sendButtonBackgroundFrame.size))
+        transition.updateFrame(layer: self.sendButtonHighlightLayer, frame: CGRect(origin: CGPoint(), size: sendButtonBackgroundFrame.size))
+        self.sendButtonHighlightLayer.update(size: sendButtonBackgroundFrame.size, transition: transition)
+        // A disabled button is a flat grey one, with no light on it.
+        transition.updateAlpha(layer: self.sendButtonHighlightLayer, alpha: self.isSendDisabled ? 0.0 : 1.0)
         var sendButtonBackgroundScale: CGFloat = 1.0
         if sendSlowmodeTimerTimestamp != nil, let image = self.sendButtonBackgroundView.image {
             sendButtonBackgroundScale = (image.size.height - slowmodeInset * 2.0) / image.size.height
@@ -494,8 +603,54 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
             transition.updateTintColor(view: self.sendButtonBackgroundView, color: self.customSendColor ?? interfaceState.theme.chat.inputPanel.panelControlAccentColor)
         }
         
-        if starsAmount == nil {
+        if self.usesSendButtonGlass(interfaceState: interfaceState) {
+            let glassContainer: GlassBackgroundContainerView
+            let glassView: GlassBackgroundView
+            var glassTransition = ComponentTransition(transition)
+            if let currentContainer = self.sendButtonGlassContainer, let current = self.sendButtonGlassView {
+                glassContainer = currentContainer
+                glassView = current
+            } else {
+                glassTransition = .immediate
+                glassContainer = GlassBackgroundContainerView(spacing: 0.0)
+                glassContainer.isUserInteractionEnabled = false
+                glassView = GlassBackgroundView()
+                glassView.isUserInteractionEnabled = false
+                glassContainer.contentView.addSubview(glassView)
+                self.sendButtonGlassContainer = glassContainer
+                self.sendButtonGlassView = glassView
+                self.sendContainerNode.view.insertSubview(glassContainer, belowSubview: self.sendButtonBackgroundView)
+                self.sendButtonGlassIsVisible = !self.sendContainerNode.alpha.isZero
+            }
+            transition.updateAlpha(layer: self.sendButtonBackgroundView.layer, alpha: 0.0)
+            let glassFrame = bubblelessSendButtonGlassFrame(backgroundFrame: sendButtonBackgroundFrame, hasSlowmodeTimer: sendSlowmodeTimerTimestamp != nil)
+            glassTransition.setFrame(view: glassContainer, frame: glassFrame)
+            glassContainer.update(size: glassFrame.size, isDark: interfaceState.theme.overallDarkAppearance, transition: glassTransition)
+            glassTransition.setFrame(view: glassView, frame: CGRect(origin: CGPoint(), size: glassFrame.size))
+            let glassTintColor: GlassBackgroundView.TintColor
             if self.isSendDisabled {
+                glassTintColor = defaultGlassTintColor
+                self.sendButtonGlassTintColor = nil
+            } else {
+                let accentColor = bubblelessSendButtonGlassColor(accentColor: interfaceState.theme.chat.inputPanel.panelControlAccentColor, dark: interfaceState.theme.overallDarkAppearance)
+                glassTintColor = .init(kind: .custom(style: .default, color: accentColor))
+                self.sendButtonGlassTintColor = accentColor
+            }
+            self.sendButtonGlassParams = (glassFrame.size, interfaceState.theme.overallDarkAppearance, glassTintColor, true)
+            self.applySendButtonGlass(transition: glassTransition)
+        } else if let glassContainer = self.sendButtonGlassContainer {
+            self.sendButtonGlassContainer = nil
+            self.sendButtonGlassView = nil
+            self.sendButtonGlassParams = nil
+            self.sendButtonGlassTintColor = nil
+            glassContainer.removeFromSuperview()
+            transition.updateAlpha(layer: self.sendButtonBackgroundView.layer, alpha: 1.0)
+        }
+        
+        if starsAmount == nil {
+            if self.sendIconHidden {
+                self.sendButton.imageNode.alpha = 0.0
+            } else if self.isSendDisabled {
                 transition.updateAlpha(layer: self.sendButton.imageNode.layer, alpha: 0.4)
             } else {
                 transition.updateAlpha(layer: self.sendButton.imageNode.layer, alpha: 1.0)
@@ -595,6 +750,14 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
                     self.accessibilityLabel = self.strings.VoiceOver_Chat_RecordModeVideoMessage
                     self.accessibilityHint = self.strings.VoiceOver_Chat_RecordModeVideoMessageInfo
             }
+            if self.micButton.fadeDisabled {
+                // Recording is unavailable (an active group call, restrictions): the dimmed button only explains why.
+                self.accessibilityTraits = [.button, .notEnabled]
+                self.accessibilityHint = nil
+            }
+        } else if !self.expandMediaInputButtonBackgroundView.alpha.isZero {
+            self.accessibilityLabel = self.strings.VoiceOver_Common_Expand
+            self.accessibilityHint = nil
         } else {
             self.accessibilityLabel = self.strings.MediaPicker_Send
             self.accessibilityHint = nil
@@ -613,4 +776,22 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         }
         return nil
     }
+}
+
+/// The send button's glass: its frame, or 4pt inside it in slow mode, as the flat disc shrinks, so that the countdown
+/// ring around it stands on the page.
+public func bubblelessSendButtonGlassFrame(backgroundFrame: CGRect, hasSlowmodeTimer: Bool) -> CGRect {
+    return hasSlowmodeTimer ? backgroundFrame.insetBy(dx: 4.0, dy: 4.0) : backgroundFrame
+}
+
+/// Bubble mode off: the send button's glass is the accent the user picked, or the system blue as iOS draws it (0088FF
+/// light, 0091FF dark) for the built-in blues (0088FF, 3E88F7, 2EA6FF) and for a black or white accent.
+public func bubblelessSendButtonGlassColor(accentColor: UIColor, dark: Bool) -> UIColor {
+    var saturation: CGFloat = 0.0
+    accentColor.getHue(nil, saturation: &saturation, brightness: nil, alpha: nil)
+    let builtInBlues: [UInt32] = [0x0088ff, 0x3e88f7, 0x2ea6ff]
+    if saturation < 0.2 || builtInBlues.contains(accentColor.rgb) {
+        return UIColor.systemBlue.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
+    }
+    return accentColor
 }

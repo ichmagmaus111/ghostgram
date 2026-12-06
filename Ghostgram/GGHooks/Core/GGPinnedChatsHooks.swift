@@ -163,16 +163,18 @@ private func ggPinnedListFromServer(_ list: GGPinnedList, proposed: [PinnedItemI
     return result
 }
 
-/// GHOST hook target: the server's «Чаты» / archive list replaces the stored one (`Holes`,
-/// `ResetState`).
-func ggPinnedItemIdsFromServer(_ proposed: [PinnedItemId], groupId: PeerGroupId, transaction: Transaction) -> [PinnedItemId] {
+/// GHOST hook target: the server's «Чаты» / archive list replaces the stored one (13.5:
+/// `setServerPinnedItemIds`, which every such writer calls). `local` is the list the writer read
+/// before it changed the chat list (the account reset empties the stored one first); nil reads the
+/// stored list. Folders pass through: their pins are not limited on their own.
+func ggPinnedItemIdsFromServer(_ proposed: [PinnedItemId], groupId: PeerGroupId, local: [PinnedItemId]? = nil, transaction: Transaction) -> [PinnedItemId] {
     if GGPinnedChatsHooks.listFromServer.isEmpty {
         return proposed
     }
     guard let accountPeerId = ggAccountPeerId(transaction: transaction) else {
         return proposed
     }
-    return ggPinnedListFromServer(.chats(groupId), proposed: proposed, local: transaction.getPinnedItemIds(groupId: groupId), accountPeerId: accountPeerId, transaction: transaction)
+    return ggPinnedListFromServer(.chats(groupId), proposed: proposed, local: local ?? transaction.getPinnedItemIds(groupId: groupId), accountPeerId: accountPeerId, transaction: transaction)
 }
 
 /// GHOST hook target: `applyLoadMessageHistoryThreadsResults` — the first page of a thread list
@@ -196,8 +198,9 @@ func ggPinnedSavedPeerIdsFromServer(_ peerIds: [PeerId], accountPeerId: PeerId, 
     return ggPinnedListFromServer(.savedMessages, proposed: peerIds.map(PinnedItemId.peer), local: local, accountPeerId: accountPeerId, transaction: transaction).map(ggPinnedPeerId)
 }
 
-/// GHOST hook target: `_internal_setForumChannelPinnedTopics` for the account's own peer — the
-/// stored Saved Messages list (`threadIds`) is about to go to the server.
+/// GHOST hook target: the pinned saved chats' sync (13.5: `synchronizePinnedSavedChats`; before it,
+/// `_internal_setForumChannelPinnedTopics`) — the merged Saved Messages list (`threadIds`) is about to
+/// go to the server.
 func ggPinnedSavedThreadIdsToServer(_ threadIds: [Int64], accountPeerId: PeerId, transaction: Transaction) -> [Int64] {
     if GGPinnedChatsHooks.listToServer.isEmpty {
         return threadIds
@@ -209,6 +212,11 @@ func ggPinnedSavedThreadIdsToServer(_ threadIds: [Int64], accountPeerId: PeerId,
         result = handler(GGPinnedListRequest(list: .savedMessages, accountPeerId: accountPeerId, local: stored, proposed: result, serverLimit: serverLimit, transaction: transaction))
     }
     return result.map(ggPinnedThreadId)
+}
+
+/// A Saved Messages thread id of a pinned item (the chat's `PeerId.toInt64()`), for the call sites.
+func ggPinnedItemThreadId(_ itemId: PinnedItemId) -> Int64 {
+    return ggPinnedThreadId(itemId)
 }
 
 /// GHOST hook target: `synchronizePinnedChats`, in the transaction that stores the merge. Returns

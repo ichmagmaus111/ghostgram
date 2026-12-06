@@ -67,10 +67,6 @@ public enum GGMessagesPolicy {
         }
     }
 
-    public static var bypassesCopyProtection: Bool {
-        return GGMessagesSettings.copyProtectionBypass.value
-    }
-
     // MARK: Translation
 
     public static var translationService: GGTranslationServiceKind {

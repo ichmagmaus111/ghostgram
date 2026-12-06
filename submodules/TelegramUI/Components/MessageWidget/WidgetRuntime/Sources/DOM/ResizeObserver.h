@@ -1,0 +1,85 @@
+// Resize Observer (V3b plan, Task 2; https://drafts.csswg.org/resize-observer/): ResizeObserver, ResizeObserverEntry
+// and ResizeObserverSize. The event loop delivers after the flush that ends a task or a frame (EventLoop::
+// deliverResizeObservations): gather, broadcast, run the microtasks, lay out, gather again, at most EventLoop's
+// kResizeObserverRounds (4) rounds. An observer with observations is held by the window, so it keeps delivering after
+// the widget drops it; it holds its targets.
+#pragma once
+
+#include "Sources/Engine/Cx.h"
+#include <vector>
+
+#include "Generated/Bindings.h"
+#include "Sources/Support/Allocator.h"
+
+namespace wr {
+
+class DOMRectReadOnly;
+class Element;
+class RenderTree;
+
+class ResizeObserverSize final : public PlatformObject {
+public:
+    ResizeObserverSize(double inlineSize, double blockSize) : m_inline(inlineSize), m_block(blockSize) {}
+    double inlineSize(Cx*) const { return m_inline; }
+    double blockSize(Cx*) const { return m_block; }
+
+private:
+    double m_inline;
+    double m_block;
+};
+
+class ResizeObserverEntry final : public PlatformObject {
+public:
+    ResizeObserverEntry() = default;
+    Element* target(Cx*);
+    DOMRectReadOnly* contentRect(Cx*);
+    /// Frozen arrays of one ResizeObserverSize (`any` in the IDL: the generator emits no FrozenArray, README.md).
+    Value borderBoxSize(Cx* ctx) { return m_borderBoxSize.get(ctx); }
+    Value contentBoxSize(Cx* ctx) { return m_contentBoxSize.get(ctx); }
+    Value devicePixelContentBoxSize(Cx* ctx) { return m_deviceBoxSize.get(ctx); }
+    void trace(Tracer& t) const override;
+    void dispose() override;
+
+private:
+    friend class ResizeObserver;
+    Held m_target;
+    Held m_contentRect;
+    Held m_borderBoxSize;
+    Held m_contentBoxSize;
+    Held m_deviceBoxSize;
+};
+
+class ResizeObserver final : public PlatformObject {
+public:
+    explicit ResizeObserver(Cx* ctx) : m_observations(Allocator<Observation>(ctx)) {}
+    static Ref<ResizeObserver> construct(Cx* ctx, Callback callback);
+    void observe(Cx* ctx, Element* target, idl::ResizeObserverOptions options);
+    void unobserve(Cx* ctx, Element* target);
+    void disconnect(Cx* ctx);
+
+    /// "gather active resize observations": marks every observation whose size differs from the one it last reported
+    /// (0×0 at first); true when one does.
+    bool gather(Cx* ctx, const RenderTree& render);
+    /// "broadcast active resize observations": the marked ones, as entries, to the callback (its exception reported),
+    /// each now the size it reported. Runs script.
+    void broadcast(Cx* ctx, const RenderTree& render);
+
+    void trace(Tracer& t) const override;
+    void dispose() override;
+
+private:
+    /// Drops `target`'s observation; whether it had one.
+    bool forget(Cx* ctx, Element* target);
+    enum class Box { Content, Border, DevicePixel };
+    struct Observation {
+        Held target;
+        Box box = Box::Content;
+        double lastInline = 0;
+        double lastBlock = 0;
+        bool active = false;
+    };
+    Held m_callback;
+    Vector<Observation> m_observations;
+};
+
+} // namespace wr

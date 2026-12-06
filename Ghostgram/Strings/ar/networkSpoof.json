@@ -7,9 +7,9 @@
   "networkSpoof.phone.info": "رقم آخر على شاشة هذا الجهاز",
   "networkSpoof.phone.keywords": "رقم، هاتف، إخفاء الرقم",
   "networkSpoof.phone.numberHeader": "الرقم",
-  "networkSpoof.phone.title": "رقم وهمي",
+  "networkSpoof.phone.title": "رقم آخر على الشاشة",
   "networkSpoof.profiles.add": "إضافة استبدال",
-  "networkSpoof.profiles.enable": "استبدال الملفات الشخصية",
+  "networkSpoof.profiles.enable": "استبدال الملفات الشخصية على الشاشة",
   "networkSpoof.profiles.footer": "على هذا الجهاز فقط: عند فتح الملف الشخصي الأول يظهر الثاني بوسائطه وإجراءاته. لا يتغيّر شيء على الخوادم.",
   "networkSpoof.profiles.info": "فتح ملف شخصي بدلًا من آخر",
   "networkSpoof.profiles.keywords": "ملف شخصي، استبدال، مستخدم",
@@ -19,6 +19,6 @@
   "networkSpoof.profiles.pickTarget": "الملف الشخصي المراد فتحه",
   "networkSpoof.profiles.remove": "حذف",
   "networkSpoof.profiles.removeConfirm": "حذف هذا الاستبدال؟",
-  "networkSpoof.profiles.title": "استبدال الملف الشخصي",
+  "networkSpoof.profiles.title": "استبدال الملف الشخصي على الشاشة",
   "networkSpoof.profiles.unknownPeer": "محادثة غير معروفة"
 }

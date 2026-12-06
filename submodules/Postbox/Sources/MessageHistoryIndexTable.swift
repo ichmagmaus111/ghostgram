@@ -1,8 +1,24 @@
 import Foundation
 
-public enum AddMessagesLocation {
+/// Where a store's messages lie in their chat's history. For a chat that keeps a history anchor
+/// (`MessageHistoryAnchor`, the no-hidden-gap design), every store but `.InOrder` holes below each new message it stores,
+/// down to the anchor, in the spaces the message lies in (R2), so no message is ever shown next to one the server has
+/// and the store has not.
+public enum AddMessagesLocation: Equatable {
+    /// Anywhere in the history (a reply target, a link, a search result, a confirmation's top).
     case Random
+    /// The chat's newest messages at the answer (a dialog's top): holes above the batch's highest id go when nothing of
+    /// the chat is stored above it and it lies above the anchor (for a chat that keeps no anchor: from the batch's
+    /// lowest id up, as before).
     case UpperHistoryBlock
+    /// In-order delivery (pushes in order, a difference from the stored pts): it proves the history complete from the
+    /// anchor to its highest id, clears the holes there and moves the anchor (R3); onto no anchor it proves nothing below
+    /// its lowest id, which is holed in every space.
+    case InOrder
+    /// A history fill of `space` (and `threadId`) over `range`: nothing in its own space (it closes its own holes); a fill
+    /// of the main history holds every message of its range, so the other spaces are holed only below it; any other fill
+    /// holes the main history and its messages' other spaces per message.
+    case Fill(MessageHistoryHoleOperationSpace, threadId: Int64?, range: ClosedRange<MessageId.Id>)
 }
 
 enum MessageHistoryIndexOperation {
@@ -219,6 +235,57 @@ final class MessageHistoryIndexTable: Table {
     
     func exists(_ id: MessageId) -> Bool {
         return self.valueBox.exists(self.table, key: self.key(id))
+    }
+
+    func messageIdsInRange(peerId: PeerId, namespace: MessageId.Namespace, range: ClosedRange<MessageId.Id>, limit: Int, fromUpperBound: Bool) -> [MessageId] {
+        // Keys hold the id as big-endian signed bytes, so negative ids sort after positive ones and a range
+        // that crosses zero would iterate the wrong span.
+        assert(range.lowerBound >= 0)
+        // `SqliteValueBox` binds the limit as `Int32(limit)`, which traps above `Int32.max`; such a limit
+        // asks for every id anyway.
+        let limit = limit > Int(Int32.max) ? 0 : limit
+        var result: [MessageId] = []
+        // The range bounds of `ValueBox.range` are exclusive.
+        let lowerKey = self.key(MessageId(peerId: peerId, namespace: namespace, id: range.lowerBound)).predecessor
+        let upperKey = self.key(MessageId(peerId: peerId, namespace: namespace, id: range.upperBound)).successor
+        self.valueBox.range(self.table, start: fromUpperBound ? upperKey : lowerKey, end: fromUpperBound ? lowerKey : upperKey, keys: { key in
+            result.append(MessageId(peerId: peerId, namespace: namespace, id: key.getInt32(8 + 4)))
+            return true
+        }, limit: limit)
+        return result
+    }
+
+    // Kept beside `indexForId(higherThan:)` and `earlierEntries(id:count:)` for the negative-id guard: those
+    // can return a negative id (sorted after every positive one), these two never do.
+
+    /// The stored message of `peerId` in `namespace` with the highest non-negative id below `id`.
+    func closestIndex(peerId: PeerId, namespace: MessageId.Namespace, below id: MessageId.Id) -> MessageIndex? {
+        if id <= 0 {
+            return nil
+        }
+        var index: MessageIndex?
+        self.valueBox.range(self.table, start: self.key(MessageId(peerId: peerId, namespace: namespace, id: id)), end: self.lowerBound(peerId, namespace: namespace), values: { key, value in
+            index = readHistoryIndexEntry(peerId, namespace: namespace, key: key, value: value)
+            return false
+        }, limit: 1)
+        return index
+    }
+
+    /// The stored message of `peerId` in `namespace` with the lowest id above `id`. Negative ids sort after
+    /// the positive ones, so one is never returned here.
+    func closestIndex(peerId: PeerId, namespace: MessageId.Namespace, above id: MessageId.Id) -> MessageIndex? {
+        if id == Int32.max {
+            return nil
+        }
+        var index: MessageIndex?
+        self.valueBox.range(self.table, start: self.key(MessageId(peerId: peerId, namespace: namespace, id: id)), end: self.upperBound(peerId, namespace: namespace), values: { key, value in
+            index = readHistoryIndexEntry(peerId, namespace: namespace, key: key, value: value)
+            return false
+        }, limit: 1)
+        if let found = index, found.id.id <= id {
+            return nil
+        }
+        return index
     }
     
     func incomingMessageCountInRange(_ peerId: PeerId, namespace: MessageId.Namespace, minId: MessageId.Id, maxId: MessageId.Id) -> (Int, Bool) {

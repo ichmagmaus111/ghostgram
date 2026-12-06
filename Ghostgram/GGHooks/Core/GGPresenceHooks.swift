@@ -130,6 +130,9 @@ func ggConsumePersonalMessageLocallyIfKept(postbox: Postbox, accountPeerId: Peer
         return nil
     }
     return postbox.transaction { transaction -> Void in
+        // 13.5: unread mentions are counted by the message counter index, not by a tag (`.unseenPersonalMessage` is
+        // retired); the read moves the chat's and thread's counter keys as the server's answer would.
+        acknowledgeMessageCounterRead(transaction: transaction, id: id)
         transaction.setPendingMessageAction(type: .consumeUnseenPersonalMessage, id: id, action: nil)
         transaction.updateMessage(id, update: { currentMessage in
             var attributes = currentMessage.attributes
@@ -141,11 +144,7 @@ func ggConsumePersonalMessageLocallyIfKept(postbox: Postbox, accountPeerId: Peer
                     break
                 }
             }
-            var updatedTags = currentMessage.tags
-            if updatedTags.contains(.unseenPersonalMessage) {
-                updatedTags.remove(.unseenPersonalMessage)
-                changed = true
-            }
+            let updatedTags = currentMessage.tags
             if !changed {
                 return .skip
             }

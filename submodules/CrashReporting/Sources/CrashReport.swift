@@ -95,22 +95,6 @@ public struct CrashReport: Codable, Equatable {
         lines.append("\nFunction names and source lines require the matching build's dSYM.")
         return lines.joined(separator: "\n")
     }
-
-    public func exportMetadata() throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
-        return try encoder.encode(ExportMetadata(reportID: self.id, isTestReport: self.isTestReport, metadata: self.metadata, intervalStart: self.intervalStart, intervalEnd: self.intervalEnd, receivedAt: self.receivedAt))
-    }
-}
-
-private struct ExportMetadata: Encodable {
-    let reportID: String
-    let isTestReport: Bool
-    let metadata: CrashReportMetadata
-    let intervalStart: Date
-    let intervalEnd: Date
-    let receivedAt: Date
 }
 
 public func crashReportAlertsEnabled(override: Bool?, isInternalBuild: Bool) -> Bool {

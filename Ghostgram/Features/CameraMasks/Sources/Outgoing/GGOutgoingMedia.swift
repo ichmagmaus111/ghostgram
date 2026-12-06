@@ -166,6 +166,7 @@ enum GGRoundVideoImportHandler {
             cropRotation: 0.0,
             cropMirroring: false,
             cropOrientation: nil,
+            cropPerspective: .zero,
             gradientColors: nil,
             videoTrimRange: GGRoundVideoImportHandler.clampedRange(trimRange, duration: duration),
             videoBounce: false,

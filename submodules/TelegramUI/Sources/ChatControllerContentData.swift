@@ -16,6 +16,7 @@ import TelegramUIPreferences
 import TranslateUI
 import TelegramNotices
 import GGFeaturesShared // GHOST: Ghostgram message settings (W2-3)
+import PeerInfoData
 
 extension ChatControllerImpl {
     final class ContentData {
@@ -877,7 +878,7 @@ extension ChatControllerImpl {
                         if let cachedData = peerView.cachedData as? CachedUserData {
                             isManagedBot = cachedData.botManagerId != nil
                             gramAddress = cachedData.gramAddress
-                            contactStatus = ChatContactStatus(canAddContact: !peerView.peerIsContact, peerStatusSettings: cachedData.peerStatusSettings, invitedBy: nil, managingBot: managingBot)
+                            contactStatus = ChatContactStatus(canAddContact: !peerView.peerIsContact, peerStatusSettings: cachedData.peerStatusSettings, invitedBy: cachedData.peerStatusSettings?.botInviterId.flatMap { peerView.peers[$0] }, managingBot: managingBot)
                             if case let .known(value) = cachedData.businessIntro {
                                 businessIntro = value
                             }
@@ -1483,7 +1484,7 @@ extension ChatControllerImpl {
                         if let cachedData = peerView.cachedData as? CachedUserData {
                             isManagedBot = cachedData.botManagerId != nil
                             gramAddress = cachedData.gramAddress
-                            contactStatus = ChatContactStatus(canAddContact: !peerView.peerIsContact, peerStatusSettings: cachedData.peerStatusSettings, invitedBy: nil, managingBot: managingBot)
+                            contactStatus = ChatContactStatus(canAddContact: !peerView.peerIsContact, peerStatusSettings: cachedData.peerStatusSettings, invitedBy: cachedData.peerStatusSettings?.botInviterId.flatMap { peerView.peers[$0] }, managingBot: managingBot)
                             if case let .known(value) = cachedData.businessIntro {
                                 businessIntro = value
                             }
@@ -2306,13 +2307,27 @@ extension ChatControllerImpl {
                 
                 let cachedData: Signal<(CachedPeerData?, [MessageId: Message]), NoError>
                 if let peerId = chatLocation.peerId {
-                    cachedData = context.account.postbox.combinedView(keys: [
-                        .cachedPeerDataWithMessages(peerId: peerId)
-                    ]) |> map { views -> (CachedPeerData?, [MessageId: Message]) in
+                    // A reply thread's panel shows the thread's top message (a comments thread: the channel post), which
+                    // the cached data's own messages do not include, so it is observed beside them. Not for a forum
+                    // topic: a channel's shows its own pinned message, and a bot's (not `isForum` below) would show
+                    // the topic's root message.
+                    var threadTopMessageId: MessageId?
+                    if case let .replyThread(replyThreadMessage) = chatLocation, !replyThreadMessage.isForumPost {
+                        threadTopMessageId = replyThreadMessage.effectiveTopId
+                    }
+                    var keys: [PostboxViewKey] = [.cachedPeerDataWithMessages(peerId: peerId)]
+                    if let threadTopMessageId {
+                        keys.append(.messages(Set([threadTopMessageId])))
+                    }
+                    cachedData = context.account.postbox.combinedView(keys: keys) |> map { views -> (CachedPeerData?, [MessageId: Message]) in
                         guard let view = views.views[.cachedPeerDataWithMessages(peerId: peerId)] as? CachedPeerDataView else {
                             return (nil, [:])
                         }
-                        return (view.cachedPeerData, view.associatedMessages)
+                        var messages = view.associatedMessages
+                        if let threadTopMessageId, let messagesView = views.views[.messages(Set([threadTopMessageId]))] as? MessagesView, let message = messagesView.messages[threadTopMessageId] {
+                            messages[threadTopMessageId] = message
+                        }
+                        return (view.cachedPeerData, messages)
                     }
                 } else {
                     cachedData = .single((nil, [:]))
@@ -2385,6 +2400,13 @@ extension ChatControllerImpl {
                         callsPrivate = cachedData.callsPrivate
                         pinnedMessageId = cachedData.pinnedMessageId
                         voiceMessagesAvailable = cachedData.voiceMessagesAvailable
+                        #if DEBUG
+                        // Debug builds: every user's chat as one whose user doesn't accept voice messages, to try the
+                        // greyed mic's dictation (a long press) without such a contact.
+                        if ProcessInfo.processInfo.environment["TG_DEBUG_VOICE_MESSAGES_FORBIDDEN"] == "1" {
+                            voiceMessagesAvailable = false
+                        }
+                        #endif
                     } else if let cachedData = cachedData as? CachedGroupData {
                         pinnedMessageId = cachedData.pinnedMessageId
                         if let activeCall = cachedData.activeCall {

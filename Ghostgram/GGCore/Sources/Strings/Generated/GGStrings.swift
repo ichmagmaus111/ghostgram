@@ -464,7 +464,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("antiDelete.menu.keywords")
             }
 
-            /// Edit locally
+            /// Edit Only for Me
             public static var localEdit: Swift.String {
                 return GGLocalization.shared.string("antiDelete.menu.localEdit")
             }
@@ -516,7 +516,7 @@ public enum GGStrings {
                 return GGLocalization.shared.plural("antiDelete.messageMenu.history", count: count, [])
             }
 
-            /// Edit locally
+            /// Edit Only for Me
             public static var localEdit: Swift.String {
                 return GGLocalization.shared.string("antiDelete.messageMenu.localEdit")
             }
@@ -531,7 +531,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("antiDelete.messageMenu.localEditText")
             }
 
-            /// Edit locally
+            /// Edit Only for Me
             public static var localEditTitle: Swift.String {
                 return GGLocalization.shared.string("antiDelete.messageMenu.localEditTitle")
             }
@@ -720,19 +720,24 @@ public enum GGStrings {
                 return GGLocalization.shared.string("appearance.bubbles.backgroundOpacity")
             }
 
-            /// Bubble editor
+            /// Custom bubbles
             public static var editor: Swift.String {
                 return GGLocalization.shared.string("appearance.bubbles.editor")
             }
 
-            /// Corners, padding, width, fill and outline
+            /// Corners, padding, width, fill, outline and glass
             public static var editorInfo: Swift.String {
                 return GGLocalization.shared.string("appearance.bubbles.editorInfo")
             }
 
-            /// While the editor is on, corners come from it, not from Telegram's own corner setting in Appearance. Changes apply when you release the slider.
+            /// While custom bubbles are on, corners come from here, not from Telegram's own corner setting in Appearance. Liquid glass makes bubbles of real glass: the syst...
             public static var footer: Swift.String {
                 return GGLocalization.shared.string("appearance.bubbles.footer")
+            }
+
+            /// Glass transparency
+            public static var glassTransparency: Swift.String {
+                return GGLocalization.shared.string("appearance.bubbles.glassTransparency")
             }
 
             /// Bubbles
@@ -755,7 +760,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("appearance.bubbles.incomingRadius")
             }
 
-            /// bubbles messages corners radius tail
+            /// bubbles messages corners radius tail outline border glass
             public static var keywords: Swift.String {
                 return GGLocalization.shared.string("appearance.bubbles.keywords")
             }
@@ -765,9 +770,24 @@ public enum GGStrings {
                 return GGLocalization.shared.string("appearance.bubbles.outgoingRadius")
             }
 
+            /// Outline color
+            public static var outlineColor: Swift.String {
+                return GGLocalization.shared.string("appearance.bubbles.outlineColor")
+            }
+
+            /// Text color
+            public static var outlineColorText: Swift.String {
+                return GGLocalization.shared.string("appearance.bubbles.outlineColorText")
+            }
+
             /// Outline
             public static var outlineOpacity: Swift.String {
                 return GGLocalization.shared.string("appearance.bubbles.outlineOpacity")
+            }
+
+            /// Outline width
+            public static var outlineWidth: Swift.String {
+                return GGLocalization.shared.string("appearance.bubbles.outlineWidth")
             }
 
             /// Text padding
@@ -775,9 +795,59 @@ public enum GGStrings {
                 return GGLocalization.shared.string("appearance.bubbles.padding")
             }
 
+            /// Liquid glass has a transparency of its own: from frosted coloured glass to nearly invisible, the system's clear material from 70%. The outline is drawn on ev...
+            public static var paintFooter: Swift.String {
+                return GGLocalization.shared.string("appearance.bubbles.paintFooter")
+            }
+
+            /// Fill and outline
+            public static var paintHeader: Swift.String {
+                return GGLocalization.shared.string("appearance.bubbles.paintHeader")
+            }
+
             /// Reset bubbles
             public static var reset: Swift.String {
                 return GGLocalization.shared.string("appearance.bubbles.reset")
+            }
+
+            /// Reset outline color
+            public static var resetOutlineColor: Swift.String {
+                return GGLocalization.shared.string("appearance.bubbles.resetOutlineColor")
+            }
+
+            /// Shape
+            public static var shapeHeader: Swift.String {
+                return GGLocalization.shared.string("appearance.bubbles.shapeHeader")
+            }
+
+            /// Style
+            public static var style: Swift.String {
+                return GGLocalization.shared.string("appearance.bubbles.style")
+            }
+
+            /// Liquid glass
+            public static var styleGlass: Swift.String {
+                return GGLocalization.shared.string("appearance.bubbles.styleGlass")
+            }
+
+            /// glass liquid transparent bubbles
+            public static var styleKeywords: Swift.String {
+                return GGLocalization.shared.string("appearance.bubbles.styleKeywords")
+            }
+
+            /// Solid
+            public static var styleSolid: Swift.String {
+                return GGLocalization.shared.string("appearance.bubbles.styleSolid")
+            }
+
+            /// Shape, fill, outline and liquid glass
+            public static var subtitle: Swift.String {
+                return GGLocalization.shared.string("appearance.bubbles.subtitle")
+            }
+
+            /// Custom bubbles
+            public static var title: Swift.String {
+                return GGLocalization.shared.string("appearance.bubbles.title")
             }
 
             /// Bubble width
@@ -1006,6 +1076,158 @@ public enum GGStrings {
             /// You can add up to 10 fonts — remove one first
             public static var tooMany: Swift.String {
                 return GGLocalization.shared.string("appearance.font.tooMany")
+            }
+        }
+
+        public enum LiquidGlass {
+            /// Blur
+            public static var blur: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.blur")
+            }
+
+            /// How blurred the content under the glass is. System is how iOS draws it. System glass only.
+            public static var blurFooter: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.blurFooter")
+            }
+
+            /// System
+            public static var blurSystem: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.blurSystem")
+            }
+
+            /// Glass colour
+            public static var color: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.color")
+            }
+
+            /// Your colour tints the glass of panels, buttons, the tab bar and the message field. Buttons with a colour of their own (such as Send) keep it.
+            public static var colorFooter: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.colorFooter")
+            }
+
+            /// Colour
+            public static var colorHeader: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.colorHeader")
+            }
+
+            /// Colour strength
+            public static var colorIntensity: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.colorIntensity")
+            }
+
+            /// None
+            public static var colorNone: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.colorNone")
+            }
+
+            /// Remove colour
+            public static var colorReset: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.colorReset")
+            }
+
+            /// Corners
+            public static var cornerRadius: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.cornerRadius")
+            }
+
+            /// 100% is as Telegram draws it, 0% gives every glass panel and button square corners.
+            public static var cornerRadiusFooter: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.cornerRadiusFooter")
+            }
+
+            /// Sync with system
+            public static var followSystem: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.followSystem")
+            }
+
+            /// The glass looks as the system draws it. Turn off Sync with system to set the material, colour, transparency, corners and blur of panels, buttons, the tab bar...
+            public static var footer: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.footer")
+            }
+
+            /// Response to touch
+            public static var interactive: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.interactive")
+            }
+
+            /// The glass glows and lifts under your finger
+            public static var interactiveInfo: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.interactiveInfo")
+            }
+
+            /// glass liquid transparency blur tab bar panels
+            public static var keywords: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.keywords")
+            }
+
+            /// Glass
+            public static var kind: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.kind")
+            }
+
+            /// System is the glass of iOS, Telegram is Telegram's own glass, lighter on the battery. A change of glass applies after a restart.
+            public static var kindInfo: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.kindInfo")
+            }
+
+            /// System
+            public static var kindSystem: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.kindSystem")
+            }
+
+            /// Telegram
+            public static var kindTelegram: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.kindTelegram")
+            }
+
+            /// Clear is the more transparent material, as over photos and videos. Without the response the glass neither glows nor lifts under your finger.
+            public static var lookFooter: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.lookFooter")
+            }
+
+            /// Look
+            public static var lookHeader: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.lookHeader")
+            }
+
+            /// Reset glass settings
+            public static var reset: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.reset")
+            }
+
+            /// Material
+            public static var style: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.style")
+            }
+
+            /// Clear
+            public static var styleClear: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.styleClear")
+            }
+
+            /// Regular
+            public static var styleRegular: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.styleRegular")
+            }
+
+            /// System or Telegram glass, colour, transparency, corners
+            public static var subtitle: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.subtitle")
+            }
+
+            /// Liquid Glass
+            public static var title: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.title")
+            }
+
+            /// Transparency
+            public static var transparency: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.transparency")
+            }
+
+            /// 50% is Telegram's own, 0% nearly opaque panels, 100% clear glass.
+            public static var transparencyFooter: Swift.String {
+                return GGLocalization.shared.string("appearance.liquidGlass.transparencyFooter")
             }
         }
 
@@ -4381,7 +4603,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("cameraMasks.virtualCamera.itemsSection")
             }
 
-            /// virtual camera, fake camera, picture instead of the camera
+            /// virtual camera, picture instead of the camera
             public static var keywords: Swift.String {
                 return GGLocalization.shared.string("cameraMasks.virtualCamera.keywords")
             }
@@ -5549,7 +5771,7 @@ public enum GGStrings {
         }
 
         public enum Logout {
-            /// Telegram ended this session. This usually happens when the session was terminated from another device or the IP address changes often (for example, when a VP...
+            /// Telegram ended this session. This usually happens when the session was terminated from another device or the IP address changes often (for example, when a pr...
             public static var reasons: Swift.String {
                 return GGLocalization.shared.string("extras.logout.reasons")
             }
@@ -5902,6 +6124,23 @@ public enum GGStrings {
             }
         }
 
+        public enum Premium {
+            /// Telegram Premium is set up in the official Telegram app. Once you have it, all its features also work in Ghostgram.
+            public static var alertText: Swift.String {
+                return GGLocalization.shared.string("extras.premium.alertText")
+            }
+
+            /// Telegram Premium
+            public static var alertTitle: Swift.String {
+                return GGLocalization.shared.string("extras.premium.alertTitle")
+            }
+
+            /// Get It in Telegram
+            public static var button: Swift.String {
+                return GGLocalization.shared.string("extras.premium.button")
+            }
+        }
+
         public enum Profile {
             /// Administrators
             public static var administrators: Swift.String {
@@ -5943,6 +6182,98 @@ public enum GGStrings {
     }
 
     public enum FakeGifts {
+        public enum Catalog {
+            /// By link
+            public static var byLink: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.byLink")
+            }
+
+            /// NFT
+            public static var collectibles: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.collectibles")
+            }
+
+            /// Nothing found
+            public static var empty: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.empty")
+            }
+
+            /// Filter
+            public static var filter: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.filter")
+            }
+
+            /// Backdrop
+            public static var filterBackdrop: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.filterBackdrop")
+            }
+
+            /// Model
+            public static var filterModel: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.filterModel")
+            }
+
+            /// Pattern
+            public static var filterPattern: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.filterPattern")
+            }
+
+            /// Reset filter
+            public static var filterReset: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.filterReset")
+            }
+
+            /// Gifts
+            public static var gifts: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.gifts")
+            }
+
+            /// No NFT found for this link
+            public static var linkNotFound: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.linkNotFound")
+            }
+
+            /// t.me/nft/…
+            public static var linkPlaceholder: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.linkPlaceholder")
+            }
+
+            /// Paste a link like t.me/nft/…
+            public static var linkText: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.linkText")
+            }
+
+            /// NFT by link
+            public static var linkTitle: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.linkTitle")
+            }
+
+            /// Loading…
+            public static var loading: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.loading")
+            }
+
+            /// on sale: {number}
+            public static func onSale(number: Swift.String) -> Swift.String {
+                return GGLocalization.shared.format("fakeGifts.catalog.onSale", [("number", number)])
+            }
+
+            /// Search by name
+            public static var search: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.search")
+            }
+
+            /// Search by number
+            public static var searchNumber: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.searchNumber")
+            }
+
+            /// Catalog
+            public static var title: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.catalog.title")
+            }
+        }
+
         public enum Editor {
             /// Anonymous
             public static var anonymous: Swift.String {
@@ -6045,8 +6376,50 @@ public enum GGStrings {
             }
         }
 
+        public enum Grid {
+            /// Add
+            public static var add: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.grid.add")
+            }
+
+            /// Edit
+            public static var edit: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.grid.edit")
+            }
+
+            /// None yet. Tap «Add» to pick a gift or an NFT from the catalog, or open any gift and choose «Add to my profile» in «…».
+            public static var empty: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.grid.empty")
+            }
+
+            /// Hide from profile
+            public static var hide: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.grid.hide")
+            }
+
+            /// Pin to top
+            public static var pin: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.grid.pin")
+            }
+
+            /// Remove
+            public static var remove: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.grid.remove")
+            }
+
+            /// Show on profile
+            public static var show: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.grid.show")
+            }
+
+            /// Unpin
+            public static var unpin: Swift.String {
+                return GGLocalization.shared.string("fakeGifts.grid.unpin")
+            }
+        }
+
         public enum List {
-            /// Delete All Fake Gifts
+            /// Delete All Decorations
             public static var deleteAll: Swift.String {
                 return GGLocalization.shared.string("fakeGifts.list.deleteAll")
             }
@@ -6056,7 +6429,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("fakeGifts.list.deleteAllConfirm")
             }
 
-            /// All fake gifts of this account will be deleted from the device.
+            /// All visual decorations of this account will be deleted from the device.
             public static var deleteAllText: Swift.String {
                 return GGLocalization.shared.string("fakeGifts.list.deleteAllText")
             }
@@ -6071,7 +6444,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("fakeGifts.list.empty")
             }
 
-            /// Fake gifts are visible only to you and only on this device. Nothing is sent to the server.
+            /// Visual decorations are visible only to you and only on this device. Nothing is sent to the server.
             public static var footer: Swift.String {
                 return GGLocalization.shared.string("fakeGifts.list.footer")
             }
@@ -6096,7 +6469,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("fakeGifts.list.pinned")
             }
 
-            /// Fake Gifts
+            /// Visual Decorations
             public static var title: Swift.String {
                 return GGLocalization.shared.string("fakeGifts.list.title")
             }
@@ -6108,17 +6481,17 @@ public enum GGStrings {
                 return GGLocalization.shared.string("fakeGifts.menu.add")
             }
 
-            /// Delete Fake Gift
+            /// Delete Decoration
             public static var delete: Swift.String {
                 return GGLocalization.shared.string("fakeGifts.menu.delete")
             }
 
-            /// Edit Fake Gift
+            /// Edit Decoration
             public static var edit: Swift.String {
                 return GGLocalization.shared.string("fakeGifts.menu.edit")
             }
 
-            /// Fake gifts
+            /// Visual decorations
             public static var enable: Swift.String {
                 return GGLocalization.shared.string("fakeGifts.menu.enable")
             }
@@ -6128,12 +6501,12 @@ public enum GGStrings {
                 return GGLocalization.shared.string("fakeGifts.menu.enableInfo")
             }
 
-            /// gift gifts fake NFT profile
+            /// gift gifts decorations NFT profile
             public static var keywords: Swift.String {
                 return GGLocalization.shared.string("fakeGifts.menu.keywords")
             }
 
-            /// My Fake Gifts
+            /// My Decorations
             public static var list: Swift.String {
                 return GGLocalization.shared.string("fakeGifts.menu.list")
             }
@@ -6160,7 +6533,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("fakeGifts.stars.info")
             }
 
-            /// stars balance local
+            /// stars balance visual
             public static var keywords: Swift.String {
                 return GGLocalization.shared.string("fakeGifts.stars.keywords")
             }
@@ -6175,12 +6548,12 @@ public enum GGStrings {
                 return GGLocalization.shared.string("fakeGifts.stars.promptText")
             }
 
-            /// Reset Local Stars
+            /// Reset Visual Balance
             public static var reset: Swift.String {
                 return GGLocalization.shared.string("fakeGifts.stars.reset")
             }
 
-            /// Local Stars
+            /// Visual Stars Balance
             public static var title: Swift.String {
                 return GGLocalization.shared.string("fakeGifts.stars.title")
             }
@@ -6630,6 +7003,33 @@ public enum GGStrings {
             }
         }
 
+        public enum LastSeen {
+            /// Telegram didn't answer. As Ghostgram saw it: {status}
+            public static func fallback(status: Swift.String) -> Swift.String {
+                return GGLocalization.shared.format("ghostMode.lastSeen.fallback", [("status", status)])
+            }
+
+            /// Ghostgram is showing you online right now
+            public static var onlineNow: Swift.String {
+                return GGLocalization.shared.string("ghostMode.lastSeen.onlineNow")
+            }
+
+            /// People you hide your last seen time from in privacy settings see "last seen recently".
+            public static var privacyNote: Swift.String {
+                return GGLocalization.shared.string("ghostMode.lastSeen.privacyNote")
+            }
+
+            /// Others see: {status}
+            public static func server(status: Swift.String) -> Swift.String {
+                return GGLocalization.shared.format("ghostMode.lastSeen.server", [("status", status)])
+            }
+
+            /// Telegram didn't answer, and Ghostgram hasn't shown you online since it was opened.
+            public static var unknown: Swift.String {
+                return GGLocalization.shared.string("ghostMode.lastSeen.unknown")
+            }
+        }
+
         public enum Menu {
             /// Activity Statuses
             public static var activities: Swift.String {
@@ -6895,6 +7295,13 @@ public enum GGStrings {
             /// Messages go out as scheduled ones; the server delivers them and you don't appear online. Not used in Saved Messages, secret chats, with bots, or for paid and...
             public static var toggleInfo: Swift.String {
                 return GGLocalization.shared.string("ghostMode.sendDelay.toggleInfo")
+            }
+        }
+
+        public enum Shortcut {
+            /// Enter in Ghost Mode
+            public static var enter: Swift.String {
+                return GGLocalization.shared.string("ghostMode.shortcut.enter")
             }
         }
 
@@ -8224,6 +8631,16 @@ public enum GGStrings {
                 return GGLocalization.shared.string("interface.menu.tabBarLift")
             }
 
+            /// Search in Tab Bar
+            public static var tabBarSearch: Swift.String {
+                return GGLocalization.shared.string("interface.menu.tabBarSearch")
+            }
+
+            /// A search button next to the tabs: in Chats it searches chats, in Contacts and Settings — them
+            public static var tabBarSearchInfo: Swift.String {
+                return GGLocalization.shared.string("interface.menu.tabBarSearchInfo")
+            }
+
             /// tabs order contacts calls
             public static var tabKeywords: Swift.String {
                 return GGLocalization.shared.string("interface.menu.tabKeywords")
@@ -8286,24 +8703,24 @@ public enum GGStrings {
         }
 
         public enum Reactions {
-            /// Custom Emoji from Packs
-            public static var addCustomEmoji: Swift.String {
-                return GGLocalization.shared.string("interface.reactions.addCustomEmoji")
+            /// Add Reaction
+            public static var add: Swift.String {
+                return GGLocalization.shared.string("interface.reactions.add")
             }
 
-            /// From Recent (incl. Custom Emoji)
-            public static var addRecent: Swift.String {
-                return GGLocalization.shared.string("interface.reactions.addRecent")
+            /// Telegram's reactions, popular and recent ones, custom emoji from packs — with search. Pick a checked one again to take it out of the set.
+            public static var addInfo: Swift.String {
+                return GGLocalization.shared.string("interface.reactions.addInfo")
             }
 
-            /// From Telegram Reactions
-            public static var addStandard: Swift.String {
-                return GGLocalization.shared.string("interface.reactions.addStandard")
+            /// Add to My Set
+            public static var addToSet: Swift.String {
+                return GGLocalization.shared.string("interface.reactions.addToSet")
             }
 
-            /// Type an Emoji
-            public static var addTyped: Swift.String {
-                return GGLocalization.shared.string("interface.reactions.addTyped")
+            /// Reaction added to your set
+            public static var addedToSet: Swift.String {
+                return GGLocalization.shared.string("interface.reactions.addedToSet")
             }
 
             /// Custom emoji
@@ -8326,7 +8743,12 @@ public enum GGStrings {
                 return GGLocalization.shared.string("interface.reactions.empty")
             }
 
-            /// Drag a reaction by ≡ to change the order. Tap it to delete it. Channels keep Telegram's list.
+            /// A set holds up to {max} reactions — remove one to add another.
+            public static func full(max: Swift.String) -> Swift.String {
+                return GGLocalization.shared.format("interface.reactions.full", [("max", max)])
+            }
+
+            /// Drag a reaction by ≡ to change the order. Tap it to delete it. Long-press someone's reaction under a message to add it. Channels keep Telegram's list.
             public static var listFooter: Swift.String {
                 return GGLocalization.shared.string("interface.reactions.listFooter")
             }
@@ -8336,29 +8758,19 @@ public enum GGStrings {
                 return GGLocalization.shared.string("interface.reactions.listHeader")
             }
 
-            /// Exactly one emoji is needed.
-            public static var notEmoji: Swift.String {
-                return GGLocalization.shared.string("interface.reactions.notEmoji")
+            /// This reaction can't be added to the set.
+            public static var notAllowed: Swift.String {
+                return GGLocalization.shared.string("interface.reactions.notAllowed")
             }
 
-            /// Nothing here yet.
-            public static var nothingToAdd: Swift.String {
-                return GGLocalization.shared.string("interface.reactions.nothingToAdd")
-            }
-
-            /// Premium
-            public static var premiumLabel: Swift.String {
-                return GGLocalization.shared.string("interface.reactions.premiumLabel")
+            /// Telegram accepts a custom emoji as a reaction only from a Premium account: without it such reactions show in the panel but can't be set.
+            public static var premiumNote: Swift.String {
+                return GGLocalization.shared.string("interface.reactions.premiumNote")
             }
 
             /// The set returns to 👍 👎 ❤ 🔥 🥳 😱 😢.
             public static var resetText: Swift.String {
                 return GGLocalization.shared.string("interface.reactions.resetText")
-            }
-
-            /// One emoji
-            public static var typePrompt: Swift.String {
-                return GGLocalization.shared.string("interface.reactions.typePrompt")
             }
         }
 
@@ -8526,7 +8938,12 @@ public enum GGStrings {
                 return GGLocalization.shared.string("menu.about.licenseHeader")
             }
 
-            /// Telegram Source Code
+            /// Privacy Policy
+            public static var privacyPolicy: Swift.String {
+                return GGLocalization.shared.string("menu.about.privacyPolicy")
+            }
+
+            /// Ghostgram Source Code
             public static var sourceCode: Swift.String {
                 return GGLocalization.shared.string("menu.about.sourceCode")
             }
@@ -8593,7 +9010,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("menu.category.more")
             }
 
-            /// VPN, badges, gifts and Ghostgram settings
+            /// Decorations and Ghostgram settings
             public static var moreInfo: Swift.String {
                 return GGLocalization.shared.string("menu.category.moreInfo")
             }
@@ -9278,12 +9695,12 @@ public enum GGStrings {
                     return GGLocalization.shared.string("menu.tab.messages.menuGesturesInfo")
                 }
 
-                /// Restriction Bypass
+                /// Ads and Spoilers
                 public static var restrictions: Swift.String {
                     return GGLocalization.shared.string("menu.tab.messages.restrictions")
                 }
 
-                /// Copying, screenshots and disappearing media
+                /// Sponsored messages and hidden text
                 public static var restrictionsInfo: Swift.String {
                     return GGLocalization.shared.string("menu.tab.messages.restrictionsInfo")
                 }
@@ -9320,7 +9737,7 @@ public enum GGStrings {
                     return GGLocalization.shared.string("menu.tab.more.aboutInfo")
                 }
 
-                /// Fake Gifts
+                /// Visual Decorations
                 public static var fakeGifts: Swift.String {
                     return GGLocalization.shared.string("menu.tab.more.fakeGifts")
                 }
@@ -9340,17 +9757,7 @@ public enum GGStrings {
                     return GGLocalization.shared.string("menu.tab.more.ghostgramSettingsInfo")
                 }
 
-                /// Name Badge
-                public static var nickBadge: Swift.String {
-                    return GGLocalization.shared.string("menu.tab.more.nickBadge")
-                }
-
-                /// GCONNECT badges next to names
-                public static var nickBadgeInfo: Swift.String {
-                    return GGLocalization.shared.string("menu.tab.more.nickBadgeInfo")
-                }
-
-                /// Subscription VPN
+                /// Internal PROXY
                 public static var vpn: Swift.String {
                     return GGLocalization.shared.string("menu.tab.more.vpn")
                 }
@@ -9392,7 +9799,7 @@ public enum GGStrings {
                     return GGLocalization.shared.string("menu.tab.privacy.sendDelayInfo")
                 }
 
-                /// Spoofing
+                /// Visual Replacements
                 public static var spoofing: Swift.String {
                     return GGLocalization.shared.string("menu.tab.privacy.spoofing")
                 }
@@ -9448,13 +9855,30 @@ public enum GGStrings {
             return GGLocalization.shared.string("messageMenu.savedToCloud")
         }
 
+        public enum Items {
+            /// Drag an item by ≡ to change the order. Tap an item to hide or show it — items that can't be hidden can only be moved. The menu shows only the items that fit ...
+            public static var footer: Swift.String {
+                return GGLocalization.shared.string("messageMenu.items.footer")
+            }
+
+            /// Message Menu
+            public static var header: Swift.String {
+                return GGLocalization.shared.string("messageMenu.items.header")
+            }
+
+            /// Telegram's order and every hidden item will come back.
+            public static var resetText: Swift.String {
+                return GGLocalization.shared.string("messageMenu.items.resetText")
+            }
+        }
+
         public enum Menu {
             /// Custom message menu
             public static var custom: Swift.String {
                 return GGLocalization.shared.string("messageMenu.menu.custom")
             }
 
-            /// Telegram items you turn off are removed from the menu
+            /// Ghostgram's items, hidden items and your own order
             public static var customInfo: Swift.String {
                 return GGLocalization.shared.string("messageMenu.menu.customInfo")
             }
@@ -9462,6 +9886,16 @@ public enum GGStrings {
             /// Forward without author
             public static var forwardWithoutAuthor: Swift.String {
                 return GGLocalization.shared.string("messageMenu.menu.forwardWithoutAuthor")
+            }
+
+            /// Menu Items
+            public static var items: Swift.String {
+                return GGLocalization.shared.string("messageMenu.menu.items")
+            }
+
+            /// Which items to show and in what order
+            public static var itemsInfo: Swift.String {
+                return GGLocalization.shared.string("messageMenu.menu.itemsInfo")
             }
 
             /// Pin
@@ -9545,19 +9979,19 @@ public enum GGStrings {
                 return GGLocalization.shared.string("networkSpoof.phone.numberHeader")
             }
 
-            /// Fake number
+            /// Another Number on Screen
             public static var title: Swift.String {
                 return GGLocalization.shared.string("networkSpoof.phone.title")
             }
         }
 
         public enum Profiles {
-            /// Add substitution
+            /// Add replacement
             public static var add: Swift.String {
                 return GGLocalization.shared.string("networkSpoof.profiles.add")
             }
 
-            /// Substitute profiles
+            /// Replace profiles on screen
             public static var enable: Swift.String {
                 return GGLocalization.shared.string("networkSpoof.profiles.enable")
             }
@@ -9572,7 +10006,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("networkSpoof.profiles.info")
             }
 
-            /// profile, substitution, user
+            /// profile, replacement, user
             public static var keywords: Swift.String {
                 return GGLocalization.shared.string("networkSpoof.profiles.keywords")
             }
@@ -9582,7 +10016,7 @@ public enum GGStrings {
                 return GGLocalization.shared.format("networkSpoof.profiles.pair", [("source", source), ("target", target)])
             }
 
-            /// Substitutions
+            /// Replacements
             public static var pairsHeader: Swift.String {
                 return GGLocalization.shared.string("networkSpoof.profiles.pairsHeader")
             }
@@ -9602,12 +10036,12 @@ public enum GGStrings {
                 return GGLocalization.shared.string("networkSpoof.profiles.remove")
             }
 
-            /// Remove this substitution?
+            /// Remove this replacement?
             public static var removeConfirm: Swift.String {
                 return GGLocalization.shared.string("networkSpoof.profiles.removeConfirm")
             }
 
-            /// Profile substitution
+            /// Profile Replacement on Screen
             public static var title: Swift.String {
                 return GGLocalization.shared.string("networkSpoof.profiles.title")
             }
@@ -9621,11 +10055,6 @@ public enum GGStrings {
 
     public enum NickBadge {
         public enum Bulletin {
-            /// More
-            public static var more: Swift.String {
-                return GGLocalization.shared.string("nickBadge.bulletin.more")
-            }
-
             /// This person
             public static var someone: Swift.String {
                 return GGLocalization.shared.string("nickBadge.bulletin.someone")
@@ -9646,16 +10075,6 @@ public enum GGStrings {
             /// badge GCONNECT nickname name
             public static var keywords: Swift.String {
                 return GGLocalization.shared.string("nickBadge.menu.keywords")
-            }
-
-            /// My badge
-            public static var screen: Swift.String {
-                return GGLocalization.shared.string("nickBadge.menu.screen")
-            }
-
-            /// Status and how to get a badge
-            public static var screenInfo: Swift.String {
-                return GGLocalization.shared.string("nickBadge.menu.screenInfo")
             }
 
             /// Show badges
@@ -9959,61 +10378,6 @@ public enum GGStrings {
                 return GGLocalization.shared.string("restrictions.menu.blockAdsInfo")
             }
 
-            /// Bypass content restrictions
-            public static var contentRestrictions: Swift.String {
-                return GGLocalization.shared.string("restrictions.menu.contentRestrictions")
-            }
-
-            /// Bots, channels and messages marked “unavailable on your device” open as usual
-            public static var contentRestrictionsInfo: Swift.String {
-                return GGLocalization.shared.string("restrictions.menu.contentRestrictionsInfo")
-            }
-
-            /// Bypass copy protection
-            public static var copyProtection: Swift.String {
-                return GGLocalization.shared.string("restrictions.menu.copyProtection")
-            }
-
-            /// Forward, copy and save in protected chats. Forwards are sent as a copy
-            public static var copyProtectionInfo: Swift.String {
-                return GGLocalization.shared.string("restrictions.menu.copyProtectionInfo")
-            }
-
-            /// Credit the author in copies
-            public static var forwardAttribution: Swift.String {
-                return GGLocalization.shared.string("restrictions.menu.forwardAttribution")
-            }
-
-            /// The first line of a copy links to the author
-            public static var forwardAttributionInfo: Swift.String {
-                return GGLocalization.shared.string("restrictions.menu.forwardAttributionInfo")
-            }
-
-            /// Keep self-destructing media
-            public static var keepSelfDestructing: Swift.String {
-                return GGLocalization.shared.string("restrictions.menu.keepSelfDestructing")
-            }
-
-            /// View-once and timed photos, videos, video messages and voice messages show as ordinary media — no blur, you can save and forward them (as a copy) — and stay ...
-            public static var keepSelfDestructingInfo: Swift.String {
-                return GGLocalization.shared.string("restrictions.menu.keepSelfDestructingInfo")
-            }
-
-            /// forward
-            public static var keywordForward: Swift.String {
-                return GGLocalization.shared.string("restrictions.menu.keywordForward")
-            }
-
-            /// screenshot
-            public static var keywordScreenshot: Swift.String {
-                return GGLocalization.shared.string("restrictions.menu.keywordScreenshot")
-            }
-
-            /// view once
-            public static var keywordViewOnce: Swift.String {
-                return GGLocalization.shared.string("restrictions.menu.keywordViewOnce")
-            }
-
             /// Reveal spoilers
             public static var revealSpoilers: Swift.String {
                 return GGLocalization.shared.string("restrictions.menu.revealSpoilers")
@@ -10022,16 +10386,6 @@ public enum GGStrings {
             /// Text and media under spoilers are shown at once
             public static var revealSpoilersInfo: Swift.String {
                 return GGLocalization.shared.string("restrictions.menu.revealSpoilersInfo")
-            }
-
-            /// Bypass screenshot protection
-            public static var screenshots: Swift.String {
-                return GGLocalization.shared.string("restrictions.menu.screenshots")
-            }
-
-            /// Screenshots and screen recording in protected chats; in secret chats the other side is not told about a screenshot
-            public static var screenshotsInfo: Swift.String {
-                return GGLocalization.shared.string("restrictions.menu.screenshotsInfo")
             }
         }
     }
@@ -10478,7 +10832,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("sending.menu.hideSendAs")
             }
 
-            /// Hyperlink spoofing
+            /// Profile Link in Text
             public static var hyperlink: Swift.String {
                 return GGLocalization.shared.string("sending.menu.hyperlink")
             }
@@ -10699,6 +11053,181 @@ public enum GGStrings {
             /// Translate subtitles
             public static var translate: Swift.String {
                 return GGLocalization.shared.string("subtitles.menu.translate")
+            }
+        }
+    }
+
+    public enum TikTok {
+        public enum Error {
+            /// the link does not lead to a video
+            public static var badLink: Swift.String {
+                return GGLocalization.shared.string("tikTok.error.badLink")
+            }
+
+            /// download stopped
+            public static var cancelled: Swift.String {
+                return GGLocalization.shared.string("tikTok.error.cancelled")
+            }
+
+            /// error {code}
+            public static func http(code: Swift.String) -> Swift.String {
+                return GGLocalization.shared.format("tikTok.error.http", [("code", code)])
+            }
+
+            /// no connection
+            public static var network: Swift.String {
+                return GGLocalization.shared.string("tikTok.error.network")
+            }
+
+            /// could not read the page
+            public static var parse: Swift.String {
+                return GGLocalization.shared.string("tikTok.error.parse")
+            }
+
+            /// the current proxy does not carry this request
+            public static var proxy: Swift.String {
+                return GGLocalization.shared.string("tikTok.error.proxy")
+            }
+
+            /// the file is too large
+            public static var tooLarge: Swift.String {
+                return GGLocalization.shared.string("tikTok.error.tooLarge")
+            }
+
+            /// the video is unavailable
+            public static var unavailable: Swift.String {
+                return GGLocalization.shared.string("tikTok.error.unavailable")
+            }
+        }
+
+        public enum Link {
+            /// Download without watermark
+            public static var download: Swift.String {
+                return GGLocalization.shared.string("tikTok.link.download")
+            }
+        }
+
+        public enum Menu {
+            /// Video instead of the link
+            public static var autoSend: Swift.String {
+                return GGLocalization.shared.string("tikTok.menu.autoSend")
+            }
+
+            /// A link you send does not go: the video itself goes to the chat, the rest of the text as its caption
+            public static var autoSendInfo: Swift.String {
+                return GGLocalization.shared.string("tikTok.menu.autoSendInfo")
+            }
+
+            /// Download TikTok videos
+            public static var enable: Swift.String {
+                return GGLocalization.shared.string("tikTok.menu.enable")
+            }
+
+            /// A TikTok link you send to a chat is downloaded at once, without the watermark
+            public static var enableInfo: Swift.String {
+                return GGLocalization.shared.string("tikTok.menu.enableInfo")
+            }
+
+            /// If the video cannot be downloaded, your message goes as written. Tapping the circle in the panel cancels the send. For links in other messages, use «Download...
+            public static var footer: Swift.String {
+                return GGLocalization.shared.string("tikTok.menu.footer")
+            }
+
+            /// TikTok
+            public static var header: Swift.String {
+                return GGLocalization.shared.string("tikTok.menu.header")
+            }
+
+            /// tiktok video photo download watermark
+            public static var keywords: Swift.String {
+                return GGLocalization.shared.string("tikTok.menu.keywords")
+            }
+
+            /// Save to Photos
+            public static var saveToPhotos: Swift.String {
+                return GGLocalization.shared.string("tikTok.menu.saveToPhotos")
+            }
+
+            /// A copy of the video stays in your library
+            public static var saveToPhotosInfo: Swift.String {
+                return GGLocalization.shared.string("tikTok.menu.saveToPhotosInfo")
+            }
+        }
+
+        public enum Strip {
+            /// Downloaded
+            public static var downloaded: Swift.String {
+                return GGLocalization.shared.string("tikTok.strip.downloaded")
+            }
+
+            /// Downloading · {percent}%
+            public static func downloading(percent: Swift.String) -> Swift.String {
+                return GGLocalization.shared.format("tikTok.strip.downloading", [("percent", percent)])
+            }
+
+            /// Downloading · {done} of {total}
+            public static func downloadingBytes(done: Swift.String, total: Swift.String) -> Swift.String {
+                return GGLocalization.shared.format("tikTok.strip.downloadingBytes", [("done", done), ("total", total)])
+            }
+
+            /// Downloading photo {current} of {total}
+            public static func downloadingPhotos(current: Swift.String, total: Swift.String) -> Swift.String {
+                return GGLocalization.shared.format("tikTok.strip.downloadingPhotos", [("current", current), ("total", total)])
+            }
+
+            /// Downloading · {done}
+            public static func downloadingSize(done: Swift.String) -> Swift.String {
+                return GGLocalization.shared.format("tikTok.strip.downloadingSize", [("done", done)])
+            }
+
+            /// Downloaded, no access to Photos
+            public static var photosUnavailable: Swift.String {
+                return GGLocalization.shared.string("tikTok.strip.photosUnavailable")
+            }
+
+            /// Finding the video…
+            public static var resolving: Swift.String {
+                return GGLocalization.shared.string("tikTok.strip.resolving")
+            }
+
+            /// Retry
+            public static var retry: Swift.String {
+                return GGLocalization.shared.string("tikTok.strip.retry")
+            }
+
+            /// Saved to Photos
+            public static var saved: Swift.String {
+                return GGLocalization.shared.string("tikTok.strip.saved")
+            }
+
+            /// Saving to Photos…
+            public static var saving: Swift.String {
+                return GGLocalization.shared.string("tikTok.strip.saving")
+            }
+
+            /// Send
+            public static var sendHere: Swift.String {
+                return GGLocalization.shared.string("tikTok.strip.sendHere")
+            }
+
+            /// Sent to the chat
+            public static var sent: Swift.String {
+                return GGLocalization.shared.string("tikTok.strip.sent")
+            }
+
+            /// Sent to the chat and saved to Photos
+            public static var sentAndSaved: Swift.String {
+                return GGLocalization.shared.string("tikTok.strip.sentAndSaved")
+            }
+
+            /// {error}, the link was sent instead
+            public static func sentLinkInstead(error: Swift.String) -> Swift.String {
+                return GGLocalization.shared.format("tikTok.strip.sentLinkInstead", [("error", error)])
+            }
+
+            /// TikTok
+            public static var title: Swift.String {
+                return GGLocalization.shared.string("tikTok.strip.title")
             }
         }
     }
@@ -10960,24 +11489,24 @@ public enum GGStrings {
         }
 
         public enum License {
-            /// The core of the subscription VPN; Go dependencies — BSD, MIT, Apache-2.0
+            /// Go dependencies — BSD, MIT, Apache-2.0
             public static var note: Swift.String {
                 return GGLocalization.shared.string("vless.license.note")
             }
         }
 
         public enum Menu {
-            /// Don't use the proxy with a VPN
+            /// Don't use the proxy with a system tunnel
             public static var bypass: Swift.String {
                 return GGLocalization.shared.string("vless.menu.bypass")
             }
 
-            /// While a system VPN is on, Telegram connects without the proxy. Your VLESS server is not affected
+            /// While a system tunnel is on, Telegram connects without the proxy. Your VLESS server is not affected
             public static var bypassInfo: Swift.String {
                 return GGLocalization.shared.string("vless.menu.bypassInfo")
             }
 
-            /// VPN by subscription
+            /// Internal PROXY
             public static var enable: Swift.String {
                 return GGLocalization.shared.string("vless.menu.enable")
             }
@@ -10987,7 +11516,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("vless.menu.enableInfo")
             }
 
-            /// The VPN core is loaded only while the VPN is on. Subscriptions are requested only from your links, without device data.
+            /// The PROXY core is loaded only while Internal PROXY is on. Subscriptions are requested only from your links, without device data.
             public static var footer: Swift.String {
                 return GGLocalization.shared.string("vless.menu.footer")
             }
@@ -11020,23 +11549,6 @@ public enum GGStrings {
             /// Server choice, ping, subscription refresh
             public static var serversInfo: Swift.String {
                 return GGLocalization.shared.string("vless.menu.serversInfo")
-            }
-        }
-
-        public enum ProxyEntry {
-            /// no core
-            public static var notBundled: Swift.String {
-                return GGLocalization.shared.string("vless.proxyEntry.notBundled")
-            }
-
-            /// Off
-            public static var off: Swift.String {
-                return GGLocalization.shared.string("vless.proxyEntry.off")
-            }
-
-            /// On
-            public static var on: Swift.String {
-                return GGLocalization.shared.string("vless.proxyEntry.on")
             }
         }
 
@@ -11118,7 +11630,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("vless.status.configInvalid")
             }
 
-            /// The VPN core could not be loaded
+            /// The PROXY core could not be loaded
             public static var loadFailed: Swift.String {
                 return GGLocalization.shared.string("vless.status.loadFailed")
             }
@@ -11128,7 +11640,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("vless.status.noServer")
             }
 
-            /// This build has no VPN core
+            /// This build has no PROXY core
             public static var notBundled: Swift.String {
                 return GGLocalization.shared.string("vless.status.notBundled")
             }
@@ -11143,7 +11655,7 @@ public enum GGStrings {
                 return GGLocalization.shared.format("vless.status.running", [("server", server)])
             }
 
-            /// The VPN could not start
+            /// Internal PROXY could not start
             public static var startFailed: Swift.String {
                 return GGLocalization.shared.string("vless.status.startFailed")
             }

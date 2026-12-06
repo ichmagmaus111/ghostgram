@@ -109,6 +109,22 @@ final class BrowserNavigationBarComponent: Component {
         return true
     }
     
+    /// The source for a context menu a right item opens: the glass pill the item is in, which morphs into the menu
+    /// whole, as a navigation-bar pill does.
+    static func menuSourceView(itemView: UIView) -> UIView {
+        var current = itemView.superview
+        while let view = current {
+            if let bar = view as? View {
+                if let background = bar.rightItemsBackground, itemView.isDescendant(of: background) {
+                    return background
+                }
+                break
+            }
+            current = view.superview
+        }
+        return itemView
+    }
+    
     final class View: UIView {
         private var edgeEffectView = EdgeEffectView()
         private let containerView = GlassBackgroundContainerView()
@@ -116,7 +132,7 @@ final class BrowserNavigationBarComponent: Component {
         private var leftItemsBackground: GlassBackgroundView?
         private var leftItems: [AnyHashable: ComponentView<Empty>] = [:]
         
-        private var rightItemsBackground: GlassBackgroundView?
+        fileprivate var rightItemsBackground: GlassBackgroundView?
         private var rightItems: [AnyHashable: ComponentView<Empty>] = [:]
        
         private var centerItems: [AnyHashable: ComponentView<BrowserNavigationBarEnvironment>] = [:]
@@ -139,6 +155,28 @@ final class BrowserNavigationBarComponent: Component {
             preconditionFailure()
         }
         
+        /// VoiceOver: the bar's groups leading to trailing (close, the title or address, more); they share one glass
+        /// container, where the centre item is added last. (The full-bar activate button of the collapsed bar is not
+        /// listed: the items stay reachable and VoiceOver focus on them expands nothing it needs.)
+        override var accessibilityElements: [Any]? {
+            get {
+                return self.containerView.contentView.subviews.filter { !$0.isHidden && $0.alpha > 0.01 }.sorted { $0.frame.minX < $1.frame.minX }
+            } set(value) {
+                super.accessibilityElements = value
+            }
+        }
+        
+        #if targetEnvironment(macCatalyst)
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if self.window != nil {
+                DispatchQueue.main.async { [weak self] in
+                    self?.state?.updated(transition: .immediate)
+                }
+            }
+        }
+        #endif
+
         @objc private func activatePressed() {
             guard let component = self.component else {
                 return
@@ -152,7 +190,7 @@ final class BrowserNavigationBarComponent: Component {
             
             var availableWidth = availableSize.width
             let baseSideInset: CGFloat = component.metrics.isTablet ? 20.0 : 16.0
-            let leftSideInset: CGFloat = baseSideInset + component.leftInset
+            let leftSideInset = max(baseSideInset + component.leftInset, catalystWindowControlsInset(in: self, rowTop: component.topInset))
             let rightSideInset: CGFloat = baseSideInset + component.rightInset + component.trailingButtonsInset
             
             let collapsedHeight: CGFloat = 54.0
@@ -187,6 +225,7 @@ final class BrowserNavigationBarComponent: Component {
                 } else {
                     rightItemsBackgroundTransition = .immediate
                     rightItemsBackground = GlassBackgroundView()
+                    rightItemsBackground!.morphsIntoContextMenu = true
                     self.containerView.contentView.addSubview(rightItemsBackground!)
                     self.rightItemsBackground = rightItemsBackground
                     
@@ -363,7 +402,12 @@ final class BrowserNavigationBarComponent: Component {
             } else {
                 centerX = centerLeftInset + (availableSize.width - centerLeftInset - centerRightInset) / 2.0
             }
-            if component.trailingButtonsInset > 0.0 {
+            #if targetEnvironment(macCatalyst)
+            let fitsTitleBetweenControls = true
+            #else
+            let fitsTitleBetweenControls = component.trailingButtonsInset > 0.0
+            #endif
+            if fitsTitleBetweenControls {
                 // Beside a status island the right items sit further in: the title stays centered on the screen and
                 // ends before them, or takes the space between the items when that is too narrow.
                 let symmetricWidth = (availableSize.width * 0.5 - maxCenterInset) * 2.0

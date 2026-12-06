@@ -5,6 +5,9 @@ import Display
 import TelegramPresentationData
 import WallpaperBackgroundNode
 import GGAppearanceSettings // GHOST: bubble editor (fill opacity)
+import ComponentFlow // GHOST: liquid-glass bubbles
+import ComponentDisplayAdapters // GHOST: liquid-glass bubbles
+import GlassBackgroundComponent // GHOST: liquid-glass bubbles — the system's glass, Telegram's below iOS 26
 
 public enum ChatMessageBackgroundMergeType: Equatable {
     case None, Side, Top(side: Bool), Bottom, Both, Extracted
@@ -75,6 +78,9 @@ public class ChatMessageBackground: ASDisplayNode {
     private var imageViewImage: UIImage?
     // GHOST: bubble fill opacity of the bubble editor; 1 = upstream
     private var ggFillAlpha: CGFloat = 1.0
+    // GHOST: liquid-glass bubbles (2026-11-09) — a real glass view in the bubble's body
+    private var ggGlassView: GlassBackgroundView?
+    private var ggLayoutSize: CGSize?
 
     private var tearBands: [BubbleTearBand] = []
     private var tearMaskView: BubbleTearMaskView?
@@ -82,6 +88,7 @@ public class ChatMessageBackground: ASDisplayNode {
     public var customHighlightColor: UIColor? {
         didSet {
             self.imageView?.tintColor = self.customHighlightColor
+            self.ggUpdateGlass(size: nil, transition: .immediate) // GHOST: a highlight overlay has no glass
         }
     }
     
@@ -116,6 +123,7 @@ public class ChatMessageBackground: ASDisplayNode {
         if let imageFrame = self.imageFrame {
             imageView.frame = imageFrame
         }
+        self.ggUpdateGlass(size: nil, transition: .immediate) // GHOST: liquid-glass bubbles
     }
     
     public func updateLayout(size: CGSize, transition: ContainedViewLayoutTransition) {
@@ -126,6 +134,7 @@ public class ChatMessageBackground: ASDisplayNode {
         }
         transition.updateFrame(node: self.outlineImageNode, frame: CGRect(origin: CGPoint(), size: size).insetBy(dx: -1.0, dy: -1.0))
         self.updateTearMask(size: size, animation: .None)
+        self.ggUpdateGlass(size: size, transition: ComponentTransition(transition)) // GHOST: liquid-glass bubbles
     }
 
     public func updateLayout(size: CGSize, transition: ListViewItemUpdateAnimation) {
@@ -137,6 +146,82 @@ public class ChatMessageBackground: ASDisplayNode {
 
         transition.animator.updateFrame(layer: self.outlineImageNode.layer, frame: CGRect(origin: CGPoint(), size: size).insetBy(dx: -1.0, dy: -1.0), completion: nil)
         self.updateTearMask(size: size, animation: transition)
+        self.ggUpdateGlass(size: size, transition: transition.isAnimated ? .easeInOut(duration: 0.2) : .immediate) // GHOST: liquid-glass bubbles
+    }
+
+    // GHOST: liquid-glass bubbles (owner 2026-11-09: «жидким системным стеклом … либо тгшный, если у юзера нету
+    // ликвид гласа»). With «Свои пузыри › Вид: Жидкое стекло» the bubble's body is a `GlassBackgroundView`: the
+    // system's Liquid Glass on iOS 26+, Telegram's own glass below it (or with «Стекло: Telegram»). Under the glass
+    // the bubble's own fill stays (as much as «Прозрачность стекла» allows): live glass draws nothing where it is moved,
+    // masked or faded (the message's context menu, previews, transitions — «пропадает бабл»), and the bubble must
+    // still be there; where the glass draws, it takes that colour in. The outline goes above the glass. Glass
+    // bubbles have no tails (`GGAppearanceTheme.transformBubbleShape`), so the body is a rounded rectangle: the
+    // image's body without the tail column (6 pt on the tail side) and its 1 pt stroke inset.
+    private func ggUpdateGlass(size: CGSize?, transition: ComponentTransition) {
+        if let size {
+            self.ggLayoutSize = size
+        }
+        let bubbles = GGAppearanceSnapshot.current.bubbles
+        var incomingValue: Bool?
+        var neighbors: MessageBubbleImageNeighbors = .none
+        if let type = self.type {
+            switch type {
+            case .none:
+                break
+            case let .incoming(mergeType):
+                incomingValue = true
+                neighbors = ggBubbleNeighbors(mergeType)
+            case let .outgoing(mergeType):
+                incomingValue = false
+                neighbors = ggBubbleNeighbors(mergeType)
+            }
+        }
+        guard let bubbles, bubbles.isGlass, self.customHighlightColor == nil, self.isNodeLoaded, let incoming = incomingValue, let graphics = self.graphics, let size = self.ggLayoutSize, size.width > 10.0, size.height > 4.0 else {
+            if let glassView = self.ggGlassView {
+                self.ggGlassView = nil
+                glassView.removeFromSuperview()
+            }
+            self.imageView?.alpha = self.ggFillAlpha
+            self.outlineImageNode.isHidden = false
+            return
+        }
+
+        let glassView: GlassBackgroundView
+        var glassTransition = transition
+        if let current = self.ggGlassView {
+            glassView = current
+        } else {
+            glassView = GlassBackgroundView()
+            glassView.ggKeepsOwnLook = true
+            glassView.isUserInteractionEnabled = false
+            if let imageView = self.imageView {
+                self.view.insertSubview(glassView, aboveSubview: imageView)
+            } else {
+                self.view.addSubview(glassView)
+            }
+            self.ggGlassView = glassView
+            glassTransition = .immediate
+        }
+        if self.outlineImageNode.view.superview === self.view {
+            self.view.bringSubviewToFront(self.outlineImageNode.view)
+        }
+        // «Прозрачность стекла»: 0 — frosted and coloured, 1 — clear glass with a trace of the colour (the clear
+        // material from 0.7). A trace of the fill always stays under the glass, for where it draws nothing.
+        let transparency = min(1.0, max(0.0, CGFloat(bubbles.glassTransparency)))
+        let opacity = 1.0 - transparency
+        // The fill under the glass (all of it while highlighted: a press); the outline only when the editor draws one.
+        self.imageView?.alpha = self.currentHighlighted == true ? 1.0 : 0.08 + 0.6 * opacity
+        self.outlineImageNode.isHidden = bubbles.outlineAlpha <= 0.0
+
+        let maxRadius = CGFloat(incoming ? bubbles.incomingRadius : bubbles.outgoingRadius)
+        let corners = messageBubbleArguments(maxCornerRadius: maxRadius, minCornerRadius: min(maxRadius, maxRadius * 0.5), incoming: incoming, neighbors: neighbors)
+        let tailColumn: CGFloat = 6.0
+        let bodyFrame = CGRect(x: incoming ? (1.0 + tailColumn) : 1.0, y: 1.0, width: max(1.0, size.width - 2.0 - tailColumn), height: max(1.0, size.height - 2.0))
+        let fill = incoming ? graphics.ggIncomingFillColor : graphics.ggOutgoingFillColor
+        let tint = fill.withAlphaComponent(0.35 * opacity)
+        let tintStyle: GlassBackgroundView.TintColor.CustomStyle = transparency >= 0.7 ? .clear : .default
+        glassTransition.setFrame(view: glassView, frame: bodyFrame)
+        glassView.update(size: bodyFrame.size, cornerRadii: GlassBackgroundView.CornerRadii(topLeft: corners.topLeftRadius, topRight: corners.topRightRadius, bottomLeft: corners.bottomLeftRadius, bottomRight: corners.bottomRightRadius), isDark: graphics.ggIsDark, tintColor: GlassBackgroundView.TintColor(kind: .custom(style: tintStyle, color: tint)), isInteractive: false, transition: glassTransition)
     }
 
     public func setMaskMode(_ maskMode: Bool) {
@@ -189,6 +274,18 @@ public class ChatMessageBackground: ASDisplayNode {
     }
     
     public func currentCorners(bubbleCorners: PresentationChatBubbleCorners) -> (topLeftRadius: CGFloat, topRightRadius: CGFloat, bottomLeftRadius: CGFloat, bottomRightRadius: CGFloat, drawTail: Bool)? {
+        if !bubbleCorners.bubbleMode {
+            // Bubble mode off draws bubbles without a tail (see PrincipalThemeEssentialGraphics).
+            guard var corners = self.currentCornersWithTail(bubbleCorners: bubbleCorners) else {
+                return nil
+            }
+            corners.drawTail = false
+            return corners
+        }
+        return self.currentCornersWithTail(bubbleCorners: bubbleCorners)
+    }
+    
+    private func currentCornersWithTail(bubbleCorners: PresentationChatBubbleCorners) -> (topLeftRadius: CGFloat, topRightRadius: CGFloat, bottomLeftRadius: CGFloat, bottomRightRadius: CGFloat, drawTail: Bool)? {
         guard let type = self.type else {
             return nil
         }
@@ -234,6 +331,10 @@ public class ChatMessageBackground: ASDisplayNode {
     
     public func setType(type: ChatMessageBackgroundType, highlighted: Bool, graphics: PrincipalThemeEssentialGraphics, maskMode: Bool, hasWallpaper: Bool, transition: ContainedViewLayoutTransition, backgroundNode: WallpaperBackgroundNode?) {
         let previousType = self.type
+        // `self.maskMode` is never stored, so this never returns and the image below follows the
+        // wallpaper's `hasBubbleBackground` on every pass. `ChatMessageBubbleBackdrop.updateContent`
+        // follows the same answer; a guard that returns here must also compare that answer, or a
+        // flip leaves the bubble drawn by neither.
         if let currentType = previousType, currentType == type, self.currentHighlighted == highlighted, self.graphics === graphics, backgroundNode === self.backgroundNode, self.maskMode == maskMode, self.hasWallpaper == hasWallpaper {
             return
         }
@@ -300,7 +401,8 @@ public class ChatMessageBackground: ASDisplayNode {
         }
         
         let outlineImage: UIImage?
-        if hasWallpaper {
+        // GHOST: the bubble editor's outline and the rim of glass bubbles show on a plain-color background too (upstream: only over a wallpaper)
+        if hasWallpaper || GGAppearanceSnapshot.current.bubbles?.drawsOutline == true {
             switch type {
             case .none:
                 outlineImage = nil
@@ -393,6 +495,7 @@ public class ChatMessageBackground: ASDisplayNode {
         }
         
         self.outlineImageNode.image = outlineImage
+        self.ggUpdateGlass(size: nil, transition: .immediate) // GHOST: liquid-glass bubbles
     }
 
     public func animateFrom(sourceView: UIView, transition: CombinedTransition) {
@@ -548,11 +651,35 @@ public func bubbleMaskForType(_ type: ChatMessageBackgroundType, graphics: Princ
     return image
 }
 
+/// A bubble background of one colour, in place of the wallpaper's: `ChatMessageBubbleBackdrop.solidFill`.
+private final class SolidBubbleBackgroundNode: ASDisplayNode, WallpaperBubbleBackgroundNode {
+    var implicitContentUpdate: Bool = true
+
+    init(color: UIColor) {
+        super.init()
+
+        self.isLayerBacked = true
+        self.backgroundColor = color
+    }
+
+    func reloadBindings() {
+    }
+}
+
 public final class ChatMessageBubbleBackdrop: ASDisplayNode {
     public private(set) var backgroundContent: WallpaperBubbleBackgroundNode?
+
+    /// One colour the bubble is painted in instead of the wallpaper's bubble background (its gradient, the wallpaper
+    /// behind a translucent fill): the content's `ChatMessageBubbleContentProperties.bubbleFill`, sdk-v1 §5.1's rule
+    /// for a message widget in a gradient bubble. Applied by the next `setType`; nil, the wallpaper's.
+    public var solidFill: UIColor?
     
     private var currentType: ChatMessageBackgroundType?
     private var currentMaskMode: Bool?
+    /// The wallpaper's `hasBubbleBackground` answer `backgroundContent` was built for.
+    private var contentDrawsBubble: Bool?
+    /// The `solidFill` `backgroundContent` was built for.
+    private var contentSolidFill: UIColor?
     private var theme: ChatPresentationThemeData?
     private var essentialGraphics: PrincipalThemeEssentialGraphics?
     private weak var backgroundNode: WallpaperBackgroundNode?
@@ -629,8 +756,9 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
     public func setType(type: ChatMessageBackgroundType, theme: ChatPresentationThemeData, essentialGraphics: PrincipalThemeEssentialGraphics, maskMode inputMaskMode: Bool, backgroundNode: WallpaperBackgroundNode?) {
         let maskMode = self.fixedMaskMode ?? inputMaskMode
 
+        var typeUpdated = false
         if self.currentType != type || self.theme != theme || self.currentMaskMode != maskMode || self.essentialGraphics !== essentialGraphics || self.backgroundNode !== backgroundNode {
-            let typeUpdated = self.currentType != type || self.theme != theme || self.currentMaskMode != maskMode || self.backgroundNode !== backgroundNode
+            typeUpdated = self.currentType != type || self.theme != theme || self.currentMaskMode != maskMode || self.backgroundNode !== backgroundNode
 
             self.currentType = type
             self.theme = theme
@@ -662,38 +790,75 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
                 backgroundContent.frame = self.bounds
             }
 
-            if typeUpdated {
-                if let backgroundContent = self.backgroundContent {
-                    self.backgroundContent = nil
-                    backgroundContent.removeFromSupernode()
-                }
-
-                switch type {
-                case .none:
-                    break
-                case .incoming:
-                    if let backgroundContent = backgroundNode?.makeBubbleBackground(for: .incoming) {
-                        backgroundContent.frame = self.bounds
-                        self.backgroundContent = backgroundContent
-                        self.insertSubnode(backgroundContent, at: 0)
-                    }
-                case .outgoing:
-                    if let backgroundContent = backgroundNode?.makeBubbleBackground(for: .outgoing) {
-                        backgroundContent.frame = self.bounds
-                        self.backgroundContent = backgroundContent
-                        self.insertSubnode(backgroundContent, at: 0)
-                    }
-                }
-            }
-            
             if let maskView = self.maskView {
                 maskView.image = self.overrideMask ? nil : bubbleMaskForType(type, graphics: essentialGraphics)
             }
-            // GHOST: bubble fill opacity of the bubble editor (appearance snapshot)
-            self.backgroundContent?.alpha = CGFloat(GGAppearanceSnapshot.current.bubbles?.backgroundAlpha ?? 1.0)
-
             // A mask created or re-imaged just now has no bands yet.
             self.updateTearBands(animation: .None)
+        }
+
+        // Outside the block above on purpose: see `updateContent`.
+        self.updateContent(type: type, backgroundNode: backgroundNode, typeUpdated: typeUpdated)
+        // GHOST: bubble fill opacity of the bubble editor (appearance snapshot), after `updateContent` so a content
+        // made just now gets it too; liquid-glass bubbles draw their body with real glass, not a wallpaper copy
+        let ggBubbles = GGAppearanceSnapshot.current.bubbles
+        self.backgroundContent?.alpha = ggBubbles?.isGlass == true ? 0.0 : CGFloat(ggBubbles?.backgroundAlpha ?? 1.0)
+    }
+
+    /// Runs on every pass, not only when the type changes, because `ChatMessageBackground.setType`
+    /// re-asks `hasBubbleBackground` on every pass and drops its own image when the wallpaper says
+    /// yes. If the answer flips after a bubble's first layout and only one of the two follows it,
+    /// neither draws: the bubble's contents sit on the bare wallpaper.
+    ///
+    /// Internal for the tests; everything else goes through `setType`.
+    func updateContent(type: ChatMessageBackgroundType, backgroundNode: WallpaperBackgroundNode?, typeUpdated: Bool) {
+        let drawsBubble: Bool
+        switch type {
+        case .none:
+            drawsBubble = false
+        case .incoming:
+            drawsBubble = backgroundNode?.hasBubbleBackground(for: .incoming) ?? false
+        case .outgoing:
+            drawsBubble = backgroundNode?.hasBubbleBackground(for: .outgoing) ?? false
+        }
+        let solidFill = self.solidFill
+        if !typeUpdated && self.contentDrawsBubble == drawsBubble && self.contentSolidFill == solidFill {
+            return
+        }
+        self.contentDrawsBubble = drawsBubble
+        self.contentSolidFill = solidFill
+
+        if let backgroundContent = self.backgroundContent {
+            self.backgroundContent = nil
+            backgroundContent.removeFromSupernode()
+        }
+
+        if let solidFill, type != .none {
+            // In mask mode the bubble's mask shapes it, and `ChatMessageBackground` draws no image over it when the
+            // wallpaper draws the bubble (a gradient fill's images are knocked out anyway); without mask mode (a plain
+            // colour wallpaper) the knocked-out image frames it, as it frames the gradient.
+            let backgroundContent = SolidBubbleBackgroundNode(color: solidFill)
+            backgroundContent.frame = self.bounds
+            self.backgroundContent = backgroundContent
+            self.insertSubnode(backgroundContent, at: 0)
+            return
+        }
+
+        switch type {
+        case .none:
+            break
+        case .incoming:
+            if let backgroundContent = backgroundNode?.makeBubbleBackground(for: .incoming) {
+                backgroundContent.frame = self.bounds
+                self.backgroundContent = backgroundContent
+                self.insertSubnode(backgroundContent, at: 0)
+            }
+        case .outgoing:
+            if let backgroundContent = backgroundNode?.makeBubbleBackground(for: .outgoing) {
+                backgroundContent.frame = self.bounds
+                self.backgroundContent = backgroundContent
+                self.insertSubnode(backgroundContent, at: 0)
+            }
         }
     }
         
@@ -742,5 +907,23 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
 
             self.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.1)
         }
+    }
+}
+
+// GHOST: liquid-glass bubbles — the merge type as the bubble images name their neighbours
+private func ggBubbleNeighbors(_ mergeType: ChatMessageBackgroundMergeType) -> MessageBubbleImageNeighbors {
+    switch mergeType {
+    case .None:
+        return .none
+    case let .Top(side):
+        return .top(side: side)
+    case .Bottom:
+        return .bottom
+    case .Both:
+        return .both
+    case .Side:
+        return .side
+    case .Extracted:
+        return .extracted
     }
 }

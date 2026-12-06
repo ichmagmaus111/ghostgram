@@ -11,6 +11,22 @@ final class NonMemberChannelReadStateTests: XCTestCase {
 
     private let legacyReset: PeerReadState = .idBased(maxIncomingReadId: 1, maxOutgoingReadId: 1, maxKnownId: 1, count: 0, markedUnread: false)
 
+    func testForwardedFeedEventsUseTheBroadcastPostAndIgnoreUnrelatedMessages() {
+        let channel = self.channel(.member)
+        let group = self.channel(.member, isBroadcast: false)
+        let post = MessageId(peerId: channel.id, namespace: Namespaces.Message.Cloud, id: 5)
+
+        func forward(source: Peer?, post: MessageId?) -> MessageForwardInfo {
+            return MessageForwardInfo(author: nil, source: source, sourceMessageId: post, date: 0, authorSignature: nil, psaType: nil, flags: [])
+        }
+
+        XCTAssertEqual(forwardedFeedPostId(forward(source: channel, post: post), getPeer: { _ in nil }), post)
+        XCTAssertEqual(forwardedFeedPostId(forward(source: nil, post: post), getPeer: { _ in channel }), post)
+        XCTAssertNil(forwardedFeedPostId(forward(source: group, post: post), getPeer: { _ in nil }))
+        XCTAssertNil(forwardedFeedPostId(forward(source: channel, post: nil), getPeer: { _ in channel }))
+        XCTAssertNil(forwardedFeedPostId(nil, getPeer: { _ in channel }))
+    }
+
     // MARK: - The rule
 
     func testAMemberChannelKeepsReadState() {
@@ -107,7 +123,6 @@ final class NonMemberChannelReadStateTests: XCTestCase {
         let left = self.channel(.left)
         XCTAssertFalse(readStateOperationTargetsNonMember(.ReadOutbox(MessageId(peerId: self.channelId, namespace: Namespaces.Message.Cloud, id: 5), nil), getPeer: { _ in left }))
         XCTAssertFalse(readStateOperationTargetsNonMember(.UpdatePeerChatInclusion(peerId: self.channelId, groupId: .root, changedGroup: false), getPeer: { _ in left }))
-        XCTAssertFalse(readStateOperationTargetsNonMember(.UpdateIsContact(self.channelId, true), getPeer: { _ in left }))
     }
 
     // MARK: - Joining

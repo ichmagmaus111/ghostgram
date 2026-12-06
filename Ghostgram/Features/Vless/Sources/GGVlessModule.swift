@@ -40,21 +40,6 @@ public enum GGVlessModule {
             GGVlessController.shared.attach(context: context)
         }, order: 0)
 
-        // Telegram's proxy screen links here: with the VPN on, Telegram's proxy is the core's loopback
-        // entry, which that screen does not list.
-        GGVpnEntryPoint.makeScreen = { context in
-            guard let context = context as? AccountContext else {
-                return nil
-            }
-            return ggVlessMakeServersController(context: context)
-        }
-        GGVpnEntryPoint.stateText = {
-            if !GGXrayCore.isBundled {
-                return GGStrings.Vless.ProxyEntry.notBundled
-            }
-            return GGVlessSettings.enabled.value ? GGStrings.Vless.ProxyEntry.on : GGStrings.Vless.ProxyEntry.off
-        }
-
         GGVlessLegacy.registerMigration()
 
         // Starts the core in the background if the VPN was on (nothing is loaded otherwise).

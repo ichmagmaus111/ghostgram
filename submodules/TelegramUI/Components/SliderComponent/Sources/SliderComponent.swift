@@ -94,6 +94,8 @@ public final class SliderComponent: Component {
     public let displaysBorderOnTracking: Bool
     public let useLegacyKnob: Bool
     public let isTrackingUpdated: ((Bool) -> Void)?
+    public let accessibilityLabel: String?
+    public let accessibilityValue: String?
     
     public init(
         content: Content,
@@ -107,7 +109,9 @@ public final class SliderComponent: Component {
         trackHeight: CGFloat? = nil,
         displaysBorderOnTracking: Bool = false,
         useLegacyKnob: Bool = false,
-        isTrackingUpdated: ((Bool) -> Void)? = nil
+        isTrackingUpdated: ((Bool) -> Void)? = nil,
+        accessibilityLabel: String? = nil,
+        accessibilityValue: String? = nil
     ) {
         self.content = content
         self.useNative = useNative
@@ -121,6 +125,8 @@ public final class SliderComponent: Component {
         self.displaysBorderOnTracking = displaysBorderOnTracking
         self.useLegacyKnob = useLegacyKnob
         self.isTrackingUpdated = isTrackingUpdated
+        self.accessibilityLabel = accessibilityLabel
+        self.accessibilityValue = accessibilityValue
     }
     
     public static func ==(lhs: SliderComponent, rhs: SliderComponent) -> Bool {
@@ -154,18 +160,102 @@ public final class SliderComponent: Component {
         if lhs.useLegacyKnob != rhs.useLegacyKnob {
             return false
         }
+        if lhs.accessibilityLabel != rhs.accessibilityLabel {
+            return false
+        }
+        if lhs.accessibilityValue != rhs.accessibilityValue {
+            return false
+        }
         return true
     }
     
     final class SliderView: UISlider {
+        /// VoiceOver: a value worded by the host (UISlider would read its percentage, ignoring an assigned value).
+        var customAccessibilityValue: String?
         
+        override var accessibilityValue: String? {
+            get {
+                return self.customAccessibilityValue ?? super.accessibilityValue
+            } set(value) {
+                self.customAccessibilityValue = value
+            }
+        }
+
+        
+    }
+    
+    /// VoiceOver: `TGPhotoEditorSliderView` (the iOS 15–25 path) is a plain UIControl with no accessibility of its own,
+    /// so on its own it is not an element and the host's label lands nowhere. This makes it an adjustable element that
+    /// reads like the native path: the host's label and value, or else the position as a percentage (as UISlider reads).
+    final class LegacySliderView: TGPhotoEditorSliderView {
+        var customAccessibilityValue: String?
+        var accessibilityStep: ((Int) -> Void)?
+        
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            
+            self.isAccessibilityElement = true
+            self.accessibilityTraits = .adjustable
+        }
+        
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+        
+        override var accessibilityValue: String? {
+            get {
+                if let customAccessibilityValue = self.customAccessibilityValue {
+                    return customAccessibilityValue
+                }
+                let distance = self.maximumValue - self.minimumValue
+                guard distance > 0.0 else {
+                    return nil
+                }
+                let fraction = max(0.0, min(1.0, (self.value - self.minimumValue) / distance))
+                return NumberFormatter.localizedString(from: NSNumber(value: Double(fraction)), number: .percent)
+            } set(value) {
+                self.customAccessibilityValue = value
+            }
+        }
+        
+        override func accessibilityIncrement() {
+            self.accessibilityStep?(1)
+        }
+        
+        override func accessibilityDecrement() {
+            self.accessibilityStep?(-1)
+        }
     }
     
     public final class View: UIView {
         private var nativeSliderView: SliderView?
+        private var nativeTapGestureRecognizer: UITapGestureRecognizer?
+        
+        // A host that turns touches off (`isUserInteractionEnabled = false`, a disabled row) also makes the slider
+        // dimmed and not adjustable for VoiceOver, as it is for touch.
+        override public var isUserInteractionEnabled: Bool {
+            didSet {
+                if oldValue != self.isUserInteractionEnabled {
+                    self.updateAccessibilityEnabled()
+                }
+            }
+        }
+        
+        private func updateAccessibilityEnabled() {
+            guard let slider: UIView = (self.nativeSliderView as UIView?) ?? (self.sliderView as UIView?) else {
+                return
+            }
+            // The native UISlider reports its own `isEnabled`; the legacy control is turned off via its touches.
+            let isEnabled = self.isUserInteractionEnabled && (self.sliderView == nil || (self.component?.isEnabled ?? true))
+            if isEnabled {
+                slider.accessibilityTraits.remove(.notEnabled)
+            } else {
+                slider.accessibilityTraits.insert(.notEnabled)
+            }
+        }
         private let nativeTrackBackgroundView = UIView()
         private let nativeTrackForegroundView = UIView()
-        private var sliderView: TGPhotoEditorSliderView?
+        private var sliderView: LegacySliderView?
         
         private var component: SliderComponent?
         private weak var state: EmptyComponentState?
@@ -216,10 +306,18 @@ public final class SliderComponent: Component {
                     sliderView = current
                 } else {
                     sliderView = SliderView()
+                    #if targetEnvironment(macCatalyst)
+                    // Telegram customizes the track colors, which UISlider only supports in the pad style.
+                    sliderView.preferredBehavioralStyle = .pad
+                    #endif
                     sliderView.disablesInteractiveTransitionGestureRecognizer = true
                     sliderView.addTarget(self, action: #selector(self.sliderValueChanged), for: .valueChanged)
                     sliderView.layer.allowsGroupOpacity = true
-                    
+
+                    let tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(self.nativeSliderTapped(_:)))
+                    sliderView.addGestureRecognizer(tapGestureRecognizer)
+                    self.nativeTapGestureRecognizer = tapGestureRecognizer
+
                     self.addSubview(self.nativeTrackBackgroundView)
                     self.addSubview(self.nativeTrackForegroundView)
                     self.addSubview(sliderView)
@@ -244,6 +342,11 @@ public final class SliderComponent: Component {
                     sliderView.minimumValue = 0.0
                     sliderView.maximumValue = Float(discrete.valueCount - 1)
                     sliderView.value = Float(discrete.value)
+                }
+                if case let .discrete(discrete) = component.content {
+                    self.nativeTapGestureRecognizer?.isEnabled = discrete.valueCount > 1
+                } else {
+                    self.nativeTapGestureRecognizer?.isEnabled = false
                 }
 
                 let useCenteredNativeTrack: Bool
@@ -313,11 +416,14 @@ public final class SliderComponent: Component {
                     }
                 }
                 
-                let sliderView: TGPhotoEditorSliderView
+                let sliderView: LegacySliderView
                 if let current = self.sliderView {
                     sliderView = current
                 } else {
-                    sliderView = TGPhotoEditorSliderView()
+                    sliderView = LegacySliderView(frame: CGRect())
+                    sliderView.accessibilityStep = { [weak self] direction in
+                        self?.legacyAccessibilityStep(direction)
+                    }
                     sliderView.enablePanHandling = true
                     sliderView.dotSize = 5.0
                     sliderView.disablesInteractiveTransitionGestureRecognizer = true
@@ -416,7 +522,44 @@ public final class SliderComponent: Component {
                 sliderView.hitTestEdgeInsets = UIEdgeInsets(top: 0.0, left: 0.0, bottom: 0.0, right: 0.0)
             }
             
+            // VoiceOver: the host names the slider and may word its value (the position as the screen describes it).
+            if let slider: UIView = (self.nativeSliderView as UIView?) ?? (self.sliderView as UIView?) {
+                if let accessibilityLabel = component.accessibilityLabel {
+                    slider.accessibilityLabel = accessibilityLabel
+                }
+            }
+            // Assigned even when nil, so a value the host stops wording falls back to the percentage.
+            self.nativeSliderView?.customAccessibilityValue = component.accessibilityValue
+            self.sliderView?.customAccessibilityValue = component.accessibilityValue
+            self.updateAccessibilityEnabled()
+
             return size
+        }
+        
+        /// VoiceOver increment/decrement on the legacy slider: one position for a discrete slider, a tenth of the range
+        /// (as UISlider steps) for a continuous one, reported through the same callbacks a short drag makes.
+        private func legacyAccessibilityStep(_ direction: Int) {
+            guard let component = self.component, component.isEnabled, self.isUserInteractionEnabled, let sliderView = self.sliderView else {
+                return
+            }
+            let newValue: CGFloat
+            switch component.content {
+            case let .discrete(discrete):
+                let lowerBound = max(0, discrete.minValue ?? 0)
+                let current = Int(sliderView.value.rounded())
+                newValue = CGFloat(max(lowerBound, min(discrete.valueCount - 1, current + direction)))
+            case let .continuous(continuous):
+                let lowerBound = max(continuous.range.lowerBound, continuous.minValue ?? continuous.range.lowerBound)
+                let step = (continuous.range.upperBound - continuous.range.lowerBound) / 10.0
+                newValue = max(lowerBound, min(continuous.range.upperBound, sliderView.value + step * CGFloat(direction)))
+            }
+            if newValue == sliderView.value {
+                return
+            }
+            component.isTrackingUpdated?(true)
+            sliderView.setValue(newValue, animated: false)
+            self.sliderValueChanged()
+            component.isTrackingUpdated?(false)
         }
         
         @objc private func sliderValueChanged() {
@@ -437,6 +580,29 @@ public final class SliderComponent: Component {
             case let .continuous(continuous):
                 continuous.valueUpdated(floatValue)
             }
+        }
+
+        @objc private func nativeSliderTapped(_ recognizer: UITapGestureRecognizer) {
+            guard recognizer.state == .ended, let component = self.component, component.isEnabled, case let .discrete(discrete) = component.content, discrete.valueCount > 1, let sliderView = self.nativeSliderView else {
+                return
+            }
+            let bounds = sliderView.bounds
+            let trackRect = sliderView.trackRect(forBounds: bounds)
+            let minX = sliderView.thumbRect(forBounds: bounds, trackRect: trackRect, value: sliderView.minimumValue).midX
+            let maxX = sliderView.thumbRect(forBounds: bounds, trackRect: trackRect, value: sliderView.maximumValue).midX
+            guard maxX != minX else {
+                return
+            }
+            let fraction = max(0.0, min(1.0, (recognizer.location(in: sliderView).x - minX) / (maxX - minX)))
+            var index = Int((fraction * CGFloat(discrete.valueCount - 1)).rounded())
+            if let minValue = discrete.minValue {
+                index = max(index, minValue)
+            }
+            guard index != discrete.value else {
+                return
+            }
+            sliderView.setValue(Float(index), animated: true)
+            discrete.valueUpdated(index)
         }
     }
 

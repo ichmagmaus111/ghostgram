@@ -43,6 +43,8 @@ final class TestScrollEngine: ScrollEngine {
     var onDidEndDragging: (() -> Void)?
     var onDidEndDecelerating: (() -> Void)?
     var shouldStopScrollingOnRelease: ((CGFloat) -> Bool)?
+    /// Never consulted: drags are driven directly, with no recognizer to begin.
+    var panShouldBegin: ((UIPanGestureRecognizer) -> Bool)?
     /// Mirrors `PhysicsScrollEngine.offset`: the physics position, advanced once per frame, never a sample of
     /// the flight. See that property and the clock-free-mutation-pass spec.
     var offset: CGFloat { core.offset }
@@ -78,10 +80,11 @@ final class TestScrollEngine: ScrollEngine {
 
     func haltMotionInPlace() {
         // Mirrors PhysicsScrollEngine.haltMotionInPlace: catch the flight at its live position (production
-        // additionally removes the CA animation), then idle the core.
+        // additionally removes the CA animation, and `catchFlight` publishes the end), then idle the core.
         if let f = flight {
             core.setOffset(f.liveOffset(now: clock.now))
             flight = nil
+            onFlightChanged?(nil)
         }
         core.cancelDeceleration()
     }

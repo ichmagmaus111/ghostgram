@@ -113,6 +113,7 @@ final class NavigationBarItemContentTests: XCTestCase {
     func test_sentinels_mapToTheirIcons() {
         XCTAssertEqual(navigationBarButton(for: UIBarButtonItem(title: "___close", style: .plain, target: nil, action: nil)).content, .icon(imageName: "Navigation/Close"))
         XCTAssertEqual(navigationBarButton(for: UIBarButtonItem(title: "___clear", style: .plain, target: nil, action: nil)).content, .icon(imageName: "Chat/Context Menu/Delete"))
+        XCTAssertEqual(navigationBarButton(for: UIBarButtonItem(title: "___sort", style: .plain, target: nil, action: nil)).content, .icon(imageName: "Navigation/Sort"))
         XCTAssertEqual(navigationBarButton(for: UIBarButtonItem(title: "___done", style: .plain, target: nil, action: nil)).content, .icon(imageName: "Navigation/Done"))
     }
 
@@ -147,6 +148,14 @@ final class NavigationBarItemContentTests: XCTestCase {
         XCTAssertEqual(navigationBarButton(for: labelled).overflow?.title, "Search")
         XCTAssertNil(navigationBarButton(for: UIBarButtonItem(image: UIImage(), style: .plain, target: nil, action: nil)).overflow)
         XCTAssertNil(navigationBarButton(for: UIBarButtonItem(title: "___close", style: .plain, target: nil, action: nil)).overflow)
+    }
+
+    // UIKit returns the title as the default label while an accessibility client runs; a sentinel is still no label.
+    func test_sentinelAccessibilityLabel_isNoLabel() {
+        let done = UIBarButtonItem(title: "___done", style: .done, target: nil, action: nil)
+        done.accessibilityLabel = "___done"
+        XCTAssertNil(navigationBarItemLabel(done))
+        XCTAssertNil(navigationBarButton(for: done).overflow)
     }
 
     func test_buttonAction_runsTheItem() {

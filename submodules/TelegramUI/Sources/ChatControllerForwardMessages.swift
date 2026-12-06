@@ -35,7 +35,7 @@ extension ChatControllerImpl {
                 return
             }
 
-            var filter: ChatListNodePeersFilter = [.onlyWriteable, .excludeDisabled, .doNotSearchMessages]
+            var filter: ChatListNodePeersFilter = [.onlyWriteable, .excludeDisabled, .doNotSearchMessages, .displaySearchPeerDetails, .displayChatListRows]
             var hasPublicPolls = false
             var hasPublicQuiz = false
             var hasTodo = false
@@ -316,7 +316,7 @@ extension ChatControllerImpl {
                         }
                         
                         // GHOST: protected messages go as copies («Обход защиты от копирования», GGForwardCopy)
-                        let commit: ([EnqueueMessage]) -> Void = { result in ggCommitForwardBatch(self, result, sources: messages, hideNames: forwardOptions?.hideNames == true, hideCaptions: forwardOptions?.hideCaptions == true, commit: ggCommitPrepared) }
+                        let commit: ([EnqueueMessage]) -> Void = { result in ggCommitForwardBatch(self, result, sources: messages, hideCaptions: forwardOptions?.hideCaptions == true, commit: ggCommitPrepared) }
                         switch mode {
                         case .generic:
                             commit(result)
@@ -529,23 +529,23 @@ extension ChatControllerImpl {
 }
 
 // GHOST: «Обход защиты от копирования» — forwards of protected messages become copies (GGForwardCopy).
-private func ggCommitForwardBatch(_ controller: ChatControllerImpl?, _ batch: [EnqueueMessage], sources: [EngineRawMessage], hideNames: Bool, hideCaptions: Bool, commit: @escaping ([EnqueueMessage]) -> Void) {
+private func ggCommitForwardBatch(_ controller: ChatControllerImpl?, _ batch: [EnqueueMessage], sources: [EngineRawMessage], hideCaptions: Bool, commit: @escaping ([EnqueueMessage]) -> Void) {
     guard let controller, GGForwardCopy.needsCopy(sources) else {
         commit(batch)
         return
     }
-    let _ = (ggForwardCopies(controller, batch, sources: sources, hideNames: hideNames, hideCaptions: hideCaptions)
+    let _ = (ggForwardCopies(controller, batch, sources: sources, hideCaptions: hideCaptions)
     |> deliverOnMainQueue).startStandalone(next: { converted in
         commit(converted)
     })
 }
 
-private func ggForwardCopies(_ controller: ChatControllerImpl, _ batch: [EnqueueMessage], sources: [EngineRawMessage], hideNames: Bool = false, hideCaptions: Bool = false) -> Signal<[EnqueueMessage], NoError> {
+private func ggForwardCopies(_ controller: ChatControllerImpl, _ batch: [EnqueueMessage], sources: [EngineRawMessage], hideCaptions: Bool = false) -> Signal<[EnqueueMessage], NoError> {
     guard GGForwardCopy.needsCopy(sources) else {
         return .single(batch)
     }
     let context = controller.context
-    return GGForwardCopy.convert(batch, sources: sources, account: context.account, hideNames: hideNames, hideCaptions: hideCaptions)
+    return GGForwardCopy.convert(batch, sources: sources, account: context.account, hideCaptions: hideCaptions)
     |> deliverOnMainQueue
     |> map { [weak controller] result -> [EnqueueMessage] in
         if result.skippedCount > 0 || result.failedCount > 0, let controller { // GHOST: + failed downloads

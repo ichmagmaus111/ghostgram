@@ -89,6 +89,7 @@ final class ShareScreenContentComponent: Component {
         private var previousCommunityUsesGrid = false
         private var gridTransition: ShareScreenGridTransition?
         private var gridTransitionPrepared = false
+        private var dismissedInputForScroll = false
 
         private func gridViews() -> [UIView] {
             if self.previousForumId != nil {
@@ -214,6 +215,7 @@ final class ShareScreenContentComponent: Component {
 
         override init(frame: CGRect) {
             super.init(frame: frame)
+            self.gridItems.recommendationsWillBeginDragging = { [weak self] in self?.dismissInput() }
             self.addSubview(self.mainContent)
             self.mainContent.addSubview(self.itemsContainer)
             self.topEdge.isUserInteractionEnabled = false
@@ -232,7 +234,7 @@ final class ShareScreenContentComponent: Component {
             self.folderPager.contentInsetAdjustmentBehavior = .never
             let folderPan = InteractiveTransitionGestureRecognizer(target: self, action: #selector(self.folderPanGesture(_:)), allowedDirections: { [weak self] point in
                 guard let self, let model = self.component?.model, model.isSearching, model.forumPeer == nil, model.communityPeer == nil else { return [] }
-                if model.filterId == 0 && model.query.isEmpty && point.y < 110.0 { return [] }
+                if model.filterId == 0 && model.peersQuery.isEmpty && point.y < 110.0 { return [] }
                 return [.left, .right]
             })
             folderPan.delegate = self
@@ -255,6 +257,7 @@ final class ShareScreenContentComponent: Component {
             guard width > 0.0, !self.pagerIds.isEmpty else { return }
             switch recognizer.state {
             case .began:
+                self.dismissInput()
                 self.stopPagerAnimation()
                 self.folderPanStartOffset = self.folderPager.contentOffset.x
             case .changed:
@@ -299,14 +302,20 @@ final class ShareScreenContentComponent: Component {
             for index in indices {
                 let id = ids[index]
                 valid.insert(id)
-                let page = self.folderPages[id] ?? ShareScreenItemsView(frame: .zero)
-                self.folderPages[id] = page
+                let page: ShareScreenItemsView
+                if let current = self.folderPages[id] {
+                    page = current
+                } else {
+                    page = ShareScreenItemsView(frame: .zero)
+                    page.recommendationsWillBeginDragging = { [weak self] in self?.dismissInput() }
+                    self.folderPages[id] = page
+                }
                 if page.superview == nil { self.folderPager.addSubview(page) }
                 let data = model.folderPage(id)
                 // A neighboring folder starts beneath the pinned header even
                 // when the current folder has been scrolled far down.
                 let pageOffset = id == model.filterId ? 0.0 : max(0.0, self.visibleBounds.minY)
-                page.update(component: component, environment: environment, availableWidth: width, visibleBounds: self.visibleBounds.offsetBy(dx: 0.0, dy: -self.topInset - pageOffset), peers: data.peers, filterId: id, isLoading: data.isLoading, transition: transition)
+                page.update(component: component, environment: environment, availableWidth: width, visibleBounds: self.visibleBounds.offsetBy(dx: 0.0, dy: -self.topInset - pageOffset), peers: data.peers, query: data.query, filterId: id, isLoading: data.isLoading, transition: transition)
                 page.frame.origin = CGPoint(x: CGFloat(index) * width, y: pageOffset)
             }
             for id in Array(self.folderPages.keys) where !valid.contains(id) { self.folderPages.removeValue(forKey: id)?.removeFromSuperview() }
@@ -379,6 +388,10 @@ final class ShareScreenContentComponent: Component {
             (self.search.view as? SearchInputPanelComponent.View)?.updateTabSwitchFraction(0.0, selectedTab: nil, isDragging: false)
         }
 
+        private func dismissInput() {
+            self.environment?.controller()?.view.endEditing(true)
+        }
+
         private func updateVisibleBounds(_ bounds: CGRect) {
             self.visibleBounds = bounds
             defer {
@@ -421,7 +434,10 @@ final class ShareScreenContentComponent: Component {
             if model.isSearching {
                 self.updateFolderPages(transition: transition)
             } else {
-                self.gridItems.update(component: component, environment: environment, availableWidth: self.bounds.width, visibleBounds: visible, peers: model.gridPeers, filterId: 0, isLoading: model.isLoading, transition: transition)
+                for page in self.folderPages.values {
+                    page.resetResults()
+                }
+                self.gridItems.update(component: component, environment: environment, availableWidth: self.bounds.width, visibleBounds: visible, peers: model.gridPeers, query: model.query, filterId: 0, isLoading: model.isLoading, transition: transition)
                 self.gridItems.frame.origin = .zero
                 self.contentHeight = itemsTop + self.gridItems.contentHeight
             }
@@ -460,7 +476,16 @@ final class ShareScreenContentComponent: Component {
                     self.gridItems.visibleItems.removeAll()
                 }
             }
-            component.boundsUpdated.connect { [weak self] update in self?.updateVisibleBounds(update.contentBounds) }
+            component.boundsUpdated.connect { [weak self] update in
+                guard let self else { return }
+                if !update.isInteractive {
+                    self.dismissedInputForScroll = false
+                } else if !self.dismissedInputForScroll && update.contentBounds.minY != self.visibleBounds.minY {
+                    self.dismissedInputForScroll = true
+                    self.dismissInput()
+                }
+                self.updateVisibleBounds(update.contentBounds)
+            }
             component.layoutApplied.connect { [weak self] _ in self?.runGridTransition() }
             let environment = environment[EnvironmentType.self].value
             self.environment = environment
@@ -559,6 +584,7 @@ final class ShareScreenContentComponent: Component {
                 groupPeers: model.selection.peers.filter { if case let .user(user) = $0 { return user.botInfo == nil && user.id != model.context.account.peerId }; return false },
                 isVisible: true,
                 isSearching: model.isSearching,
+                showsProgress: model.isSearching && !model.query.isEmpty && model.isQueryInProgress,
                 tabs: tabs,
                 selectedTab: model.filterId,
                 activated: { [weak model] in
@@ -643,7 +669,10 @@ final class ShareScreenContentComponent: Component {
                     (self.search.view as? SearchInputPanelComponent.View)?.activateInput()
                 }
             }
-            self.mainContentSize = CGSize(width: size.width, height: max(model.isSearching ? component.height : 540.0, self.contentHeight))
+            // The sheet clips its content to this size: while the avatar skeleton stands in for the
+            // first chat list it fills the whole sheet, as search does.
+            let showsSkeleton = model.defersItemsUntilFirstLoad && !model.didCompleteFirstLoad
+            self.mainContentSize = CGSize(width: size.width, height: max(model.isSearching || showsSkeleton ? component.height : 540.0, self.contentHeight))
             if model.isSearching { return self.updateSearchNavigation(transition: transition) }
             if self.mainContent.superview !== self { self.addSubview(self.mainContent) }
             self.mainContent.frame = CGRect(origin: .zero, size: self.mainContentSize)

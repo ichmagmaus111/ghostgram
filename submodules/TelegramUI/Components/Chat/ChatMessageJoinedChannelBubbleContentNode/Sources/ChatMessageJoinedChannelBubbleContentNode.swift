@@ -1,5 +1,4 @@
 import Foundation
-import LottieSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -76,7 +75,7 @@ public class ChatMessageJoinedChannelBubbleContentNode: ChatMessageBubbleContent
     
     private var isExpanded: Bool?
     
-    required public init(lottieSettings: LottieRenderingSettings) {
+    required public init() {
         self.labelNode = TextNode()
         self.labelNode.isUserInteractionEnabled = false
         self.labelNode.displaysAsynchronously = false
@@ -96,7 +95,7 @@ public class ChatMessageJoinedChannelBubbleContentNode: ChatMessageBubbleContent
         self.closeIconNode.displaysAsynchronously = false
         self.closeIconNode.isUserInteractionEnabled = false
         
-        super.init(lottieSettings: lottieSettings)
+        super.init()
 
         self.addSubnode(self.labelNode)
         
@@ -340,6 +339,8 @@ public class ChatMessageJoinedChannelBubbleContentNode: ChatMessageBubbleContent
                             if let data = jsonString.data(using: .utf8), let json = JSON(data: data) {
                                 item.context.engine.accountData.addAppLogEvent(type: "channels.open_recommended_channel", data: json)
                             }
+                            // open_channel of the tapped channel, msg_id 0, surface channel_rec, no slate (reads.md §6).
+                            item.context.engine.feed.reportEvent(peerId: peer.id, messageId: 0, action: .openChannel, surface: .channelRecommendation)
                             item.controllerInteraction.openPeer(peer, .chat(textInputState: nil, subject: nil, peekData: nil), nil, .default)
                         } else {
                             let context = item.context

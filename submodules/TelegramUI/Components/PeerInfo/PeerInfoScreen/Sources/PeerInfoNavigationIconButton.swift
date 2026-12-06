@@ -3,10 +3,10 @@ import UIKit
 import AsyncDisplayKit
 import Display
 import ContextUI
-import LottieSettings
 import ManagedAnimationNode
 import TelegramPresentationData
 import PeerInfoPaneNode
+import SearchBarNode
 
 private enum MoreIconNodeState: Equatable {
     case more
@@ -19,8 +19,8 @@ private final class MoreIconNode: ManagedAnimationNode {
     private let duration: Double = 0.21
     private var iconState: MoreIconNodeState = .more
     
-    init(lottieSettings: LottieRenderingSettings) {
-        super.init(size: CGSize(width: 30.0, height: 30.0), lottieSettings: lottieSettings)
+    init() {
+        super.init(size: CGSize(width: 30.0, height: 30.0))
         
         self.trackTo(item: ManagedAnimationItem(source: .local("anim_moretosearch"), frames: .range(startFrame: 0, endFrame: 0), duration: 0.0))
     }
@@ -124,11 +124,13 @@ private final class MoreIconNode: ManagedAnimationNode {
 /// The profile's more / search / sort button: one node whose icon animates between the three, hosted by the bar as a
 /// node item. A `HighlightableButtonNode` keeps its own touches in the bar, so a tap and the context-menu gesture both
 /// reach the profile with the source a context menu is extracted from.
-final class PeerInfoNavigationIconButton: HighlightableButtonNode {
+final class PeerInfoNavigationIconButton: HighlightableButtonNode, NavigationButtonLiveAccessibilityLabel {
     let containerNode: ContextControllerSourceNode
     let contextSourceNode: ContextReferenceContentNode
     private let animationNode: MoreIconNode
     private(set) var key: PeerInfoHeaderNavigationButtonKey?
+    private var isIconHiddenBySearch = false
+    private var iconHiddenBySearchTimestamp: Double = 0.0
 
     var action: ((ContextReferenceContentNode, ContextGesture?) -> Void)?
 
@@ -136,7 +138,7 @@ final class PeerInfoNavigationIconButton: HighlightableButtonNode {
         self.containerNode = ContextControllerSourceNode()
         self.containerNode.animateScale = false
         self.contextSourceNode = ContextReferenceContentNode()
-        self.animationNode = MoreIconNode(lottieSettings: .noAccountFallback)
+        self.animationNode = MoreIconNode()
         self.animationNode.customColor = .white
 
         super.init(pointerStyle: .insetRectangle(0.0, 0.0))
@@ -172,7 +174,10 @@ final class PeerInfoNavigationIconButton: HighlightableButtonNode {
         self.containerNode.frame = bounds
         self.contextSourceNode.frame = bounds
         let animationSize = CGSize(width: 30.0, height: 30.0)
-        self.animationNode.frame = CGRect(origin: CGPoint(x: floor((bounds.width - animationSize.width) / 2.0), y: floor((bounds.height - animationSize.height) / 2.0)), size: animationSize)
+        // Bounds and position, not frame: the icon carries a scale while the search's close stands in for it.
+        let animationFrame = CGRect(origin: CGPoint(x: floor((bounds.width - animationSize.width) / 2.0), y: floor((bounds.height - animationSize.height) / 2.0)), size: animationSize)
+        self.animationNode.bounds = CGRect(origin: CGPoint(), size: animationFrame.size)
+        self.animationNode.position = animationFrame.center
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
@@ -200,6 +205,38 @@ final class PeerInfoNavigationIconButton: HighlightableButtonNode {
         self.key = key
         self.containerNode.isGestureEnabled = key == .more
         self.animationNode.enqueueState(state, animated: !isFirst)
+    }
+
+    /// Hides the icon while the search bar's close (X) stands in its place, the bar fading in over this button as the
+    /// bar's row fades out: the icon shrinks away before the close grows, and grows back once the close has shrunk
+    /// (`SearchBarCloseIconSwap`), each from where it stands, so a search closed while opening reverses: at once when
+    /// the close had not begun to grow.
+    func setIconHiddenBySearch(_ hidden: Bool, animated: Bool) {
+        if self.isIconHiddenBySearch == hidden {
+            return
+        }
+        self.isIconHiddenBySearch = hidden
+        let timestamp = CACurrentMediaTime()
+        let closeHasShown = timestamp - self.iconHiddenBySearchTimestamp >= SearchBarCloseIconSwap.inDelay
+        if hidden {
+            self.iconHiddenBySearchTimestamp = timestamp
+        }
+        let layer = self.animationNode.layer
+        let currentLayer = layer.presentation() ?? layer
+        let fromScale = (currentLayer.value(forKeyPath: "transform.scale") as? NSNumber).flatMap { CGFloat($0.doubleValue) } ?? 1.0
+        let fromAlpha = CGFloat(currentLayer.opacity)
+        let toScale: CGFloat = hidden ? SearchBarCloseIconSwap.hiddenScale : 1.0
+        let toAlpha: CGFloat = hidden ? 0.0 : 1.0
+        layer.removeAnimation(forKey: "transform.scale")
+        layer.removeAnimation(forKey: "opacity")
+        self.animationNode.transform = CATransform3DMakeScale(toScale, toScale, 1.0)
+        self.animationNode.alpha = toAlpha
+        if animated {
+            let duration = hidden ? SearchBarCloseIconSwap.outDuration : SearchBarCloseIconSwap.inDuration
+            let delay = (hidden || !closeHasShown) ? 0.0 : SearchBarCloseIconSwap.inDelay
+            layer.animateScale(from: fromScale, to: toScale, duration: duration, delay: delay)
+            layer.animateAlpha(from: fromAlpha, to: toAlpha, duration: duration, delay: delay)
+        }
     }
 
     func updateContentsColor(_ color: UIColor, transition: ContainedViewLayoutTransition) {

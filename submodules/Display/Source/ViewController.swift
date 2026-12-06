@@ -163,6 +163,11 @@ public protocol CustomViewControllerNavigationDataSummary: AnyObject {
     open var previousItem: NavigationPreviousAction?
     
     open var navigationPresentation: ViewControllerNavigationPresentation = .default
+    /// Whether the controller shows a horizontal tab bar along its bottom edge. As the top of a split view's master pane,
+    /// it tells the detail pane beside it (`ContainerViewLayout.isBesideBottomTabBar`).
+    open var showsBottomTabBar: Bool {
+        return false
+    }
     open var _presentedInModal: Bool = false
     open var _hasGlassStyle: Bool = false
     open var flatReceivesModalTransition: Bool = false
@@ -776,6 +781,20 @@ public protocol CustomViewControllerNavigationDataSummary: AnyObject {
     }
     
     open func tabBarItemSwipeAction(direction: TabBarItemSwipeDirection) {
+    }
+
+    /// The directions a horizontal swipe that starts at `point` (in this controller's view) may switch tabs in, when the
+    /// controller is a tab of the tab bar controller: `.rightCenter` is the finger moving right (to the previous tab),
+    /// `.leftCenter` the finger moving left (to the next tab). Empty refuses the swipe.
+    open func tabBarSwipeAllowedDirections(at point: CGPoint) -> InteractiveTransitionGestureRecognizerDirections {
+        return [.leftCenter, .rightCenter]
+    }
+
+    /// Whether the tab bar controller loads this tab ahead of time beside the selected one, for a swipe between tabs to
+    /// find it laid out. A tab whose loading starts work of its own (requests to the server) says no: a swipe to it
+    /// loads it then, as a tap does.
+    open var preloadsAsTabNeighbour: Bool {
+        return true
     }
 
     public func updateTabBarSearchState(_ tabBarSearchState: TabBarSearchState?, transition: ContainedViewLayoutTransition) {

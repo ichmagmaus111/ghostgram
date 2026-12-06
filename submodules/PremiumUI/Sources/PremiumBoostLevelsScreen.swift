@@ -1080,7 +1080,7 @@ private final class PremiumBoostLevelsSheetComponent: CombinedComponent {
                         }
                         
                         dismissReplaceImpl = { [weak replaceController] in
-                            replaceController?.dismiss(animated: true)
+                            replaceController?.dismissAnimated()
                         }
                     } else if let boost = self.occupiedBoosts.first, let occupiedPeer = boost.peer {
                         if let cooldown = boost.cooldownUntil {
@@ -1147,16 +1147,7 @@ private final class PremiumBoostLevelsSheetComponent: CombinedComponent {
                                     title: presentationData.strings.ChannelBoost_MoreBoosts_Title,
                                     text: presentationData.strings.ChannelBoost_MoreBoosts_Text(peer.compactDisplayTitle, "\(premiumConfiguration.boostsPerGiftCount)").string,
                                     actions: [
-                                        TextAlertAction(type: .defaultAction, title: presentationData.strings.ChannelBoost_MoreBoosts_Gift, action: { [weak controller] in
-                                            if let navigationController = controller?.navigationController {
-                                                controller?.dismissAnimated()
-                                                
-                                                Queue.mainQueue().after(0.4) {
-                                                    let giftController = context.sharedContext.makePremiumGiftController(context: context, source: .channelBoost, completion: nil)
-                                                    navigationController.pushViewController(giftController, animated: true)
-                                                }
-                                            }
-                                        }),
+                                        // GHOST: подарить Premium ради бустов нельзя — покупок нет (как в Swiftgram)
                                         TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Close, action: {})
                                     ],
                                     actionLayout: .vertical,

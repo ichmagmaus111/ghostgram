@@ -20,14 +20,16 @@ enum GGAppearancePreview {
             GGAppearanceSettings.bubblePadding,
             GGAppearanceSettings.bubbleWidth,
             GGAppearanceSettings.bubbleBackgroundOpacity,
+            GGAppearanceSettings.bubbleGlassTransparency,
             GGAppearanceSettings.bubbleOutlineOpacity,
+            GGAppearanceSettings.bubbleOutlineWidth,
             GGAppearanceSettings.stickerSize,
             GGAppearanceSettings.nameColorSaturation
         ]
     }
 
     /// The configuration of a mini chat that follows the drafts of its screen.
-    static func configuration(scope: String, overlays: Bool, content: @escaping (GGMenuContext) -> GGMiniChatContent) -> GGMiniChatConfiguration {
+    static func configuration(scope: String, overlays: Bool, height: CGFloat = 196.0, content: @escaping (GGMenuContext) -> GGMiniChatContent) -> GGMiniChatConfiguration {
         var makeOverlays: ((GGMenuContext) -> [GGMiniChatOverlay])?
         if overlays {
             makeOverlays = { _ in
@@ -35,7 +37,7 @@ enum GGAppearancePreview {
                 return layers
             }
         }
-        return GGMiniChatConfiguration(scope: scope, height: 196.0, content: content, presentationData: { context in
+        return GGMiniChatConfiguration(scope: scope, height: height, content: content, presentationData: { context in
             // No slider is dragged: the app's own theme (already through the transformer).
             if GGAppearancePreview.drafts(context).isEmpty {
                 return context.presentationData
@@ -60,6 +62,14 @@ enum GGAppearancePreview {
             }
         }
         return drafts
+    }
+
+    /// Two bubbles on the wallpaper, no top bar: the preview inside the «Свои пузыри» card (OWN1108).
+    static func bubblesContent() -> GGMiniChatContent {
+        return GGMiniChatContent(header: nil, messages: [
+            GGPreviewMessage(id: 1, isOutgoing: false, text: GGStrings.Menu.Preview.incomingText, ageSeconds: 180),
+            GGPreviewMessage(id: 2, isOutgoing: true, text: GGStrings.Menu.Preview.outgoingText, ageSeconds: 120)
+        ])
     }
 
     /// The sample conversation with the chat's top bar as «Скрыть в шапке чата» sets it.

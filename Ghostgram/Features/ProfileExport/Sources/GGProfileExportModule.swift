@@ -3,7 +3,7 @@ import SwiftSignalKit
 import GGCore
 
 /// Entry point of the GGProfileExport feature module (W4-1): the GCONNECT nick badge, fake gifts,
-/// chat export.
+/// local stars and local premium, chat export.
 public enum GGProfileExportModule {
     private static var fakeGiftsDisposable: Disposable?
 
@@ -31,6 +31,10 @@ public enum GGProfileExportModule {
         })
         // Local stars: the Stars balance shown on this device (same tab, own section).
         GGLocalStars.register()
+        // «Локальный премиум» was removed (owner 2026-11-09): its per-account settings go once.
+        GGMigrations.registerAccount(id: "localPremium.removed.v1") { _, account in
+            GGRetiredSettings.remove(prefixes: ["localPremium."], account: account)
+        }
 
         // Chat export: entry points; temporary trees of old jobs are removed off the main thread.
         GGChatExportMenu.register()

@@ -174,12 +174,23 @@ enum GGAppearanceTheme {
         // ChatMessageDateAndStatusNode), the chat list too (`ggChatListCheckmarkColor`, ChatListItem);
         // an automatic color keeps the theme's own.
 
-        if let bubbles = snapshot.bubbles, bubbles.outlineAlpha > 0.0 {
+        if let bubbles = snapshot.bubbles {
             let message = chat.message
-            chat = chat.withUpdated(message: message.withUpdated(
-                incoming: message.incoming.withUpdated(bubble: GGAppearanceTheme.outlined(message.incoming.bubble, color: message.incoming.primaryTextColor, alpha: bubbles.outlineAlpha)),
-                outgoing: message.outgoing.withUpdated(bubble: GGAppearanceTheme.outlined(message.outgoing.bubble, color: message.outgoing.primaryTextColor, alpha: bubbles.outlineAlpha))
-            ))
+            var incomingBubble = message.incoming.bubble
+            var outgoingBubble = message.outgoing.bubble
+            // Liquid-glass bubbles keep the theme's fill here: `ChatMessageBackground` draws their body with a
+            // real glass view tinted with it and hides the fill (2026-11-09; OWN1108 made the fill translucent
+            // over a copy of the wallpaper, which the owner called ugly).
+            if bubbles.drawsOutline {
+                incomingBubble = GGAppearanceTheme.outlined(incomingBubble, color: GGAppearanceTheme.outlineColor(bubbles, textColor: message.incoming.primaryTextColor, isDark: source.overallDarkAppearance))
+                outgoingBubble = GGAppearanceTheme.outlined(outgoingBubble, color: GGAppearanceTheme.outlineColor(bubbles, textColor: message.outgoing.primaryTextColor, isDark: source.overallDarkAppearance))
+            }
+            if bubbles.drawsOutline {
+                chat = chat.withUpdated(message: message.withUpdated(
+                    incoming: message.incoming.withUpdated(bubble: incomingBubble),
+                    outgoing: message.outgoing.withUpdated(bubble: outgoingBubble)
+                ))
+            }
         }
 
         let result = PresentationTheme(name: source.name, index: source.index, referenceTheme: source.referenceTheme, overallDarkAppearance: source.overallDarkAppearance, intro: source.intro, passcode: source.passcode, rootController: rootController, list: list, chatList: chatList, chat: chat, actionSheet: actionSheet, contextMenu: contextMenu, inAppNotification: inAppNotification, chart: source.chart, preview: source.preview)
@@ -188,12 +199,17 @@ enum GGAppearanceTheme {
         return result
     }
 
-    private static func outlined(_ bubble: PresentationThemeBubbleColor, color: UIColor, alpha: Double) -> PresentationThemeBubbleColor {
-        let stroke = color.withAlphaComponent(CGFloat(alpha))
+    private static func outlined(_ bubble: PresentationThemeBubbleColor, color: UIColor) -> PresentationThemeBubbleColor {
         return bubble.withUpdated(
-            withWallpaper: bubble.withWallpaper.withUpdated(stroke: stroke),
-            withoutWallpaper: bubble.withoutWallpaper.withUpdated(stroke: stroke)
+            withWallpaper: bubble.withWallpaper.withUpdated(stroke: color),
+            withoutWallpaper: bubble.withoutWallpaper.withUpdated(stroke: color)
         )
+    }
+
+    /// The editor's outline: its color or the text's, at its opacity.
+    private static func outlineColor(_ bubbles: GGBubbleAppearance, textColor: UIColor, isDark: Bool) -> UIColor {
+        let base = bubbles.outlineRGB.flatMap { UIColor(rgb: $0) } ?? textColor
+        return base.withAlphaComponent(CGFloat(bubbles.outlineAlpha))
     }
 
     // MARK: Bubble shape
@@ -210,10 +226,15 @@ enum GGAppearanceTheme {
                 shape.minCornerRadius = radius
             }
             shape.maxCornerRadius = radius
+            // Thicker than Telegram's hairline only when asked (0.5 pt is the hairline).
+            if bubbles.drawsOutline && bubbles.outlineWidth > 0.5 {
+                shape.outlineWidth = CGFloat(bubbles.outlineWidth)
+            }
         }
-        if snapshot.hideTails {
+        if snapshot.hideTails || snapshot.bubbles?.isGlass == true {
             // The corners stay as the neighbours make them (the last bubble of a group keeps its
-            // small corner on the merged side); only the tail goes.
+            // small corner on the merged side); only the tail goes. Glass bubbles never have one: their body
+            // is a rounded rectangle of glass (`ChatMessageBackground`).
             shape.drawsTail = false
         }
     }

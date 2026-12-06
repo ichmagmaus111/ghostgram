@@ -13,7 +13,8 @@ import GGCore
 // W1-3's own rows: «Настройки Ghostgram» (language, export / import with a diff / reset) and
 // «О приложении» (version, links, license). Data operations are GGCore's (W1-1); this is the UI.
 
-private let ggSourceCodeUrl = "https://github.com/TelegramMessenger/Telegram-iOS"
+private let ggSourceCodeUrl = "https://github.com/ichmagmaus111/ghostgram"
+private let ggPrivacyPolicyUrl = "https://gconnect.cc/privacy"
 private let ggImportMaximumFileSize = 4 * 1024 * 1024
 
 func ggRegisterBuiltInRows() {
@@ -109,6 +110,16 @@ func ggRegisterBuiltInRows() {
             }
         ))
     }
+    GGMenuRegistry.register(GGMenuRow(
+        id: "menu.about.privacy",
+        section: .aboutLinks,
+        order: 900,
+        title: { GGStrings.Menu.About.privacyPolicy },
+        icon: .bundle("Chat/Context Menu/Info"),
+        kind: .action({ menuContext in
+            menuContext.context.sharedContext.applicationBindings.openUrl(ggPrivacyPolicyUrl)
+        })
+    ))
     GGMenuRegistry.register(GGMenuRow(
         id: "menu.about.source",
         section: .aboutLicense,

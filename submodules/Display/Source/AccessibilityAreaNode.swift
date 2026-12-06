@@ -12,6 +12,10 @@ public final class AccessibilityAreaNode: ASDisplayNode {
     public var decrement: (() -> Void)?
     public var focused: (() -> Void)?
     
+    /// `applyAccessibilityText` state: the text last applied and the current link handler.
+    var appliedAccessibilityText: (text: NSAttributedString, hasOpen: Bool)?
+    var accessibilityTextOpen: ((Any) -> Void)?
+    
     override public init() {
         super.init()
         
@@ -33,7 +37,11 @@ public final class AccessibilityAreaNode: ASDisplayNode {
             var supernode = self.supernode
             while true {
                 if let supernodeValue = supernode {
-                    if let listItemNode = supernodeValue as? AccessibilityFocusableNode {
+                    if let listItemNode = supernodeValue as? ListViewItemNode {
+                        // The list scrolls this element in, not the whole row (a button under a long post).
+                        listItemNode.accessibilityElementDidBecomeFocused(focusedFrame: self.isNodeLoaded ? self.view.convert(self.bounds, to: nil) : nil)
+                        break
+                    } else if let listItemNode = supernodeValue as? AccessibilityFocusableNode {
                         listItemNode.accessibilityElementDidBecomeFocused()
                         break
                     } else {

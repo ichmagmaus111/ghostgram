@@ -1,11 +1,8 @@
 {
-  "nickBadge.bulletin.more": "Детальніше",
   "nickBadge.bulletin.someone": "Ця людина",
   "nickBadge.bulletin.supporter": "{name} підтримує розробку GCONNECT",
   "nickBadge.bulletin.team": "{name} — команда GCONNECT",
   "nickBadge.menu.keywords": "значок бейдж GCONNECT нік ім'я",
-  "nickBadge.menu.screen": "Мій значок",
-  "nickBadge.menu.screenInfo": "Статус і як отримати значок",
   "nickBadge.menu.show": "Показувати значки",
   "nickBadge.menu.showInfo": "Значки GCONNECT поруч з іменами: у чатах, списку чатів, контактах і профілях. Список значків завантажується з badges.gconnect.cc — без ваших даних",
   "nickBadge.screen.getHeader": "Отримати значок",

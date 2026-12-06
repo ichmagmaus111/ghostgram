@@ -796,15 +796,24 @@ public func recentSessionsController(context: AccountContext, activeSessionsCont
                 id: "check",
                 component: AnyComponent(
                     AlertCheckComponent(title: presentationData.strings.RecentSessions_ConnectedBot_TerminateCheckbox(botUsername.isEmpty ? "" : "[\(botUsername)](peer)").string, initialValue: false, externalState: checkState, linkAction: {
-                        guard let connectedBotPeer, let infoController = context.sharedContext.makePeerInfoController(context: context, updatedPresentationData: nil, peer: connectedBotPeer, mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) else {
+                        // Whether a profile opens is decided at once, so the alert is dismissed only when one will; the profile
+                        // is built and pushed after the dismissal. No source: the alert has gone by then.
+                        guard let connectedBotPeer, context.sharedContext.peerHasInfoController(connectedBotPeer) else {
                             return
+                        }
+                        func openProfile() {
+                            Task { @MainActor in
+                                context.sharedContext.pushPeerInfoController(context: context, peer: connectedBotPeer, push: { infoController in
+                                    pushControllerImpl?(infoController)
+                                })
+                            }
                         }
                         if let controller {
                             controller.dismiss(completion: {
-                                pushControllerImpl?(infoController)
+                                openProfile()
                             })
                         } else {
-                            pushControllerImpl?(infoController)
+                            openProfile()
                         }
                     })
                 )
@@ -867,15 +876,12 @@ public func recentSessionsController(context: AccountContext, activeSessionsCont
         removeWebSessionImpl(sessionId)
     }, terminateAllWebSessions: {
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        let controller = ActionSheetController(presentationData: presentationData)
-        let dismissAction: () -> Void = { [weak controller] in
-            controller?.dismissAnimated()
-        }
-        controller.setItemGroups([
-            ActionSheetItemGroup(items: [
-                ActionSheetButtonItem(title: presentationData.strings.AuthSessions_LogOutApplications, color: .destructive, action: {
-                    dismissAction()
-                    
+        let controller = AlertScreen(
+            context: context,
+            configuration: AlertScreen.Configuration(actionAlignment: .vertical),
+            text: presentationData.strings.AuthSessions_LogOutApplicationsText,
+            actions: [
+                .init(title: presentationData.strings.AuthSessions_LogOutApplications, type: .defaultDestructive, action: {
                     updateState {
                         return $0.withUpdatedTerminatingOtherSessions(true)
                     }
@@ -888,11 +894,11 @@ public func recentSessionsController(context: AccountContext, activeSessionsCont
                         }
                         mode.set(.sessions)
                     }))
-                })
-            ]),
-            ActionSheetItemGroup(items: [ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, action: { dismissAction() })])
-            ])
-        presentControllerImpl?(controller, ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
+                }),
+                .init(title: presentationData.strings.Common_Cancel)
+            ]
+        )
+        presentControllerImpl?(controller, nil)
     }, addDevice: {
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
         DeviceAccess.authorizeAccess(to: .camera(.qrCode), presentationData: presentationData, present: { c, a in
@@ -929,7 +935,7 @@ public func recentSessionsController(context: AccountContext, activeSessionsCont
             }, action: { _, f in
                 f(.default)
                 ttlAction(value)
-            }))
+            }, accessibilityIsSelected: currentAuthorizationTTLDays == value))
         }
         guard let sourceNode = findAutoTerminateReferenceNode?() else {
             return

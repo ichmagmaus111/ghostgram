@@ -17,7 +17,6 @@ import AudioToolbox
 import SwiftSignalKit
 import GZip
 import LottieBinding
-import LottieSettings
 import AppBundle
 import Lottie
 
@@ -46,7 +45,7 @@ private final class LottieDirectContent: LottieComponent.Content {
     override func load(_ f: @escaping (LottieComponent.ContentData) -> Void) -> Disposable {
         if let data = try? Data(contentsOf: URL(fileURLWithPath: self.path)) {
             let result = TGGUnzipData(data, 2 * 1024 * 1024) ?? data
-            f(.animation(data: result, cacheKey: nil))
+            f(.animation(data: result))
         }
         
         return EmptyDisposable
@@ -62,8 +61,10 @@ private protocol EmojiSearchStatusAnimationState {
     func updateImage()
 }
 
-final class EmojiSearchStatusComponent: Component {
-    enum Content: Equatable {
+// The search field's loupe, a progress glyph while a search runs, and an arrow back from results; the share
+// sheet's search field uses it too, with its own `color`.
+public final class EmojiSearchStatusComponent: Component {
+    public enum Content: Equatable {
         case search
         case progress
         case results
@@ -75,14 +76,16 @@ final class EmojiSearchStatusComponent: Component {
     let strings: PresentationStrings
     let useOpaqueTheme: Bool
     let content: Content
+    let color: UIColor?
 
-    init(
+    public init(
         context: AccountContext,
         theme: PresentationTheme,
         forceNeedsVibrancy: Bool,
         strings: PresentationStrings,
         useOpaqueTheme: Bool,
-        content: Content
+        content: Content,
+        color: UIColor? = nil
     ) {
         self.context = context
         self.theme = theme
@@ -90,9 +93,10 @@ final class EmojiSearchStatusComponent: Component {
         self.strings = strings
         self.useOpaqueTheme = useOpaqueTheme
         self.content = content
+        self.color = color
     }
     
-    static func ==(lhs: EmojiSearchStatusComponent, rhs: EmojiSearchStatusComponent) -> Bool {
+    public static func ==(lhs: EmojiSearchStatusComponent, rhs: EmojiSearchStatusComponent) -> Bool {
         if lhs.theme !== rhs.theme {
             return false
         }
@@ -106,6 +110,9 @@ final class EmojiSearchStatusComponent: Component {
             return false
         }
         if lhs.content != rhs.content {
+            return false
+        }
+        if lhs.color != rhs.color {
             return false
         }
         return true
@@ -171,8 +178,8 @@ final class EmojiSearchStatusComponent: Component {
             }
         }
         
-        init?(content: ContentState, data: Data, displaySize: CGSize, frameRange: ClosedRange<Int>?, previousAnimationState: EmojiSearchStatusAnimationState?, lottieSettings: LottieRenderingSettings) {
-            guard let animationInstance = makeLottieInstance(data: data, fitzModifier: .none, colorReplacements: nil, cacheKey: "", settings: lottieSettings) else {
+        init?(content: ContentState, data: Data, displaySize: CGSize, frameRange: ClosedRange<Int>?, previousAnimationState: EmojiSearchStatusAnimationState?) {
+            guard let animationInstance = makeLottieInstance(data: data, fitzModifier: .none, colorReplacements: nil) else {
                 return nil
             }
             self.content = content
@@ -394,7 +401,7 @@ final class EmojiSearchStatusComponent: Component {
         }
     }
     
-    final class View: UIView {
+    public final class View: UIView {
         private var component: EmojiSearchStatusComponent?
         
         private var disappearingAnimationStates: [(UIImageView, UIImageView, EmojiSearchStatusAnimationState)] = []
@@ -424,7 +431,7 @@ final class EmojiSearchStatusComponent: Component {
             //self.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.tapGesture(_:))))
         }
         
-        required init?(coder: NSCoder) {
+        public required init?(coder: NSCoder) {
             fatalError("init(coder:) has not been implemented")
         }
         
@@ -440,7 +447,9 @@ final class EmojiSearchStatusComponent: Component {
             self.displaySize = displaySize
             
             let overlayColor: UIColor
-            if component.theme.overallDarkAppearance && component.forceNeedsVibrancy {
+            if let color = component.color {
+                overlayColor = color
+            } else if component.theme.overallDarkAppearance && component.forceNeedsVibrancy {
                 overlayColor = component.theme.chat.inputMediaPanel.panelContentVibrantSearchOverlayColor.withMultipliedAlpha(0.3)
             } else {
                 overlayColor = component.useOpaqueTheme ? component.theme.chat.inputMediaPanel.panelContentOpaqueSearchOverlayColor : component.theme.chat.inputMediaPanel.panelContentVibrantSearchOverlayColor
@@ -470,9 +479,9 @@ final class EmojiSearchStatusComponent: Component {
                 
                 if canSwitchNow {
                     /*if let currentAnimationState = self.currentAnimationState, case .search = currentAnimationState.content, case .progress = component.content {
-                        self.switchToContent(content: .searchToProgress, lottieSettings: component.context.lottieRenderingSettings)
+                        self.switchToContent(content: .searchToProgress)
                     } else {*/
-                        self.switchToContent(content: ContentState(content: component.content), lottieSettings: component.context.lottieRenderingSettings)
+                        self.switchToContent(content: ContentState(content: component.content))
                     //}
                 } else {
                     self.pendingContent = component.content
@@ -487,7 +496,7 @@ final class EmojiSearchStatusComponent: Component {
             return availableSize
         }
         
-        private func switchToContent(content: ContentState, lottieSettings: LottieRenderingSettings) {
+        private func switchToContent(content: ContentState) {
             guard let displaySize = self.displaySize else {
                 return
             }
@@ -706,14 +715,13 @@ final class EmojiSearchStatusComponent: Component {
                     resolvedFrameRange = resolvedLowerBound ... max(resolvedLowerBound, resolvedUpperBound)
                 }
                 
-                self.currentAnimationState = LottieAnimationState(content: content, data: data, displaySize: displaySize, frameRange: resolvedFrameRange, previousAnimationState: previousAnimationState, lottieSettings: lottieSettings)
+                self.currentAnimationState = LottieAnimationState(content: content, data: data, displaySize: displaySize, frameRange: resolvedFrameRange, previousAnimationState: previousAnimationState)
             } else {
                 self.currentAnimationState = nil
             }
         }
         
         private func updateAnimation() {
-            let lottieSettings = self.component?.context.lottieRenderingSettings ?? .noAccountFallback
             var needsAnimation = false
             
             for (tempView, tempTintView, animationState) in self.disappearingAnimationStates {
@@ -745,10 +753,10 @@ final class EmojiSearchStatusComponent: Component {
                     
                     if currentAnimationState.isCompleted {
                         if self.pendingContent == nil, let automaticNextState = currentAnimationState.content.automaticNextState {
-                            self.switchToContent(content: automaticNextState, lottieSettings: lottieSettings)
+                            self.switchToContent(content: automaticNextState)
                         } else if let pendingContent = self.pendingContent {
                             self.pendingContent = nil
-                            self.switchToContent(content: ContentState(content: pendingContent), lottieSettings: lottieSettings)
+                            self.switchToContent(content: ContentState(content: pendingContent))
                         } else {
                             break
                         }
@@ -791,11 +799,11 @@ final class EmojiSearchStatusComponent: Component {
         }
     }
     
-    func makeView() -> View {
+    public func makeView() -> View {
         return View(frame: CGRect())
     }
     
-    func update(view: View, availableSize: CGSize, state: EmptyComponentState, environment: Environment<Empty>, transition: ComponentTransition) -> CGSize {
+    public func update(view: View, availableSize: CGSize, state: EmptyComponentState, environment: Environment<Empty>, transition: ComponentTransition) -> CGSize {
         return view.update(component: self, availableSize: availableSize, state: state, environment: environment, transition: transition)
     }
 }

@@ -2,6 +2,24 @@ import Foundation
 import Postbox
 internal import TelegramApi
 
+/// What a topic edit changed, from `messageActionTopicEdit` or `updateEditForumTopic` (the same fields under the same
+/// flags): a field that is present changed, and an icon id of 0 removes the icon.
+func forumTopicEditComponents(title: String?, iconEmojiId: Int64?, closed: Api.Bool?, hidden: Api.Bool?) -> [TelegramMediaActionType.ForumTopicEditComponent] {
+    var components: [TelegramMediaActionType.ForumTopicEditComponent] = []
+    if let title = title {
+        components.append(.title(title))
+    }
+    if let iconEmojiId = iconEmojiId {
+        components.append(.iconFileId(iconEmojiId == 0 ? nil : iconEmojiId))
+    }
+    if let closed = closed {
+        components.append(.isClosed(closed == .boolTrue))
+    }
+    if let hidden = hidden {
+        components.append(.isHidden(hidden == .boolTrue))
+    }
+    return components
+}
 
 func telegramMediaActionFromApiAction(_ action: Api.MessageAction) -> TelegramMediaAction? {
     switch action {
@@ -99,7 +117,8 @@ func telegramMediaActionFromApiAction(_ action: Api.MessageAction) -> TelegramMe
             peerAddress: messageActionGramTransferData.peerAddress,
             transactionId: messageActionGramTransferData.transactionId,
             comment: messageActionGramTransferData.comment,
-            commentEncrypted: (messageActionGramTransferData.flags & (1 << 1)) != 0
+            commentEncrypted: (messageActionGramTransferData.flags & (1 << 1)) != 0,
+            onrampProviderName: messageActionGramTransferData.onrampProviderName
         ))
     case let .messageActionGroupCall(messageActionGroupCallData):
         let (call, duration) = (messageActionGroupCallData.call, messageActionGroupCallData.duration)
@@ -169,21 +188,8 @@ func telegramMediaActionFromApiAction(_ action: Api.MessageAction) -> TelegramMe
         let (title, iconColor, iconEmojiId) = (messageActionTopicCreateData.title, messageActionTopicCreateData.iconColor, messageActionTopicCreateData.iconEmojiId)
         return TelegramMediaAction(action: .topicCreated(title: title, iconColor: iconColor, iconFileId: iconEmojiId))
     case let .messageActionTopicEdit(messageActionTopicEditData):
-        let (flags, title, iconEmojiId, closed, hidden) = (messageActionTopicEditData.flags, messageActionTopicEditData.title, messageActionTopicEditData.iconEmojiId, messageActionTopicEditData.closed, messageActionTopicEditData.hidden)
-        var components: [TelegramMediaActionType.ForumTopicEditComponent] = []
-        if let title = title {
-            components.append(.title(title))
-        }
-        if (flags & (1 << 1)) != 0 {
-            components.append(.iconFileId(iconEmojiId == 0 ? nil : iconEmojiId))
-        }
-        if let closed = closed {
-            components.append(.isClosed(closed == .boolTrue))
-        }
-        if let hidden = hidden {
-            components.append(.isHidden(hidden == .boolTrue))
-        }
-        return TelegramMediaAction(action: .topicEdited(components: components))
+        let (title, iconEmojiId, closed, hidden) = (messageActionTopicEditData.title, messageActionTopicEditData.iconEmojiId, messageActionTopicEditData.closed, messageActionTopicEditData.hidden)
+        return TelegramMediaAction(action: .topicEdited(components: forumTopicEditComponents(title: title, iconEmojiId: iconEmojiId, closed: closed, hidden: hidden)))
     case let .messageActionSuggestProfilePhoto(messageActionSuggestProfilePhotoData):
         let photo = messageActionSuggestProfilePhotoData.photo
         return TelegramMediaAction(action: .suggestedProfilePhoto(image: telegramMediaImageFromApiPhoto(photo)))
@@ -361,6 +367,21 @@ func telegramMediaActionFromApiAction(_ action: Api.MessageAction) -> TelegramMe
             return nil
         }
         return TelegramMediaAction(action: .starGiftPurchaseOffer(gift: gift, amount: CurrencyAmount(apiAmount: price), expireDate: expiresAt, isAccepted: (flags & (1 << 0)) != 0, isDeclined: (flags & (1 << 1)) != 0))
+    case let .messageActionStarGiftOnchainOffer(offer):
+        guard let gift = StarGift(apiStarGift: offer.gift) else {
+            return nil
+        }
+        return TelegramMediaAction(action: .starGiftOnchainOffer(StarGiftOnchainOffer(
+            flags: starGiftOnchainOfferFlagsWithLocalOutcome(offerId: offer.offerId, serverFlags: StarGiftOnchainOffer.Flags(rawValue: offer.flags).subtracting(.accepting)),
+            offerId: offer.offerId,
+            gift: gift,
+            amount: offer.amount,
+            feeBps: offer.feeBps,
+            expiresAt: offer.expiresAt,
+            offerAddress: offer.offerAddress,
+            buyerRefund: offer.buyerRefund,
+            fine: offer.fine
+        )))
     case let .messageActionStarGiftPurchaseOfferDeclined(messageActionStarGiftPurchaseOfferDeclinedData):
         let (flags, apiGift, price) = (messageActionStarGiftPurchaseOfferDeclinedData.flags, messageActionStarGiftPurchaseOfferDeclinedData.gift, messageActionStarGiftPurchaseOfferDeclinedData.price)
         guard let gift = StarGift(apiStarGift: apiGift) else {
@@ -381,6 +402,9 @@ func telegramMediaActionFromApiAction(_ action: Api.MessageAction) -> TelegramMe
         return TelegramMediaAction(action: .copyProtectionToggle(previousValue: messageActionNoForwardsToggleData.prevValue == .boolTrue, newValue: messageActionNoForwardsToggleData.newValue == .boolTrue))
     case let .messageActionNoForwardsRequest(messageActionNoForwardsRequestData):
         return TelegramMediaAction(action: .copyProtectionRequest(hasExpired: (messageActionNoForwardsRequestData.flags & (1 << 0)) != 0, previousValue: messageActionNoForwardsRequestData.prevValue == .boolTrue, newValue: messageActionNoForwardsRequestData.newValue == .boolTrue))
+    case let .messageActionBotInvite(data):
+        let inviterId = PeerId(namespace: Namespaces.Peer.CloudUser, id: ._internalFromInt64Value(data.inviterId))
+        return TelegramMediaAction(action: .botInvite(inviterId: inviterId))
     case let .messageActionManagedBotCreated(messageActionManagedBotCreatedData):
         return TelegramMediaAction(action: .managedBotCreated(botId: PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(messageActionManagedBotCreatedData.botId))))
     case let .messageActionPollAppendAnswer(messageActionPollAppendAnswerData):

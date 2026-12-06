@@ -37,6 +37,17 @@ enum GGMessagesMigrations {
             GGRetiredSettings.remove(keys: ["messageMenu.selectFromAuthor"])
             legacy.removeLegacyKey("contextShowSelectFromUser")
         }
+        // Обход защиты от копирования, исчезающие медиа и обход ограничений контента are always on and
+        // «Указывать автора в копии» is removed (owner, 2026-11-04): the stored switches of builds ≤ 208
+        // go once.
+        GGMigrations.registerGlobal(id: "restrictions.alwaysOn.v1") { _ in
+            GGRetiredSettings.remove(keys: ["restrictions.copyProtectionBypass", "restrictions.keepSelfDestructingMedia", "restrictions.contentRestrictionsBypass", "restrictions.forwardAttribution"])
+        }
+        // «Обход защиты от скриншотов» is always on too (owner, 2026-11-04): the stored switch of builds
+        // ≤ 209 goes once.
+        GGMigrations.registerGlobal(id: "restrictions.screenshotsAlwaysOn.v1") { _ in
+            GGRetiredSettings.remove(keys: ["restrictions.screenshotBypass"])
+        }
         // «Безлимитные закрепы»: the old client copied every pinned list of an account to
         // `UserDefaults` (`GG.pinnedOverflowBackup.<account peer>.<group>`, rewritten on each change).
         // The lists themselves, tail included, are in the account's Postbox, which carries over, and the
@@ -70,12 +81,12 @@ enum GGMessagesMigrations {
         legacy.removeLegacyKey("MiscSettings.initialized")
 
         // «Обходы ограничений» (behind the old master).
-        move(legacy, "MiscSettings.bypassCopyProtection", to: GGMessagesSettings.copyProtectionBypass, gatedBy: master)
-        move(legacy, "MiscSettings.addForwardAuthorAttribution", to: GGMessagesSettings.forwardAttribution, gatedBy: master)
-        move(legacy, "MiscSettings.disableViewOnceAutoDelete", to: GGMessagesSettings.keepSelfDestructingMedia, gatedBy: master)
-        move(legacy, "MiscSettings.bypassScreenshotProtection", to: GGMessagesSettings.screenshotBypass, gatedBy: master)
+        legacy.removeLegacyKey("MiscSettings.bypassCopyProtection") // always on, no setting
+        legacy.removeLegacyKey("MiscSettings.addForwardAuthorAttribution") // the feature is removed
+        legacy.removeLegacyKey("MiscSettings.disableViewOnceAutoDelete") // always on, no setting
+        legacy.removeLegacyKey("MiscSettings.bypassScreenshotProtection") // always on, no setting
         move(legacy, "MiscSettings.blockAds", to: GGMessagesSettings.blockAds, gatedBy: master)
-        move(legacy, "MiscSettings.bypassBotRestrictions", to: GGMessagesSettings.contentRestrictionsBypass, gatedBy: master)
+        legacy.removeLegacyKey("MiscSettings.bypassBotRestrictions") // always on, no setting
         move(legacy, "MiscSettings.antiSpoiler", to: GGMessagesSettings.revealSpoilers, gatedBy: master)
 
         // Outgoing text.

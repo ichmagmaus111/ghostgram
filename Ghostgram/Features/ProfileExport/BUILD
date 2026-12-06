@@ -44,6 +44,8 @@ swift_library(
         "//submodules/TelegramStringFormatting:TelegramStringFormatting",
         # Fake gifts: the gift screen's menu point (GGGiftViewHooks).
         "//submodules/TelegramUI/Components/Gifts/GiftViewScreen:GiftViewScreen",
+        # Fake gifts: tiles as the profile's «Gifts» tab draws them, in the list and the catalog.
+        "//submodules/TelegramUI/Components/Gifts/GiftItemComponent:GiftItemComponent",
         # Chat export: the archive.
         "//third-party/ZipArchive:ZipArchive",
     ],

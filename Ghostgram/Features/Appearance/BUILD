@@ -29,6 +29,19 @@ swift_library(
     ],
 )
 
+# Compiled INTO GlassBackgroundComponent (its BUILD lists this label in srcs): «Жидкое стекло» (OWN1108) —
+# the glass kind of the launch and the panels' transparency. Kept here so the feature's code stays under
+# Ghostgram/.
+filegroup(
+    name = "GlassBackgroundSources",
+    srcs = glob([
+        "Upstream/GlassBackgroundComponent/**/*.swift",
+    ]),
+    visibility = [
+        "//visibility:public",
+    ],
+)
+
 # Compiled INTO ChatMessageItemImpl: the online dot on authors' avatars.
 filegroup(
     name = "ChatMessageItemImplSources",
@@ -67,6 +80,8 @@ swift_library(
         "//submodules/LegacyComponents:LegacyComponents",
         "//submodules/TelegramUI/Components/EdgeEffect:EdgeEffect",
         "//submodules/TelegramUI/Components/ChatListHeaderComponent:ChatListHeaderComponent",
+        # The preview of «Жидкое стекло»: real glass views over the wallpaper (OWN1108).
+        "//submodules/TelegramUI/Components/GlassBackgroundComponent:GlassBackgroundComponent",
         "//submodules/ItemListUI:ItemListUI",
         "//submodules/UndoUI:UndoUI",
         # The sticker-size preview: the chat's wallpaper, the time format, the account's name.

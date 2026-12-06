@@ -174,6 +174,8 @@ enum ChatTitleCredibilityIcon: Equatable {
     case none
     case fake
     case scam
+    /// The server marked the chat as spam (`PeerStatusSettings.Flags.spam`).
+    case spam
     case verified
     case premium
     case emojiStatus(PeerEmojiStatus)
@@ -188,6 +190,11 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
     }
     
     private let context: AccountContext
+    
+    /// An agent bot's chat shows the agent's model under the title, and follows it when it changes.
+    private var isObservingAgentSettings = false
+    private var agentModelName: String?
+    private let agentSettingsDisposable = MetaDisposable()
     
     private var theme: PresentationTheme
     private var strings: PresentationStrings
@@ -304,7 +311,9 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                 }
                                 if peer.id != self.context.account.peerId {
                                     let premiumConfiguration = PremiumConfiguration.with(appConfiguration: self.context.currentAppConfiguration.with { $0 })
-                                    if peer.isFake {
+                                    if let cachedData = peerView.cachedData as? CachedUserData, let peerStatusSettings = cachedData.peerStatusSettings, peerStatusSettings.contains(.spam) {
+                                        titleCredibilityIcon = .spam
+                                    } else if peer.isFake {
                                         titleCredibilityIcon = .fake
                                     } else if peer.isScam {
                                         titleCredibilityIcon = .scam
@@ -629,6 +638,12 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                         
                                         let string = NSAttributedString(string: statusText, font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor)
                                         state = .info(string, .generic)
+                                    } else if let _ = user.botInfo, isAgentBotPeer(appConfiguration: self.context.currentAppConfiguration.with({ $0 }), peerId: user.id) {
+                                        self.observeAgentSettings()
+                                        // Until the agent's settings are known, a bot's usual status.
+                                        let statusText = self.agentModelName ?? self.strings.Bot_GenericBotStatus
+                                        let string = NSAttributedString(string: statusText, font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor)
+                                        state = .info(string, .generic)
                                     } else if let _ = user.botInfo {
                                         let statusText: String
                                         if let subscriberCount = user.subscriberCount {
@@ -757,6 +772,31 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
         } else {
             return false
         }
+    }
+    
+    deinit {
+        self.agentSettingsDisposable.dispose()
+    }
+    
+    private func observeAgentSettings() {
+        // While the agent API is parked (`agentApiIsAvailable` false) the title keeps a bot's usual status, not a
+        // model name cached before.
+        if self.isObservingAgentSettings || !agentApiIsAvailable {
+            return
+        }
+        self.isObservingAgentSettings = true
+        self.agentSettingsDisposable.set((self.context.engine.agent.cachedSettings()
+        |> map { settings -> String? in
+            return settings?.modelName ?? settings?.model
+        }
+        |> distinctUntilChanged
+        |> deliverOnMainQueue).startStrict(next: { [weak self] modelName in
+            guard let self, self.agentModelName != modelName else {
+                return
+            }
+            self.agentModelName = modelName
+            let _ = self.updateStatus()
+        }))
     }
     
     public init(context: AccountContext, theme: PresentationTheme, strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, nameDisplayOrder: PresentationPersonNameOrder, animationCache: AnimationCache, animationRenderer: MultiAnimationRenderer) {
@@ -904,6 +944,8 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
             titleCredibilityContent = .text(color: self.theme.chat.message.incoming.scamColor, string: self.strings.Message_FakeAccount.uppercased())
         case .scam:
             titleCredibilityContent = .text(color: self.theme.chat.message.incoming.scamColor, string: self.strings.Message_ScamAccount.uppercased())
+        case .spam:
+            titleCredibilityContent = .text(color: self.theme.chat.message.incoming.scamColor, string: self.strings.Chat_SpamBadge.uppercased())
         case let .emojiStatus(emojiStatus):
             titleCredibilityContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: self.theme.list.mediaPlaceholderColor, themeColor: self.theme.list.itemAccentColor, loopMode: .count(2))
         }
@@ -920,6 +962,8 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
             titleVerifiedContent = .text(color: self.theme.chat.message.incoming.scamColor, string: self.strings.Message_FakeAccount.uppercased())
         case .scam:
             titleVerifiedContent = .text(color: self.theme.chat.message.incoming.scamColor, string: self.strings.Message_ScamAccount.uppercased())
+        case .spam:
+            titleVerifiedContent = .text(color: self.theme.chat.message.incoming.scamColor, string: self.strings.Chat_SpamBadge.uppercased())
         case let .emojiStatus(emojiStatus):
             titleVerifiedContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: self.theme.list.mediaPlaceholderColor, themeColor: self.theme.list.itemAccentColor, loopMode: .count(2))
         }

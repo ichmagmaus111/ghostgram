@@ -1,4 +1,4 @@
-load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
+load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library", "swift_test")
 
 swift_library(
     name = "PeerInfoVisualMediaPaneNode",
@@ -13,7 +13,7 @@ swift_library(
         # GHOST: Ghostgram (W2-3)
         "//Ghostgram/Features/Shared:GGFeaturesShared",
         "//submodules/SSignalKit/SwiftSignalKit",
-        "//submodules/LottieSettings:LottieSettings",
+        "//submodules/TelegramUI/Components/AlertComponent",
         "//submodules/AsyncDisplayKit",
         "//submodules/TelegramCore",
         "//submodules/TelegramPresentationData",
@@ -42,7 +42,6 @@ swift_library(
         "//submodules/TelegramUI/Components/EmptyStateIndicatorComponent",
         "//submodules/UIKitRuntimeUtils",
         "//submodules/TelegramUI/Components/PeerInfo/PeerInfoPaneNode",
-        "//submodules/ShareController",
         "//submodules/UndoUI",
         "//submodules/TelegramUI/Components/PlainButtonComponent",
         "//submodules/Components/ComponentDisplayAdapters",
@@ -63,8 +62,23 @@ swift_library(
         "//submodules/TelegramUI/Components/EmojiTextAttachmentView",
         "//submodules/TelegramUI/Components/PeerInfo/CollectionTabItemComponent",
         "//submodules/TelegramUI/Components/EdgeEffect",
+        "//submodules/TelegramUI/Components/GlassControls",
+        "//submodules/TelegramUI/Components/DustEffect",
+        "//submodules/TelegramUI/Components/MediaGrid",
+        "//submodules/TelegramUI/Components/CoreList",
     ],
     visibility = [
         "//visibility:public",
+    ],
+)
+
+swift_test(
+    name = "MediaGridPaneDecisionsTests",
+    srcs = [
+        "Sources/MediaGridPaneDecisions.swift",
+        "Tests/MediaGridPaneDecisionsTests.swift",
+    ],
+    copts = [
+        "-warnings-as-errors",
     ],
 )

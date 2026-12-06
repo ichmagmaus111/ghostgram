@@ -27,6 +27,7 @@ struct WalletStoredTransaction: Codable, Equatable, Sendable {
         private enum CodingKeys: String, CodingKey {
             case kind
             case userId
+            case channelId
             case address
             case providerName
             case ownProfile
@@ -49,7 +50,7 @@ struct WalletStoredTransaction: Codable, Equatable, Sendable {
                 )
             case .channel:
                 self = .channel(
-                    id: EnginePeer.Id(try container.decode(Int64.self, forKey: .userId))
+                    id: EnginePeer.Id(try container.decodeIfPresent(Int64.self, forKey: .channelId) ?? container.decode(Int64.self, forKey: .userId))
                 )
             case .telegramGift:
                 self = .telegramGift(ownProfile: try container.decodeIfPresent(Bool.self, forKey: .ownProfile) ?? false)
@@ -116,6 +117,8 @@ struct WalletStoredTransaction: Codable, Equatable, Sendable {
     let commentEncrypted: Bool?
     let currency: WalletContext.Transaction.Currency
     let collectible: WalletContext.Transaction.CollectibleTransfer?
+    let onchainGiftAction: WalletOnchainGiftAction?
+    let stakingAction: WalletStakingAction?
     let status: WalletContext.Transaction.Status
 
     init(_ transaction: WalletContext.Transaction) {
@@ -159,6 +162,8 @@ struct WalletStoredTransaction: Codable, Equatable, Sendable {
         self.commentEncrypted = transaction.commentEncrypted
         self.currency = transaction.currency
         self.collectible = transaction.collectible
+        self.onchainGiftAction = transaction.onchainGiftAction
+        self.stakingAction = transaction.stakingAction
         self.status = transaction.status
     }
 
@@ -206,7 +211,9 @@ struct WalletStoredTransaction: Codable, Equatable, Sendable {
             currency: self.currency,
             collectible: self.collectible,
             status: self.status,
-            kind: self.kind
+            kind: self.kind,
+            onchainGiftAction: self.onchainGiftAction,
+            stakingAction: self.stakingAction
         )
     }
 }
@@ -232,6 +239,15 @@ struct WalletStoredTonConnectRequest: Codable, Equatable, Sendable {
     var expires: Int32 { min(self.envelope.expires, Int32(clamping: self.validUntil ?? UInt64(Int32.max))) }
     var isFinishingDisconnect: Bool { self.closeSessionAfterResponse == true && (self.phase == .prepared || self.phase == .closing) }
     var key: TonConnectMessageKey { TonConnectMessageKey(sessionId: self.envelope.sessionId, msgId: self.envelope.msgId) }
+}
+
+// JSON has no NaN or infinity, and the default strategy throws on them: one such value anywhere in the cache (a server
+// card's coordinates, say) would make the whole stored state unencodable, and every transfer waits for it to be stored.
+private var walletStoredStateNonConformingFloatEncoding: JSONEncoder.NonConformingFloatEncodingStrategy {
+    .convertToString(positiveInfinity: "+inf", negativeInfinity: "-inf", nan: "nan")
+}
+private var walletStoredStateNonConformingFloatDecoding: JSONDecoder.NonConformingFloatDecodingStrategy {
+    .convertFromString(positiveInfinity: "+inf", negativeInfinity: "-inf", nan: "nan")
 }
 
 @available(macOS 10.15, *)
@@ -281,7 +297,9 @@ struct WalletStoredState: Codable, Equatable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.schemaVersion = try container.decode(Int32.self, forKey: .schemaVersion)
         let data = try container.decode(Data.self, forKey: .payload)
-        let payload = try JSONDecoder().decode(Payload.self, from: data)
+        let decoder = JSONDecoder()
+        decoder.nonConformingFloatDecodingStrategy = walletStoredStateNonConformingFloatDecoding
+        let payload = try decoder.decode(Payload.self, from: data)
         self.walletAddress = payload.walletAddress
         self.tonConnectRequests = payload.tonConnectRequests ?? []
         self.pendingTransfers = payload.pendingTransfers
@@ -315,8 +333,21 @@ struct WalletStoredState: Codable, Equatable, Sendable {
             cardStickerDirtyWallets: self.cardStickerDirtyWallets,
             serverCardsByWallet: self.serverCardsByWallet
         )
-        try container.encode(try JSONEncoder().encode(payload), forKey: .payload)
+        let encoder = JSONEncoder()
+        encoder.nonConformingFloatEncodingStrategy = walletStoredStateNonConformingFloatEncoding
+        try container.encode(try encoder.encode(payload), forKey: .payload)
     }
+}
+
+/// Whether `entry` restores what a `storeAndWait` caller relies on after a restart: the pending transfer and TON Connect
+/// journals of the wallet. The rest of the stored state is a cache, and a cached value that decoding normalizes (a
+/// card sticker that `CardSticker.validated` drops) must not fail a send.
+@available(macOS 10.15, *)
+func walletStoredStateEntryKeepsJournals(_ entry: EnginePreferencesEntry, of state: WalletStoredState) -> Bool {
+    guard let stored = entry.get(WalletStoredState.self) else { return false }
+    return stored.walletAddress == state.walletAddress
+        && stored.pendingTransfers == state.pendingTransfers
+        && stored.tonConnectRequests == state.tonConnectRequests
 }
 
 @available(macOS 10.15, *)
@@ -354,7 +385,7 @@ actor WalletStoredStateWriter {
     }
 
     func storeAndWait(_ state: WalletStoredState, revision: UInt64) async -> Bool {
-        guard !self.isShutdown, let entry = EnginePreferencesEntry(state), entry.get(WalletStoredState.self) == state else { return false }
+        guard !self.isShutdown, let entry = EnginePreferencesEntry(state), walletStoredStateEntryKeepsJournals(entry, of: state) else { return false }
         self.enqueue(state, revision: revision)
         if self.completedRevision >= revision { return true }
         return await withCheckedContinuation { continuation in

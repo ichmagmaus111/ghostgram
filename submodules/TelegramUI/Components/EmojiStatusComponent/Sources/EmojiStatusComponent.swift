@@ -16,6 +16,69 @@ import GZip
 import HierarchyTrackingLayer
 import TelegramUIPreferences
 
+/// The badges `EmojiStatusComponent` draws itself, drawn once per look rather than once per view: list and feed rows
+/// create a view per row as they scroll in, and every draw decoded the asset-catalog masks on the main thread.
+private enum EmojiStatusBadgeKey: Hashable {
+    case verified(fillColor: UIColor, foregroundColor: UIColor, imageNamePrefix: String)
+    case text(color: UIColor, string: String)
+    /// `tintsColors`: one of a two-colour badge's shapes in white, its colour a layer's tint.
+    case whitePart(imageName: String)
+}
+
+private let emojiStatusBadgeCache = Atomic<[EmojiStatusBadgeKey: UIImage]>(value: [:])
+
+/// `tintsColors`: the verified badge as a layer per colour, unless its check's colour is not opaque, which the baked
+/// badge cuts through the fill (`.copy`) and a tinted check over the fill would not (wave 3's review I2).
+private func emojiStatusVerifiedUsesLayers(component: EmojiStatusComponent, foregroundColor: UIColor) -> Bool {
+    return component.tintsColors && foregroundColor.cgColor.alpha > 0.99
+}
+
+/// One of a two-colour badge's shapes in white, for a layer tinted with its colour (`tintsColors`).
+private func emojiStatusWhitePart(_ imageName: String) -> UIImage? {
+    return cachedEmojiStatusBadge(.whitePart(imageName: imageName), generate: {
+        guard let image = UIImage(bundleImageName: imageName) else {
+            return nil
+        }
+        return generateTintedImage(image: image, color: .white)
+    })
+}
+
+private func cachedEmojiStatusBadge(_ key: EmojiStatusBadgeKey, generate: () -> UIImage?) -> UIImage? {
+    if let image = emojiStatusBadgeCache.with({ $0[key] }) {
+        return image
+    }
+    guard let image = generate() else {
+        return nil
+    }
+    let _ = emojiStatusBadgeCache.modify { current in
+        var current = current
+        // Keys follow theme and peer colours: only a handful are live at a time, so a full cache is simply dropped.
+        if current.count >= 64 {
+            current.removeAll()
+        }
+        current[key] = image
+        return current
+    }
+    return image
+}
+
+/// The Premium star, a template the layer tints with the status colour.
+private let emojiStatusPremiumBadge: UIImage? = {
+    guard let sourceImage = UIImage(bundleImageName: "Chat/Input/Media/EntityInputPremiumIcon") else {
+        return nil
+    }
+    return generateImage(sourceImage.size, contextGenerator: { size, context in
+        if let cgImage = sourceImage.cgImage {
+            context.clear(CGRect(origin: CGPoint(), size: size))
+            let imageSize = CGSize(width: sourceImage.size.width - 8.0, height: sourceImage.size.height - 8.0)
+            context.clip(to: CGRect(origin: CGPoint(x: floor((size.width - imageSize.width) / 2.0), y: floor((size.height - imageSize.height) / 2.0)), size: imageSize), mask: cgImage)
+
+            context.setFillColor(UIColor.white.cgColor)
+            context.fill(CGRect(origin: CGPoint(), size: size))
+        }
+    }, opaque: false)?.withRenderingMode(.alwaysTemplate)
+}()
+
 public final class EmojiStatusComponent: Component {
     public typealias EnvironmentType = Empty
     
@@ -68,6 +131,9 @@ public final class EmojiStatusComponent: Component {
     public let action: (() -> Void)?
     public let emojiFileUpdated: ((TelegramMediaFile?) -> Void)?
     public let tag: AnyObject?
+    /// The badges' colours as layer tints, so a theme change animates them through the update's transition (a host's
+    /// tint mode: Profile v2's look switch); a two-colour badge (verified) is drawn as a layer per colour. Off, as always.
+    public let tintsColors: Bool
     
     public convenience init(
         context: AccountContext,
@@ -81,7 +147,8 @@ public final class EmojiStatusComponent: Component {
         useSharedAnimation: Bool = false,
         action: (() -> Void)?,
         emojiFileUpdated: ((TelegramMediaFile?) -> Void)? = nil,
-        tag: AnyObject? = nil
+        tag: AnyObject? = nil,
+        tintsColors: Bool = false
     ) {
         self.init(
             postbox: context.account.postbox,
@@ -99,7 +166,8 @@ public final class EmojiStatusComponent: Component {
             useSharedAnimation: useSharedAnimation,
             action: action,
             emojiFileUpdated: emojiFileUpdated,
-            tag: tag
+            tag: tag,
+            tintsColors: tintsColors
         )
     }
     
@@ -117,7 +185,8 @@ public final class EmojiStatusComponent: Component {
         useSharedAnimation: Bool = false,
         action: (() -> Void)?,
         emojiFileUpdated: ((TelegramMediaFile?) -> Void)? = nil,
-        tag: AnyObject? = nil
+        tag: AnyObject? = nil,
+        tintsColors: Bool = false
     ) {
         self.postbox = postbox
         self.energyUsageSettings = energyUsageSettings
@@ -133,6 +202,7 @@ public final class EmojiStatusComponent: Component {
         self.action = action
         self.emojiFileUpdated = emojiFileUpdated
         self.tag = tag
+        self.tintsColors = tintsColors
     }
     
     public func withVisibleForAnimations(_ isVisibleForAnimations: Bool) -> EmojiStatusComponent {
@@ -150,7 +220,8 @@ public final class EmojiStatusComponent: Component {
             useSharedAnimation: self.useSharedAnimation,
             action: self.action,
             emojiFileUpdated: self.emojiFileUpdated,
-            tag: self.tag
+            tag: self.tag,
+            tintsColors: self.tintsColors
         )
     }
     
@@ -183,6 +254,9 @@ public final class EmojiStatusComponent: Component {
             return false
         }
         if lhs.useSharedAnimation != rhs.useSharedAnimation {
+            return false
+        }
+        if lhs.tintsColors != rhs.tintsColors {
             return false
         }
         if lhs.tag !== rhs.tag {
@@ -236,6 +310,10 @@ public final class EmojiStatusComponent: Component {
         private var starsLayer: StarsEffectLayer?
         
         private var iconLayer: SimpleLayer?
+        /// `tintsColors`: a verified badge's check, over the shape (`iconLayer`).
+        private var iconForegroundLayer: SimpleLayer?
+        private var iconForegroundImage: UIImage?
+        private var iconLayerHasTint = false
         private var iconLayerImage: UIImage?
         
         private var animationLayer: InlineStickerItemLayer?
@@ -320,7 +398,7 @@ public final class EmojiStatusComponent: Component {
             }
             
             //let previousContent = self.component?.content
-            if self.component?.content != component.content {
+            if self.component?.content != component.content || self.component?.tintsColors != component.tintsColors {
                 switch component.content {
                 case .none:
                     iconImage = nil
@@ -330,20 +408,7 @@ public final class EmojiStatusComponent: Component {
                     if case .premium = self.component?.content, let image = self.iconLayerImage {
                         iconImage = image
                     } else {
-                        if let sourceImage = UIImage(bundleImageName: "Chat/Input/Media/EntityInputPremiumIcon") {
-                            iconImage = generateImage(sourceImage.size, contextGenerator: { size, context in
-                                if let cgImage = sourceImage.cgImage {
-                                    context.clear(CGRect(origin: CGPoint(), size: size))
-                                    let imageSize = CGSize(width: sourceImage.size.width - 8.0, height: sourceImage.size.height - 8.0)
-                                    context.clip(to: CGRect(origin: CGPoint(x: floor((size.width - imageSize.width) / 2.0), y: floor((size.height - imageSize.height) / 2.0)), size: imageSize), mask: cgImage)
-                                    
-                                    context.setFillColor(UIColor.white.cgColor)
-                                    context.fill(CGRect(origin: CGPoint(), size: size))
-                                }
-                            }, opaque: false)?.withRenderingMode(.alwaysTemplate)
-                        } else {
-                            iconImage = nil
-                        }
+                        iconImage = emojiStatusPremiumBadge
                     }
                 case let .topic(title, color, realSize):
                     let colors = topicIconColors(for: color)
@@ -355,7 +420,7 @@ public final class EmojiStatusComponent: Component {
                 case let .image(image, tintColor):
                     iconImage = image
                     iconTintColor = tintColor
-                case let .verified(fillColor, foregroundColor, sizeType):
+                case let .verified(fillColor, foregroundColor, sizeType) where !emojiStatusVerifiedUsesLayers(component: component, foregroundColor: foregroundColor):
                     let imageNamePrefix: String
                     switch sizeType {
                     case .compact, .smaller:
@@ -364,8 +429,11 @@ public final class EmojiStatusComponent: Component {
                         imageNamePrefix = "Peer Info/VerifiedIcon"
                     }
                     
-                    if let backgroundImage = UIImage(bundleImageName: "\(imageNamePrefix)Background"), let foregroundImage = UIImage(bundleImageName: "\(imageNamePrefix)Foreground") {
-                        iconImage = generateImage(backgroundImage.size, contextGenerator: { size, context in
+                    iconImage = cachedEmojiStatusBadge(.verified(fillColor: fillColor, foregroundColor: foregroundColor, imageNamePrefix: imageNamePrefix), generate: {
+                        guard let backgroundImage = UIImage(bundleImageName: "\(imageNamePrefix)Background"), let foregroundImage = UIImage(bundleImageName: "\(imageNamePrefix)Foreground") else {
+                            return nil
+                        }
+                        return generateImage(backgroundImage.size, contextGenerator: { size, context in
                             if let backgroundCgImage = backgroundImage.cgImage, let foregroundCgImage = foregroundImage.cgImage {
                                 context.clear(CGRect(origin: CGPoint(), size: size))
                                 context.saveGState()
@@ -374,36 +442,39 @@ public final class EmojiStatusComponent: Component {
                                 context.setFillColor(fillColor.cgColor)
                                 context.fill(CGRect(origin: CGPoint(), size: size))
                                 context.restoreGState()
-                                
+
                                 context.setBlendMode(.copy)
                                 context.clip(to: CGRect(origin: .zero, size: size), mask: foregroundCgImage)
                                 context.setFillColor(foregroundColor.cgColor)
                                 context.fill(CGRect(origin: CGPoint(), size: size))
                             }
                         }, opaque: false)
-                    } else {
-                        iconImage = nil
-                    }
+                    })
+                case .verified:
+                    // `tintsColors`: a layer per colour, made below.
+                    break
                 case let .text(color, string):
-                    let titleString = NSAttributedString(string: string, font: Font.bold(10.0), textColor: color, paragraphAlignment: .center)
-                    let stringRect = titleString.boundingRect(with: CGSize(width: 100.0, height: 16.0), options: .usesLineFragmentOrigin, context: nil)
-                    
-                    iconImage = generateImage(CGSize(width: floor(stringRect.width) + 11.0, height: 16.0), contextGenerator: { size, context in
-                        let bounds = CGRect(origin: CGPoint(), size: size)
-                        context.clear(bounds)
-                        
-                        context.setFillColor(color.cgColor)
-                        context.setStrokeColor(color.cgColor)
-                        context.setLineWidth(1.0)
-                        
-                        context.addPath(UIBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 2.0).cgPath)
-                        context.strokePath()
-                        
-                        let titlePath = CGMutablePath()
-                        titlePath.addRect(bounds.offsetBy(dx: 0.0, dy: -2.0 + UIScreenPixel))
-                        let titleFramesetter = CTFramesetterCreateWithAttributedString(titleString as CFAttributedString)
-                        let titleFrame = CTFramesetterCreateFrame(titleFramesetter, CFRangeMake(0, titleString.length), titlePath, nil)
-                        CTFrameDraw(titleFrame, context)
+                    iconImage = cachedEmojiStatusBadge(.text(color: color, string: string), generate: {
+                        let titleString = NSAttributedString(string: string, font: Font.bold(10.0), textColor: color, paragraphAlignment: .center)
+                        let stringRect = titleString.boundingRect(with: CGSize(width: 100.0, height: 16.0), options: .usesLineFragmentOrigin, context: nil)
+
+                        return generateImage(CGSize(width: floor(stringRect.width) + 11.0, height: 16.0), contextGenerator: { size, context in
+                            let bounds = CGRect(origin: CGPoint(), size: size)
+                            context.clear(bounds)
+
+                            context.setFillColor(color.cgColor)
+                            context.setStrokeColor(color.cgColor)
+                            context.setLineWidth(1.0)
+
+                            context.addPath(UIBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 2.0).cgPath)
+                            context.strokePath()
+
+                            let titlePath = CGMutablePath()
+                            titlePath.addRect(bounds.offsetBy(dx: 0.0, dy: -2.0 + UIScreenPixel))
+                            let titleFramesetter = CTFramesetterCreateWithAttributedString(titleString as CFAttributedString)
+                            let titleFrame = CTFramesetterCreateFrame(titleFramesetter, CFRangeMake(0, titleString.length), titlePath, nil)
+                            CTFrameDraw(titleFrame, context)
+                        })
                     })
                 case let .animation(animationContent, size, placeholderColor, themeColor, loopMode):
                     iconImage = nil
@@ -469,6 +540,24 @@ public final class EmojiStatusComponent: Component {
                     iconTintColor = color
                 }
             }
+
+            // `tintsColors`: the verified badge as a layer per colour, the shape white tinted with the fill, the check white
+            // on a layer of its own tinted with the foreground (a multiply colour does not reach a sublayer).
+            var verifiedForeground: (image: UIImage, color: UIColor)?
+            if case let .verified(fillColor, foregroundColor, sizeType) = component.content, emojiStatusVerifiedUsesLayers(component: component, foregroundColor: foregroundColor) {
+                let imageNamePrefix: String
+                switch sizeType {
+                case .compact, .smaller:
+                    imageNamePrefix = "Chat List/PeerVerifiedIcon"
+                case .large:
+                    imageNamePrefix = "Peer Info/VerifiedIcon"
+                }
+                if let background = emojiStatusWhitePart("\(imageNamePrefix)Background"), let foreground = emojiStatusWhitePart("\(imageNamePrefix)Foreground") {
+                    iconImage = background
+                    iconTintColor = fillColor
+                    verifiedForeground = (foreground, foregroundColor)
+                }
+            }
             
             self.component = component
             
@@ -476,7 +565,7 @@ public final class EmojiStatusComponent: Component {
             
             if let iconImage = iconImage {
                 let iconLayer: SimpleLayer
-                if let current = self.iconLayer {
+if let current = self.iconLayer {
                     iconLayer = current
                 } else {
                     iconLayer = SimpleLayer()
@@ -494,9 +583,16 @@ public final class EmojiStatusComponent: Component {
                 }
                 
                 if let iconTintColor {
-                    transition.setTintColor(layer: iconLayer, color: iconTintColor)
+                    // `tintsColors`: a layer without a tint yet takes its colour at once, not from white (a multiply colour
+                    // reads white until set, so this is kept as state).
+                    (component.tintsColors && !self.iconLayerHasTint ? .immediate : transition).setTintColor(layer: iconLayer, color: iconTintColor)
+                    self.iconLayerHasTint = true
                 } else {
+                    if component.tintsColors {
+                        iconLayer.removeAnimation(forKey: "contentsMultiplyColor")
+                    }
                     iconLayer.layerTintColor = nil
+                    self.iconLayerHasTint = false
                 }
                 
                 var useFit = false
@@ -515,7 +611,32 @@ public final class EmojiStatusComponent: Component {
                     size = iconImage.size.aspectFilled(availableSize)
                     iconLayer.frame = CGRect(origin: CGPoint(), size: size)
                 }
+
+                if let verifiedForeground {
+                    let foregroundLayer: SimpleLayer
+                    let foregroundLayerIsNew = self.iconForegroundLayer == nil
+                    if let current = self.iconForegroundLayer {
+                        foregroundLayer = current
+                    } else {
+                        foregroundLayer = SimpleLayer()
+                        self.iconForegroundLayer = foregroundLayer
+                        iconLayer.addSublayer(foregroundLayer)
+                    }
+                    if self.iconForegroundImage !== verifiedForeground.image {
+                        self.iconForegroundImage = verifiedForeground.image
+                        foregroundLayer.contents = verifiedForeground.image.cgImage
+                    }
+                    (foregroundLayerIsNew ? .immediate : transition).setTintColor(layer: foregroundLayer, color: verifiedForeground.color)
+                    foregroundLayer.frame = CGRect(origin: CGPoint(), size: iconLayer.bounds.size)
+                } else if let foregroundLayer = self.iconForegroundLayer {
+                    self.iconForegroundLayer = nil
+                    self.iconForegroundImage = nil
+                    foregroundLayer.removeFromSuperlayer()
+                }
             } else {
+                self.iconForegroundLayer = nil
+                self.iconForegroundImage = nil
+                self.iconLayerHasTint = false
                 if let iconLayer = self.iconLayer {
                     self.iconLayer = nil
                     

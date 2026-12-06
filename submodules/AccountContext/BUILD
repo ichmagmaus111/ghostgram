@@ -12,7 +12,9 @@ swift_library(
     deps = [
         # GHOST: name color saturation — W2-4
         "//Ghostgram/Features/Appearance:GGAppearanceSettings",
+        "//submodules/TelegramUI/Components/CoreList:CoreList",
         "//submodules/TelegramAudio:TelegramAudio",
+        "//submodules/AudioFeatureExtraction",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/TemporaryCachedPeerDataManager:TemporaryCachedPeerDataManager",
         "//submodules/DeviceLocationManager:DeviceLocationManager",
@@ -28,7 +30,6 @@ swift_library(
         "//submodules/TelegramUI/Components/AnimationCache:AnimationCache",
         "//submodules/TelegramUI/Components/MultiAnimationRenderer:MultiAnimationRenderer",
         "//submodules/WalletContext",
-        "//submodules/LottieSettings:LottieSettings",
         "//submodules/TelegramCore/FlatBuffers",
         "//submodules/TelegramCore/FlatSerialization",
     ],

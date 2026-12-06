@@ -12,7 +12,6 @@ swift_library(
     deps = [
         "//submodules/ContextUI",
         "//submodules/AsyncDisplayKit",
-        "//submodules/LottieSettings:LottieSettings",
         "//submodules/Display",
         "//submodules/TelegramCore",
         "//submodules/SSignalKit/SwiftSignalKit",
@@ -62,7 +61,6 @@ swift_library(
         "//submodules/TelegramUI/Components/Gifts/GiftItemComponent",
         "//submodules/TelegramUI/Components/Gifts/GiftLoadingShimmerView",
         "//submodules/TelegramUI/Components/Gifts/GiftViewScreen",
-        "//submodules/TelegramUI/Components/Stars/BalanceNeededScreen",
         "//submodules/TelegramUI/Components/EdgeEffect",
     ],
     visibility = [

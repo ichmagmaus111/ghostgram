@@ -141,7 +141,7 @@ private final class GGBubbleTranslateButtonNode: HighlightTrackingButtonNode {
 /// GHOST hook target: the bubble's apply, after the share buttons are placed. Shows the button
 /// beside the bubble (above the share button when there is one) when a feature gives a source
 /// language and there is room at the side of the screen; removes it otherwise.
-func ggLayoutBubbleTranslateButton(_ node: ChatMessageItemView, item: ChatMessageItem, backgroundFrame: CGRect, incoming: Bool, shareButtonFrame: CGRect?, isHidden: Bool, width: CGFloat) {
+func ggLayoutBubbleTranslateButton(_ node: ChatMessageItemView, item: ChatMessageItem, backgroundFrame: CGRect, incoming: Bool, shareButtonFrame: CGRect?, isHidden: Bool, width: CGFloat, sideButtonsX: CGFloat? = nil) {
     var language: String?
     // The menu's «Перевод» preview shows the button too (it stays inert there: previews take no taps).
     if ggBubbleIsInteractive(item) || (item.presentationData.isPreview && GGPreviewMessageDecorations.isMenuPreview(item.message)) {
@@ -149,7 +149,8 @@ func ggLayoutBubbleTranslateButton(_ node: ChatMessageItemView, item: ChatMessag
     }
     let current = objc_getAssociatedObject(node, &ggTranslateButtonKey) as? GGBubbleTranslateButtonNode
     let size = CGSize(width: 30.0, height: 30.0)
-    var frame = CGRect(origin: CGPoint(x: incoming ? backgroundFrame.maxX + 8.0 : backgroundFrame.minX - size.width - 8.0, y: backgroundFrame.maxY - size.height - 1.0), size: size)
+    // Without bubbles (Telegram 13.2) an incoming message's side buttons stand in one column (`sideButtonsX`), as the share button does.
+    var frame = CGRect(origin: CGPoint(x: incoming ? (sideButtonsX ?? backgroundFrame.maxX + 8.0) : backgroundFrame.minX - size.width - 8.0, y: backgroundFrame.maxY - size.height - 1.0), size: size)
     if let shareButtonFrame {
         frame.origin.y = shareButtonFrame.minY - size.height - 8.0
     }
@@ -318,4 +319,10 @@ func ggBubbleAuthorBadgeHitTest(_ node: ASDisplayNode, point: CGPoint) -> UIView
 /// GHOST hook target: the bubble's tap recognizer must not take taps on a tappable badge.
 func ggBubbleAuthorBadgeContains(_ node: ASDisplayNode, point: CGPoint) -> Bool {
     return ggBubbleTappableAuthorBadge(node, point: point) != nil
+}
+
+/// GHOST hook target (Telegram 13.2): without bubbles a context lift that hides the author header
+/// (`updateBubblelessLiftCard`) hides the badge together with the header's own badges.
+func ggBubbleAuthorBadgeLayer(_ node: ASDisplayNode) -> CALayer? {
+    return (objc_getAssociatedObject(node, &ggAuthorBadgeKey) as? GGBubbleAuthorBadgeNode)?.layer
 }

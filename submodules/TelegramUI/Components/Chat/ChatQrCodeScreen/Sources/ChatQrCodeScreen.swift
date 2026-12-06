@@ -1,5 +1,4 @@
 import Foundation
-import LottieSettings
 import AVFoundation
 import UIKit
 import Display
@@ -39,7 +38,6 @@ import ComponentDisplayAdapters
 import GlassBarButtonComponent
 import SheetComponent
 import BundleIconComponent
-import ShareController
 
 private func closeButtonImage(theme: PresentationTheme) -> UIImage? {
     return generateImage(CGSize(width: 30.0, height: 30.0), contextGenerator: { size, context in
@@ -509,7 +507,7 @@ private final class ThemeSettingsThemeItemIconNode : ListViewItemNode {
                         if let current = strongSelf.animatedStickerNode {
                             animatedStickerNode = current
                         } else {
-                            animatedStickerNode = DefaultAnimatedStickerNodeImpl(lottieSettings: item.context.lottieRenderingSettings)
+                            animatedStickerNode = DefaultAnimatedStickerNodeImpl()
                             animatedStickerNode.started = { [weak self] in
                                 self?.emojiImageNode.isHidden = true
                             }
@@ -1501,7 +1499,12 @@ private class ChatQrCodeScreenNode: ViewControllerTracingNode, ASScrollViewDeleg
             environment: {},
             containerSize: barButtonSize
         )
-        let cancelButtonFrame = CGRect(origin: CGPoint(x: 16.0, y: 16.0), size: cancelButtonSize)
+        #if targetEnvironment(macCatalyst)
+        let cancelX = contentFrame.width - 16.0 - barButtonSize.width - 8.0 - cancelButtonSize.width
+        #else
+        let cancelX: CGFloat = 16.0
+        #endif
+        let cancelButtonFrame = CGRect(origin: CGPoint(x: cancelX, y: 16.0), size: cancelButtonSize)
         if let view = self.cancelButton.view {
             if view.superview == nil {
                 self.topContentContainerNode.view.addSubview(view)
@@ -1540,12 +1543,26 @@ private class ChatQrCodeScreenNode: ViewControllerTracingNode, ASScrollViewDeleg
         transition.updateFrame(node: self.wrappingScrollNode, frame: CGRect(origin: CGPoint(), size: layout.size))
         transition.updateFrame(node: self.scrollNodeContentNode, frame: CGRect(origin: CGPoint(), size: CGSize(width: layout.size.width, height: layout.size.height)))
         
-        let titleSize = self.titleNode.measure(CGSize(width: width - 90.0, height: titleHeight))
-        let titleFrame = CGRect(origin: CGPoint(x: floor((contentFrame.width - titleSize.width) / 2.0), y: 36.0 - titleSize.height / 2.0), size: titleSize)
+        #if targetEnvironment(macCatalyst)
+        let windowInset = catalystWindowControlsInset(in: self.view, rowTop: contentFrame.minY + 16.0)
+        let leading = max(16.0, windowInset - contentFrame.minX)
+        let trailing = cancelButtonFrame.minX - 8.0
+        let maxTitleWidth = max(0.0, trailing - leading)
+        let segmentedMinimum = min(160.0, maxTitleWidth)
+        func titleOrigin(width: CGFloat) -> CGFloat {
+            return floor(max(leading, min((contentFrame.width - width) / 2.0, trailing - width)))
+        }
+        #else
+        let maxTitleWidth = width - 90.0
+        let segmentedMinimum: CGFloat = 160.0
+        func titleOrigin(width: CGFloat) -> CGFloat { return floor((contentFrame.width - width) / 2.0) }
+        #endif
+        let titleSize = self.titleNode.measure(CGSize(width: maxTitleWidth, height: titleHeight))
+        let titleFrame = CGRect(origin: CGPoint(x: titleOrigin(width: titleSize.width), y: 36.0 - titleSize.height / 2.0), size: titleSize)
         transition.updateFrame(node: self.titleNode, frame: titleFrame)
         
-        let segmentedSize = self.segmentedNode.updateLayout(.sizeToFit(maximumWidth: width - 90.0, minimumWidth: 160.0, height: 32.0), transition: transition)
-        transition.updateFrame(node: self.segmentedNode, frame: CGRect(origin: CGPoint(x: floor((contentFrame.width - segmentedSize.width) / 2.0), y: 12.0), size: segmentedSize))
+        let segmentedSize = self.segmentedNode.updateLayout(.sizeToFit(maximumWidth: maxTitleWidth, minimumWidth: segmentedMinimum, height: 32.0), transition: transition)
+        transition.updateFrame(node: self.segmentedNode, frame: CGRect(origin: CGPoint(x: titleOrigin(width: segmentedSize.width), y: 12.0), size: segmentedSize))
                 
         let switchThemeSize = CGSize(width: 44.0, height: 44.0)
         let switchThemeFrame = CGRect(origin: CGPoint(x: 3.0, y: 6.0), size: switchThemeSize)
@@ -1754,7 +1771,7 @@ private class QrContentNode: ASDisplayNode, ContentNode {
         self.codeMarkersNode = TransformImageNode()
         self.codeIconBackgroundNode = ASImageNode()
         
-        self.codePlaceholderNode = DefaultAnimatedStickerNodeImpl(lottieSettings: self.context.lottieRenderingSettings)
+        self.codePlaceholderNode = DefaultAnimatedStickerNodeImpl()
         
         if isStatic {
             let codeStaticIconNode = ASImageNode()
@@ -1764,7 +1781,7 @@ private class QrContentNode: ASDisplayNode, ContentNode {
             self.codeStaticIconNode = codeStaticIconNode
             self.codeAnimatedIconNode = nil
         } else {
-            let codeAnimatedIconNode = DefaultAnimatedStickerNodeImpl(lottieSettings: self.context.lottieRenderingSettings)
+            let codeAnimatedIconNode = DefaultAnimatedStickerNodeImpl()
             codeAnimatedIconNode.setup(source: AnimatedStickerNodeLocalFileSource(name: "PlaneLogoPlain"), width: 120, height: 120, mode: .direct(cachePathPrefix: nil))
             codeAnimatedIconNode.visibility = true
             self.codeAnimatedIconNode = codeAnimatedIconNode
@@ -2722,4 +2739,53 @@ private func renderVideo(context: AccountContext, backgroundImage: UIImage, user
             }
         }
     })
+}
+
+private final class ShareToInstagramActivity: UIActivity {
+    private let context: AccountContext
+    private var activityItems = [Any]()
+
+    init(context: AccountContext) {
+        self.context = context
+
+        super.init()
+    }
+
+    override var activityTitle: String? {
+        return self.context.sharedContext.currentPresentationData.with { $0 }.strings.Share_ShareToInstagramStories
+    }
+
+    override var activityImage: UIImage? {
+        return UIImage(bundleImageName: "Share/Instagram")
+    }
+
+    override var activityType: UIActivity.ActivityType? {
+        return UIActivity.ActivityType(rawValue: "org.telegram.Telegram.ShareToInstagram")
+    }
+
+    override class var activityCategory: UIActivity.Category {
+        return .action
+    }
+
+    override func canPerform(withActivityItems activityItems: [Any]) -> Bool {
+        return self.context.sharedContext.applicationBindings.canOpenUrl("instagram-stories://")
+    }
+
+    override func prepare(withActivityItems activityItems: [Any]) {
+        self.activityItems = activityItems
+    }
+
+    override func perform() {
+        if let url = self.activityItems.first as? URL, let data = try? Data(contentsOf: url, options: .mappedIfSafe) {
+            let pasteboardItems: [[String: Any]]
+            if url.path.hasSuffix(".mp4") {
+                pasteboardItems = [["com.instagram.sharedSticker.backgroundVideo": data]]
+            } else {
+                pasteboardItems = [["com.instagram.sharedSticker.backgroundImage": data]]
+            }
+            UIPasteboard.general.setItems(pasteboardItems, options: [.expirationDate: Date().addingTimeInterval(5 * 60)])
+            self.context.sharedContext.applicationBindings.openUrl("instagram-stories://share")
+        }
+        self.activityDidFinish(true)
+    }
 }

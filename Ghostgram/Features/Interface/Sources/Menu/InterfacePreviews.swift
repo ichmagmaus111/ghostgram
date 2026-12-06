@@ -223,7 +223,7 @@ final class GGTabBarPreviewView: UIView, GGMenuPreviewView {
                 theme: theme,
                 strings: strings,
                 items: items,
-                search: nil,
+                search: InterfaceSettings.tabBarSearch.value ? TabBarComponent.Search(isActive: false, activate: {}, deactivate: {}) : nil,
                 selectedId: selectedId,
                 outerInsets: UIEdgeInsets(top: 0.0, left: sideInset, bottom: bottomInset, right: sideInset),
                 axis: .horizontal,

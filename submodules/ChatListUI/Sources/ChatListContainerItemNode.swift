@@ -4,6 +4,7 @@ import AsyncDisplayKit
 import Display
 import ComponentFlow
 import AccountContext
+import AlertComponent
 import TelegramPresentationData
 import SwiftSignalKit
 import AnimationCache
@@ -31,10 +32,18 @@ final class ChatListContainerItemNode: ASDisplayNode {
     private let animationRenderer: MultiAnimationRenderer
     private var presentationData: PresentationData
     private let becameEmpty: (ChatListFilter?) -> Void
+    /// Called when the list, in the "Show Unread" mode, has nothing unread.
+    var unreadOnlyBecameEmpty: (() -> Void)?
+    /// Whether the list, in the "Show Unread" mode, has loaded and has nothing unread. Read when the tab becomes current,
+    /// since a preloaded neighbor tab becomes empty before it is current.
+    var isUnreadOnlyEmpty = false
     private let emptyAction: (ChatListFilter?) -> Void
     private let secondaryEmptyAction: () -> Void
     private let openArchiveSettings: () -> Void
     private let isInlineMode: Bool
+    // A `ChatListControllerImpl` host lays out under `ChatListNavigationBar` and passes its expanded height as
+    // `visualNavigationHeight`; other hosts (the peer selection screen) pass the bar's visible bottom.
+    private let isUnderChatListNavigationBar: Bool
     
     private var floatingHeaderOffset: CGFloat?
     
@@ -70,13 +79,19 @@ final class ChatListContainerItemNode: ASDisplayNode {
         self.secondaryEmptyAction = secondaryEmptyAction
         self.openArchiveSettings = openArchiveSettings
         self.isInlineMode = isInlineMode
+        self.isUnderChatListNavigationBar = controller != nil
         
-        self.listNode = ChatListNode(context: context, location: location, chatListFilter: filter, previewing: previewing, fillPreloadItems: controlsHistoryPreload, mode: chatListMode, theme: presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, animationCache: animationCache, animationRenderer: animationRenderer, disableAnimations: true, isInlineMode: isInlineMode, autoSetReady: autoSetReady, isMainTab: isMainTab)
+        self.listNode = ChatListNode(context: context, location: location, chatListFilter: filter, previewing: previewing, fillPreloadItems: controlsHistoryPreload, mode: chatListMode, theme: presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, animationCache: animationCache, animationRenderer: animationRenderer, disableAnimations: true, isInlineMode: isInlineMode, isSideList: isInlineMode && (controller?.isSideList ?? false), autoSetReady: autoSetReady, isMainTab: isMainTab)
         
         if let controller, case .chatList(groupId: .root) = controller.location {
             self.listNode.scrollHeightTopInset = ChatListNavigationBar.searchScrollHeight + ChatListNavigationBar.storiesScrollHeight
         }
-        
+        if isInlineMode && (controller?.isSideList ?? false) {
+            // The chat side list scrolls only as far as its rows reach: a short list does not pad itself out so its
+            // search can hide under the header.
+            self.listNode.keepMinimalScrollHeightWithTopInset = nil
+        }
+
         self.edgeEffectView = EdgeEffectView()
         
         super.init()
@@ -101,17 +116,23 @@ final class ChatListContainerItemNode: ASDisplayNode {
                 if hasArchiveInfo {
                     shimmerNodeOffset = 253.0
                 }
+                strongSelf.isUnreadOnlyEmpty = !isLoadingValue && strongSelf.listNode.isUnreadOnly
                 if isLoadingValue {
                     needsShimmerNode = true
                     needsEmptyNode = false
                     isLoading = isLoadingValue
                 } else {
-                    needsEmptyNode = true
+                    // "Show Unread" ends when there is nothing unread, rather than showing an empty list.
+                    needsEmptyNode = !strongSelf.listNode.isUnreadOnly
                 }
                 if !isLoadingValue {
                     strongSelf.becameEmpty(filter)
+                    if strongSelf.listNode.isUnreadOnly {
+                        strongSelf.unreadOnlyBecameEmpty?()
+                    }
                 }
             case let .notEmpty(_, onlyHasArchiveValue, onlyGeneralThreadValue):
+                strongSelf.isUnreadOnlyEmpty = false
                 needsEmptyNode = onlyHasArchiveValue || onlyGeneralThreadValue
                 hasOnlyArchive = onlyHasArchiveValue
                 hasOnlyGeneralThread = onlyGeneralThreadValue
@@ -142,7 +163,7 @@ final class ChatListContainerItemNode: ASDisplayNode {
                         }
                     }
                     
-                    let emptyNode = ChatListEmptyNode(context: context, subject: subject, isLoading: isLoading, theme: strongSelf.presentationData.theme, strings: strongSelf.presentationData.strings, action: {
+                    let emptyNode = ChatListEmptyNode(context: context, subject: subject, isLoading: isLoading, hidesButton: strongSelf.isInlineMode && (strongSelf.controller?.isSideList ?? false), theme: strongSelf.presentationData.theme, strings: strongSelf.presentationData.strings, action: {
                         self?.emptyAction(filter)
                     }, secondaryAction: {
                         self?.secondaryEmptyAction()
@@ -272,7 +293,19 @@ final class ChatListContainerItemNode: ASDisplayNode {
         let _ = insets
         
         if let topPanel = self.topPanel, let topPanelSize = topPanel.size {
-            let minY: CGFloat = visualNavigationHeight - 44.0 + topPanelSize.height
+            // The panel pins to the navigation bar's visible bottom. Under `ChatListNavigationBar`,
+            // `visualNavigationHeight` is the bar's expanded height; the bar collapses its search field by the list's
+            // offset, up to `searchScrollHeight` (`ChatListControllerNode.updateNavigationScrolling`), so pinning to
+            // the expanded height would leave the panel floating over the rows below a collapsed bar.
+            let navigationCollapse: CGFloat
+            if !self.isUnderChatListNavigationBar {
+                navigationCollapse = 0.0
+            } else if case let .known(value) = self.listNode.visibleContentOffset() {
+                navigationCollapse = min(value, ChatListNavigationBar.searchScrollHeight)
+            } else {
+                navigationCollapse = ChatListNavigationBar.searchScrollHeight
+            }
+            let minY: CGFloat = visualNavigationHeight - navigationCollapse
             
             if let topPanelView = topPanel.view.view {
                 var animateIn = false
@@ -283,7 +316,10 @@ final class ChatListContainerItemNode: ASDisplayNode {
                 }
                 topPanelTransition.updateFrame(view: topPanelView, frame: CGRect(origin: CGPoint(x: 0.0, y: max(minY, offset - topPanelSize.height)), size: topPanelSize))
                 if animateIn {
+                    // The panel slides out from behind the folder tabs, whose glass would show it: fade it as well
+                    // (as `HeaderPanelContainerComponent` does with its panels).
                     transition.animatePositionAdditive(layer: topPanelView.layer, offset: CGPoint(x: 0.0, y: -topPanelView.bounds.height))
+                    ComponentTransition(transition).animateAlpha(view: topPanelView, from: 0.0, to: 1.0)
                 }
             }
         }
@@ -306,9 +342,9 @@ final class ChatListContainerItemNode: ASDisplayNode {
         
         var listInsets = insets
         var additionalTopInset: CGFloat = 0.0
-        // The top panel's title and dismiss button keep to the band beside a side strip (iPhone Duo); equal side insets
-        // keep them on the full width.
-        let topPanelSideInsets = insets.left != insets.right ? UIEdgeInsets(top: 0.0, left: insets.left, bottom: 0.0, right: insets.right) : UIEdgeInsets()
+        // The top panel's capsule keeps to the safe insets, as the navigation bar's folder tabs above it do (and so to the
+        // band beside iPhone Duo's side strip).
+        let topPanelSideInsets = UIEdgeInsets(top: 0.0, left: insets.left, bottom: 0.0, right: insets.right)
         
         if let chatFolderUpdates = self.chatFolderUpdates {
             let topPanel: TopPanelItem
@@ -385,26 +421,20 @@ final class ChatListContainerItemNode: ASDisplayNode {
                             return
                         }
                         
-                        let actionSheet = ActionSheetController(presentationData: self.presentationData)
-                        actionSheet.setItemGroups([
-                            ActionSheetItemGroup(items: [
-                                ActionSheetTextItem(title: self.presentationData.strings.Conversation_ReportSpamGroupConfirmation),
-                                ActionSheetButtonItem(title: self.presentationData.strings.Conversation_ReportSpamAndLeave, color: .destructive, action: { [weak self, weak actionSheet] in
-                                    actionSheet?.dismissAnimated()
-                                    
+                        let alertScreen = AlertScreen(
+                            context: self.context,
+                            text: self.presentationData.strings.Conversation_ReportSpamGroupConfirmation,
+                            actions: [
+                                AlertScreen.Action(title: self.presentationData.strings.Common_Cancel),
+                                AlertScreen.Action(title: self.presentationData.strings.Conversation_ReportSpamAndLeave, type: .defaultDestructive, action: { [weak self] in
                                     if let self {
                                         self.controller?.setInlineChatList(location: nil)
                                         let _ = self.context.engine.peers.removePeerChat(peerId: peerId, reportChatSpam: true).startStandalone()
                                     }
                                 })
-                            ]),
-                            ActionSheetItemGroup(items: [
-                                ActionSheetButtonItem(title: self.presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
-                                    actionSheet?.dismissAnimated()
-                                })
-                            ])
-                        ])
-                        self.listNode.present?(actionSheet)
+                            ]
+                        )
+                        self.listNode.present?(alertScreen)
                     },
                     dismissAction: { [weak self] in
                         guard let self, case let .forum(peerId) = self.location else {
@@ -432,6 +462,7 @@ final class ChatListContainerItemNode: ASDisplayNode {
                     transition.updatePosition(layer: topPanelView.layer, position: CGPoint(x: topPanelView.layer.position.x, y: topPanelView.layer.position.y - topPanelView.layer.bounds.height), completion: { [weak topPanelView] _ in
                         topPanelView?.removeFromSuperview()
                     })
+                    transition.updateAlpha(layer: topPanelView.layer, alpha: 0.0)
                 }
             }
         }

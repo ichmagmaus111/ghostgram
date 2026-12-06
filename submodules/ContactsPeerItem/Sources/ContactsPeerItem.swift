@@ -25,12 +25,62 @@ import TextFormat
 import TextNodeWithEntities
 import GGNickBadgeSlot // GHOST: nick badge after the name
 
+/// The ranges of `title` (UTF-16, for an attributed string) that a peer search for `query` matched. The local peer
+/// search matches each query word against the start of a name's words (`matchStringIndexTokens`), so each title word
+/// contributes the longest query word it starts with, ignoring case and diacritics. A transliterated match (a Latin
+/// query finding a Cyrillic name) highlights nothing.
+public func contactsPeerItemTitleHighlightRanges(title: String, query: String) -> [NSRange] {
+    var queryWords: [String] = []
+    let nsQuery = query as NSString
+    nsQuery.enumerateSubstrings(in: NSRange(location: 0, length: nsQuery.length), options: .byWords, using: { word, _, _, _ in
+        if let word, !word.isEmpty {
+            queryWords.append(word)
+        }
+    })
+    if queryWords.isEmpty {
+        return []
+    }
+    
+    var result: [NSRange] = []
+    let nsTitle = title as NSString
+    nsTitle.enumerateSubstrings(in: NSRange(location: 0, length: nsTitle.length), options: .byWords, using: { word, wordRange, _, _ in
+        guard let word else {
+            return
+        }
+        let nsWord = word as NSString
+        var matchLength = 0
+        for queryWord in queryWords {
+            let range = nsWord.range(of: queryWord, options: [.caseInsensitive, .diacriticInsensitive, .anchored])
+            if range.location != NSNotFound {
+                matchLength = max(matchLength, range.length)
+            }
+        }
+        if matchLength > 0 {
+            result.append(NSRange(location: wordRange.location, length: matchLength))
+        }
+    })
+    return result
+}
+
 public final class ContactItemHighlighting {
-    public var chatLocation: ChatLocation?
-    public var progress: CGFloat = 1.0
+    public private(set) var chatLocation: ChatLocation?
+    public private(set) var progress: CGFloat = 1.0
     
     public init(chatLocation: ChatLocation? = nil) {
         self.chatLocation = chatLocation
+    }
+    
+    /// `progress` describes the selection of `chatLocation`; without one there is nothing in progress (as the chat list
+    /// drops its highlighted location). The split view clears its selection with `(nil, 0.0)` when it goes away (folding
+    /// iPhone Duo); keeping that 0 gave every row `1 - 0` and left it gray.
+    public func update(chatLocation: ChatLocation?, progress: CGFloat) {
+        self.chatLocation = chatLocation
+        self.progress = chatLocation == nil ? 1.0 : progress
+    }
+    
+    /// The highlight alpha of a row: `isSelected` is a row being pressed or showing `chatLocation`.
+    public func highlightAlpha(isSelected: Bool) -> CGFloat {
+        return isSelected ? self.progress : 1.0 - self.progress
     }
 }
 
@@ -170,6 +220,15 @@ public enum ContactsPeerItemPeer: Equatable {
 }
 
 public class ContactsPeerItem: ItemListItem, ListViewItemWithHeader {
+    /// The title's, status's and right label's colours (and the marks', the separators', the background's) animate
+    /// as layer properties: each text drawn white and tinted (`TextNodeTint`, its emoji in an untinted twin), the avatar
+    /// in `baseTheme`. The host sets the change's transition on the node (`pendingTintTransition`) before updating it.
+    /// For a theme update that must not cross-fade (Profile v2's look switch). A text in several colours is left as it
+    /// is. Off: the item draws as it always has.
+    public var tintsText = false
+    /// With `tintsText`: the theme every look derives from, for the avatar (a new theme object reloads it).
+    public var baseTheme: PresentationTheme?
+
     public enum SortIndex {
         case firstNameFirst
         case lastNameFirst
@@ -207,9 +266,13 @@ public class ContactsPeerItem: ItemListItem, ListViewItemWithHeader {
     let editing: ContactsPeerItemEditing
     let options: [ItemListPeerItemRevealOption]
     let additionalActions: [ContactsPeerItemAction]
+    /// In the chat side list's search: the highlight is an inset rounded plate in the search field's colour.
+    let isSideListStyle: Bool
     let actionIcon: ContactsPeerItemActionIcon
     let buttonAction: ContactsPeerItemButtonAction?
     let searchQuery: String?
+    /// The search query whose match the title highlights (`contactsPeerItemTitleHighlightRanges`); nil highlights nothing.
+    let titleHighlightQuery: String?
     let isAd: Bool
     let alwaysShowLastSeparator: Bool
     let hideBackground: Bool
@@ -271,9 +334,11 @@ public class ContactsPeerItem: ItemListItem, ListViewItemWithHeader {
         index: SortIndex?,
         header: ListViewItemHeader?,
         searchQuery: String? = nil,
+        titleHighlightQuery: String? = nil,
         isAd: Bool = false,
         alwaysShowLastSeparator: Bool = false,
         hideBackground: Bool = false,
+        isSideListStyle: Bool = false,
         action: ((ContactsPeerItemPeer) -> Void)?,
         disabledAction: ((ContactsPeerItemPeer) -> Void)? = nil,
         setPeerIdWithRevealedOptions: ((EnginePeer.Id?, EnginePeer.Id?) -> Void)? = nil,
@@ -310,6 +375,7 @@ public class ContactsPeerItem: ItemListItem, ListViewItemWithHeader {
         self.actionIcon = actionIcon
         self.buttonAction = buttonAction
         self.searchQuery = searchQuery
+        self.titleHighlightQuery = titleHighlightQuery
         self.isAd = isAd
         self.alwaysShowLastSeparator = alwaysShowLastSeparator
         self.hideBackground = hideBackground
@@ -328,6 +394,7 @@ public class ContactsPeerItem: ItemListItem, ListViewItemWithHeader {
         self.openStories = openStories
         self.adButtonAction = adButtonAction
         self.visibilityUpdated = visibilityUpdated
+        self.isSideListStyle = isSideListStyle
         
         if let index = index {
             var letter: String = "#"
@@ -461,7 +528,15 @@ public class ContactsPeerItem: ItemListItem, ListViewItemWithHeader {
 private let avatarFont = avatarPlaceholderFont(size: 16.0)
 
 public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
+    /// What the VoiceOver custom actions were last built from (option keys and titles, the menu's presence).
+    private var accessibilityCustomActionsKey: [String]?
     private let backgroundNode: ASDisplayNode
+    /// `ContactsPeerItem.tintsText`: the title's, status's and right label's tints and emoji twins.
+    private let titleTint = TextNodeTint()
+    private let statusTint = TextNodeTint()
+    private var rightLabelTint = TextNodeTint()
+    /// The transition the next update applies a change of the tints with (`ContactsPeerItem.tintsText`); used once.
+    public var pendingTintTransition: ComponentTransition?
     private let topSeparatorNode: ASDisplayNode
     public let separatorNode: ASDisplayNode
     private let highlightedBackgroundNode: ASDisplayNode
@@ -750,7 +825,6 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
         if let item = self.item, !item.enabled {
             reallyHighlighted = false
         }
-        let highlightProgress: CGFloat = self.item?.itemHighlighting?.progress ?? 1.0
         if let item = self.item {
             switch item.peer {
             case let .peer(_, chatPeer):
@@ -768,7 +842,7 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
             transition.updateTintColor(layer: avatarBadgeBackground.layer, color: item.presentationData.theme.list.itemHighlightedBackgroundColor.mixedWith(item.presentationData.theme.list.plainBackgroundColor, alpha: reallyHighlighted ? 0.0 : 1.0))
         }
         
-        let baseAlpha = reallyHighlighted ? highlightProgress : 1.0 - highlightProgress
+        let baseAlpha = self.item?.itemHighlighting?.highlightAlpha(isSelected: reallyHighlighted) ?? (reallyHighlighted ? 1.0 : 0.0)
         self.updateRevealOptionsHighlightedBackgroundNode(self.highlightedBackgroundNode, isHighlighted: baseAlpha > 0, transition: transition, aboveNodes: [self.separatorNode, self.backgroundNode], highlightAlpha: baseAlpha)
         if let item = self.item, let avatarBadgeBackground = self.avatarBadgeBackground {
             transition.updateTintColor(layer: avatarBadgeBackground.layer, color: item.presentationData.theme.list.itemHighlightedBackgroundColor.mixedWith(item.presentationData.theme.list.plainBackgroundColor, alpha: 1.0 - self.highlightedBackgroundNode.alpha))
@@ -788,6 +862,9 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
         let makeTitleLayout = TextNode.asyncLayout(self.titleNode)
         let titleBadgeLayout = TextNode.asyncLayout(self.titleBadge?.textNode)
         let makeStatusLayout = TextNodeWithEntities.asyncLayout(self.statusNode)
+        let makeTitleTwinLayout = TextNode.asyncLayout(self.titleTint.twin as? TextNode)
+        let makeStatusTwinLayout = TextNodeWithEntities.asyncLayout(self.statusTint.twin as? TextNodeWithEntities)
+        let makeRightLabelTwinLayout = TextNode.asyncLayout(self.rightLabelTint.twin as? TextNode)
         let currentSelectionNode = self.selectionNode
         
         let makeBadgeTextLayout = TextNode.asyncLayout(self.badgeTextNode)
@@ -852,15 +929,24 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
             }
             
             var rightLabelTextLayoutAndApply: (TextNodeLayout, () -> TextNode)?
+            var rightLabelTint: UIColor?
+            var rightLabelTwinApply: (() -> TextNode)?
             if let rightLabelText = item.rightLabelText {
-                let rightLabelTextLayoutAndApplyValue = makeRightLabelTextLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: rightLabelText.text, font: statusFont, textColor: rightLabelText.color), maximumNumberOfLines: 0, truncationType: .end, constrainedSize: CGSize(width: params.width - leftInset - rightInset - 20.0, height: 100.0)))
+                // `tintsText`: white, its colour the layer's tint.
+                let tinted = TextNodeTint.white(NSAttributedString(string: rightLabelText.text, font: statusFont, textColor: rightLabelText.color), enabled: item.tintsText)
+                let rightLabelArguments = TextNodeLayoutArguments(attributedString: tinted.text, maximumNumberOfLines: 0, truncationType: .end, constrainedSize: CGSize(width: params.width - leftInset - rightInset - 20.0, height: 100.0))
+                let rightLabelTextLayoutAndApplyValue = makeRightLabelTextLayout(rightLabelArguments)
                 rightLabelTextLayoutAndApply = rightLabelTextLayoutAndApplyValue
+                rightLabelTint = tinted.tint
+                rightLabelTwinApply = item.tintsText && rightLabelTextLayoutAndApplyValue.0.hasEmojiContent ? makeRightLabelTwinLayout(TextNodeTint.twinArguments(rightLabelArguments)).1 : nil
             }
             
             var searchAdIcon: UIImage?
+            var titleRightInset: CGFloat?
             if item.isAd, let icon = PresentationResourcesChatList.searchAdIcon(item.presentationData.theme, strings: item.presentationData.strings) {
                 searchAdIcon = icon
                 rightInset += icon.size.width + 12.0
+                titleRightInset = ContactsPeerItemAdBadgeLayout.titleRightInset(width: params.width, leftInset: params.leftInset, rightInset: params.rightInset, badgeSize: icon.size, contentRightInset: rightInset)
             }
             
             let premiumConfiguration = PremiumConfiguration.with(appConfiguration: item.context.currentAppConfiguration.with { $0 })
@@ -1102,6 +1188,17 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                 }
             }
             
+            if let titleHighlightQuery = item.titleHighlightQuery, let titleString = titleAttributedString {
+                let highlightRanges = contactsPeerItemTitleHighlightRanges(title: titleString.string, query: titleHighlightQuery)
+                if !highlightRanges.isEmpty {
+                    let highlightedTitle = NSMutableAttributedString(attributedString: titleString)
+                    for range in highlightRanges {
+                        highlightedTitle.addAttribute(.foregroundColor, value: item.presentationData.theme.list.itemAccentColor, range: range)
+                    }
+                    titleAttributedString = highlightedTitle
+                }
+            }
+            
             var badgeTextLayoutAndApply: (TextNodeLayout, () -> TextNode)?
             var currentBadgeBackgroundImage: UIImage?
             if let badge = item.badge {
@@ -1184,7 +1281,7 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                 titleBadgeText = item.presentationData.strings.ChatList_MonoforumLabel
             }
             
-            var maxTextWidth: CGFloat = params.width - leftInset - rightInset - additionalTitleInset
+            var maxTextWidth: CGFloat = params.width - leftInset - (titleRightInset ?? rightInset) - additionalTitleInset
             
             var titleBadgeLayoutAndApply: (TextNodeLayout, () -> TextNode)?
             if let titleBadgeText {
@@ -1193,14 +1290,21 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                 maxTextWidth = max(0.0, maxTextWidth - titleBadgeLayoutAndApplyValue.0.size.width - 8.0)
             }
             
-            let (titleLayout, titleApply) = makeTitleLayout(TextNodeLayoutArguments(attributedString: titleAttributedString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0.0, maxTextWidth), height: CGFloat.infinity), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+            // `tintsText`: each text (one colour) drawn white, its colour its layer's tint.
+            let tintedTitle = TextNodeTint.white(titleAttributedString, enabled: item.tintsText)
+            let titleArguments = TextNodeLayoutArguments(attributedString: tintedTitle.text, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0.0, maxTextWidth), height: CGFloat.infinity), alignment: .natural, cutout: nil, insets: UIEdgeInsets())
+            let (titleLayout, titleApply) = makeTitleLayout(titleArguments)
+            let titleTwinApply = item.tintsText && titleLayout.hasEmojiContent ? makeTitleTwinLayout(TextNodeTint.twinArguments(titleArguments)).1 : nil
             
             var maxStatusWidth: CGFloat = params.width - leftInset - rightInset - badgeSize
             if let _ = statusIcon {
                 maxStatusWidth -= 10.0
             }
             
-            let (statusLayout, statusApply) = makeStatusLayout(TextNodeLayoutArguments(attributedString: statusAttributedString, backgroundColor: nil, maximumNumberOfLines: multilineStatus ? 3 : 1, truncationType: .end, constrainedSize: CGSize(width: max(0.0, maxStatusWidth), height: CGFloat.infinity), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+            let tintedStatus = TextNodeTint.white(statusAttributedString, enabled: item.tintsText)
+            let statusArguments = TextNodeLayoutArguments(attributedString: tintedStatus.text, backgroundColor: nil, maximumNumberOfLines: multilineStatus ? 3 : 1, truncationType: .end, constrainedSize: CGSize(width: max(0.0, maxStatusWidth), height: CGFloat.infinity), alignment: .natural, cutout: nil, insets: UIEdgeInsets())
+            let (statusLayout, statusApply) = makeStatusLayout(statusArguments)
+            let statusTwinApply = item.tintsText && statusLayout.hasEmojiContent ? makeStatusTwinLayout(TextNodeTint.twinArguments(statusArguments)).1 : nil
             
             var statusIconImage: UIImage?
             if let statusIcon = statusIcon {
@@ -1284,10 +1388,27 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
 
                     return (.complete(), { [weak strongSelf] animated, synchronousLoads in
                         if let strongSelf = strongSelf {
+                            let tintTransition = strongSelf.pendingTintTransition ?? .immediate
+                            strongSelf.pendingTintTransition = nil
                             strongSelf.layoutParams = (item, params, first, last, firstWithHeader, neighbors)
                             
                             strongSelf.accessibilityLabel = titleAttributedString?.string
-                            strongSelf.accessibilityValue = statusAttributedString?.string
+                            var accessibilityValue = statusAttributedString?.string ?? ""
+                            if let badge = item.badge, badge.count > 0 {
+                                // The unread badge: a number on screen, "7 unread messages" for VoiceOver.
+                                let unreadString = item.presentationData.strings.VoiceOver_Chat_UnreadMessages(badge.count)
+                                accessibilityValue = accessibilityValue.isEmpty ? unreadString : accessibilityValue + "\n" + unreadString
+                            }
+                            strongSelf.accessibilityValue = accessibilityValue.isEmpty ? nil : accessibilityValue
+                            var accessibilityTraits: UIAccessibilityTraits = [.button]
+                            if case .selectable(selected: true) = item.selection {
+                                accessibilityTraits.insert(.selected)
+                            }
+                            if !item.enabled {
+                                // Shown dimmed; activating it runs `disabledAction` (an explanation), as a tap does.
+                                accessibilityTraits.insert(.notEnabled)
+                            }
+                            strongSelf.accessibilityTraits = accessibilityTraits
                             
                             strongSelf.containerNode.frame = CGRect(origin: CGPoint(), size: nodeLayout.contentSize)
                             strongSelf.contextSourceNode.frame = CGRect(origin: CGPoint(), size: nodeLayout.contentSize)
@@ -1346,7 +1467,7 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                                             clipStyle = .round
                                         }
                                         
-                                        strongSelf.avatarNode.setPeer(context: item.context, theme: item.presentationData.theme, peer: peer, overrideImage: overrideImage, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, clipStyle: clipStyle, synchronousLoad: synchronousLoads, displayDimensions: displayDimensions)
+                                        strongSelf.avatarNode.setPeer(context: item.context, theme: item.baseTheme ?? item.presentationData.theme, peer: peer, overrideImage: overrideImage, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, clipStyle: clipStyle, synchronousLoad: synchronousLoads, displayDimensions: displayDimensions)
                                     }
                                 case let .deviceContact(_, contact):
                                     let letters: [String]
@@ -1397,7 +1518,30 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                             
                             let revealOffset: CGFloat = 0.0
                             
-                            if let _ = updatedTheme {
+                            if item.tintsText {
+                                // The separators and backgrounds through the tint transition (a first colour at once: a
+                                // layer's background colour is nil until set).
+                                let theme = item.presentationData.theme
+                                var colored: [(CALayer, UIColor)] = []
+                                switch item.style {
+                                case .plain:
+                                    colored.append((strongSelf.topSeparatorNode.layer, theme.list.itemPlainSeparatorColor))
+                                    colored.append((strongSelf.separatorNode.layer, theme.list.itemPlainSeparatorColor))
+                                    if !item.hideBackground {
+                                        colored.append((strongSelf.backgroundNode.layer, theme.list.plainBackgroundColor))
+                                    }
+                                case .blocks:
+                                    if !item.hideBackground {
+                                        colored.append((strongSelf.topSeparatorNode.layer, theme.list.itemBlocksSeparatorColor))
+                                    }
+                                    colored.append((strongSelf.separatorNode.layer, theme.list.itemBlocksSeparatorColor))
+                                    colored.append((strongSelf.backgroundNode.layer, theme.list.itemBlocksBackgroundColor))
+                                }
+                                colored.append((strongSelf.highlightedBackgroundNode.layer, theme.list.itemHighlightedBackgroundColor))
+                                for (layer, color) in colored {
+                                    (layer.backgroundColor == nil ? .immediate : tintTransition).setBackgroundColor(layer: layer, color: color)
+                                }
+                            } else if let _ = updatedTheme {
                                 switch item.style {
                                 case .plain:
                                     strongSelf.topSeparatorNode.backgroundColor = item.presentationData.theme.list.itemPlainSeparatorColor
@@ -1413,6 +1557,9 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                                     strongSelf.backgroundNode.backgroundColor = item.presentationData.theme.list.itemBlocksBackgroundColor
                                 }
                                 strongSelf.highlightedBackgroundNode.backgroundColor = item.presentationData.theme.list.itemHighlightedBackgroundColor
+                            }
+                            if item.isSideListStyle {
+                                strongSelf.highlightedBackgroundNode.backgroundColor = item.presentationData.theme.rootController.navigationSearchBar.inputFillColor
                             }
                             
                             let hasCorners = itemListHasRoundedBlockLayout(params)
@@ -1552,7 +1699,9 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                             }
                             
                             let _ = titleApply()
-                            
+                            let titleTwin = titleTwinApply?()
+                            strongSelf.titleTint.apply(node: strongSelf.titleNode, twin: titleTwin, twinTextNode: titleTwin, enabled: item.tintsText, tint: tintedTitle.tint, size: titleLayout.size, transition: tintTransition)
+
                             var titleLeftOffset: CGFloat = 0.0
                             var nextIconX: CGFloat = titleFrame.maxX
                             if let verifiedIcon {
@@ -1560,6 +1709,7 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                                 let animationRenderer = item.context.animationRenderer
                                 
                                 let verifiedIconView: ComponentHostView<Empty>
+                                let verifiedIconIsNew = strongSelf.verifiedIconView == nil
                                 if let current = strongSelf.verifiedIconView {
                                     verifiedIconView = current
                                 } else {
@@ -1575,14 +1725,16 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                                     content: verifiedIcon,
                                     isVisibleForAnimations: strongSelf.visibilityStatus,
                                     action: nil,
-                                    emojiFileUpdated: nil
+                                    emojiFileUpdated: nil,
+                                    tintsColors: item.tintsText
                                 )
                                 strongSelf.verifiedIconComponent = verifiedIconComponent
                                                                 
                                 let containerSize = CGSize(width: 16.0, height: 16.0)
                                 
                                 let iconSize = verifiedIconView.update(
-                                    transition: .immediate,
+                                    // `tintsText`: its colour through the tint transition (a mark made now at once).
+                                    transition: item.tintsText && !verifiedIconIsNew ? tintTransition : .immediate,
                                     component: AnyComponent(verifiedIconComponent),
                                     environment: {},
                                     containerSize: containerSize
@@ -1611,6 +1763,8 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                                 placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor,
                                 attemptSynchronous: false
                             ))
+                            let statusTwin = statusTwinApply?(nil)
+                            strongSelf.statusTint.apply(node: strongSelf.statusNode.textNode, twin: statusTwin, twinTextNode: statusTwin?.textNode, enabled: item.tintsText, tint: tintedStatus.tint, size: statusLayout.size, transition: tintTransition)
                             var statusFrame = CGRect(origin: CGPoint(x: revealOffset + leftInset, y: strongSelf.titleNode.frame.maxY - 1.0), size: statusLayout.size)
                             if let statusIconImage {
                                 statusFrame.origin.x += statusIconImage.size.width + 1.0
@@ -1642,6 +1796,7 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                                 let animationRenderer = item.context.animationRenderer
                                 
                                 let credibilityIconView: ComponentHostView<Empty>
+                                let credibilityIconIsNew = strongSelf.credibilityIconView == nil
                                 if let current = strongSelf.credibilityIconView {
                                     credibilityIconView = current
                                 } else {
@@ -1658,12 +1813,14 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                                     particleColor: nil,
                                     isVisibleForAnimations: strongSelf.visibilityStatus,
                                     action: nil,
-                                    emojiFileUpdated: nil
+                                    emojiFileUpdated: nil,
+                                    tintsColors: item.tintsText
                                 )
                                 strongSelf.credibilityIconComponent = credibilityIconComponent
                                 
                                 let iconSize = credibilityIconView.update(
-                                    transition: .immediate,
+                                    // `tintsText`: its colour through the tint transition (a mark made now at once).
+                                    transition: item.tintsText && !credibilityIconIsNew ? tintTransition : .immediate,
                                     component: AnyComponent(credibilityIconComponent),
                                     environment: {},
                                     containerSize: CGSize(width: 16.0, height: 16.0)
@@ -1698,7 +1855,8 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                                     particleColor: emojiStatusParticleColor,
                                     isVisibleForAnimations: strongSelf.visibilityStatus,
                                     action: nil,
-                                    emojiFileUpdated: nil
+                                    emojiFileUpdated: nil,
+                                    tintsColors: item.tintsText
                                 )
                                 strongSelf.emojiStatusIconComponent = emojiStatusIconComponent
                                 
@@ -1951,6 +2109,12 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                             
                             if let (rightLabelTextLayout, rightLabelTextApply) = rightLabelTextLayoutAndApply {
                                 let rightLabelTextNode = rightLabelTextApply()
+                                if rightLabelTextNode !== strongSelf.rightLabelTextNode {
+                                    // A new node: its tint state starts afresh (a first tint at once).
+                                    strongSelf.rightLabelTint = TextNodeTint()
+                                }
+                                let rightLabelTwin = rightLabelTwinApply?()
+                                strongSelf.rightLabelTint.apply(node: rightLabelTextNode, twin: rightLabelTwin, twinTextNode: rightLabelTwin, enabled: item.tintsText, tint: rightLabelTint, size: rightLabelTextLayout.size, transition: tintTransition)
                                 var rightLabelTextTransition = transition
                                 if rightLabelTextNode !== strongSelf.rightLabelTextNode {
                                     strongSelf.rightLabelTextNode?.removeFromSupernode()
@@ -1983,6 +2147,10 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                             } else if let rightLabelTextNode = strongSelf.rightLabelTextNode {
                                 strongSelf.rightLabelTextNode = nil
                                 rightLabelTextNode.removeFromSupernode()
+                                // The node goes back as it drew (a layout still holding it may hand it back), then the
+                                // tint state starts afresh.
+                                strongSelf.rightLabelTint.apply(node: rightLabelTextNode, twin: nil, twinTextNode: nil, enabled: false, tint: nil, size: .zero, transition: .immediate)
+                                strongSelf.rightLabelTint = TextNodeTint()
                             }
                             
                             if let updatedSelectionNode = updatedSelectionNode {
@@ -2028,7 +2196,13 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                             topHighlightInset -= nodeLayout.insets.top
                             strongSelf.backgroundNode.frame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: nodeLayout.contentSize.width, height: nodeLayout.contentSize.height))
                             strongSelf.maskNode.frame = strongSelf.backgroundNode.frame.inset(by: UIEdgeInsets(top: 0.0, left: params.leftInset, bottom: 0.0, right: params.rightInset))
-                            strongSelf.updateRevealOptionsHighlightedBackgroundFrame(strongSelf.highlightedBackgroundNode, frame: CGRect(origin: CGPoint(x: stripExcessLeft, y: -nodeLayout.insets.top - topHighlightInset), size: CGSize(width: nodeLayout.size.width - stripExcessLeft - stripExcessRight, height: nodeLayout.size.height + topHighlightInset)), aboveNodes: [strongSelf.separatorNode, strongSelf.backgroundNode])
+                            var highlightedBackgroundFrame = CGRect(origin: CGPoint(x: stripExcessLeft, y: -nodeLayout.insets.top - topHighlightInset), size: CGSize(width: nodeLayout.size.width - stripExcessLeft - stripExcessRight, height: nodeLayout.size.height + topHighlightInset))
+                            if item.isSideListStyle {
+                                highlightedBackgroundFrame.origin.x = params.leftInset
+                                highlightedBackgroundFrame.size.width = nodeLayout.size.width - params.leftInset - params.rightInset
+                                strongSelf.revealOptionsHighlightedBackgroundRestingCornerRadius = 24.0
+                            }
+                            strongSelf.updateRevealOptionsHighlightedBackgroundFrame(strongSelf.highlightedBackgroundNode, frame: highlightedBackgroundFrame, aboveNodes: [strongSelf.separatorNode, strongSelf.backgroundNode])
                             strongSelf.topSeparatorNode.frame = CGRect(origin: CGPoint(x: 0.0, y: -min(nodeLayout.insets.top, separatorHeight)), size: CGSize(width: nodeLayout.contentSize.width, height: separatorHeight))
                             strongSelf.separatorNode.frame = CGRect(origin: CGPoint(x: leftInset, y: nodeLayout.contentSize.height - separatorHeight), size: CGSize(width: max(0.0, nodeLayout.size.width - leftInset - separatorRightInset), height: separatorHeight))
                             if !item.alwaysShowLastSeparator && item.style != .blocks {
@@ -2050,6 +2224,43 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                                 strongSelf.setRevealOptionsOpened(item.editing.revealed, animated: animated)
                             }
                             
+                            // The swipe options and the long-press menu as VoiceOver custom actions, through the same
+                            // paths as the gestures (`revealOptionSelected`, `secondaryAction`'s menu without a gesture).
+                            // Rebuilt only when the options or the menu's presence change.
+                            let revealOptions: [ItemListRevealOption]
+                            if item.editing.editable {
+                                revealOptions = [ItemListRevealOption(key: 0, title: item.presentationData.strings.Common_Delete, icon: .none, color: .clear, iconColor: .clear, textColor: .clear, isDestructive: true)]
+                            } else {
+                                revealOptions = peerRevealOptions
+                            }
+                            var accessibilityCustomActionsKey: [String] = revealOptions.map { "\($0.key):\($0.title)" }
+                            if item.contextAction != nil {
+                                accessibilityCustomActionsKey.append("more:\(item.presentationData.strings.Common_More)")
+                            }
+                            if strongSelf.accessibilityCustomActionsKey != accessibilityCustomActionsKey {
+                                strongSelf.accessibilityCustomActionsKey = accessibilityCustomActionsKey
+                                var accessibilityCustomActions: [UIAccessibilityCustomAction] = []
+                                for option in revealOptions {
+                                    accessibilityCustomActions.append(UIAccessibilityCustomAction(name: option.title, actionHandler: { [weak strongSelf] _ in
+                                        guard let strongSelf else {
+                                            return false
+                                        }
+                                        strongSelf.revealOptionSelected(option, animated: false)
+                                        return true
+                                    }))
+                                }
+                                if item.contextAction != nil {
+                                    accessibilityCustomActions.append(UIAccessibilityCustomAction(name: item.presentationData.strings.Common_More, actionHandler: { [weak strongSelf] _ in
+                                        guard let strongSelf, let contextAction = strongSelf.item?.contextAction else {
+                                            return false
+                                        }
+                                        contextAction(strongSelf.containerNode, nil, nil)
+                                        return true
+                                    }))
+                                }
+                                strongSelf.view.accessibilityCustomActions = accessibilityCustomActions.isEmpty ? nil : accessibilityCustomActions
+                            }
+                            
                             if item.isAd {
                                 let adButton: HighlightableButtonNode
                                 if let current = strongSelf.adButton {
@@ -2065,7 +2276,7 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                                     adButton.setImage(searchAdIcon, for: .normal)
                                 }
                                 if let icon = adButton.image(for: .normal) {
-                                    adButton.frame = CGRect(origin: CGPoint(x: params.width - 20.0 - icon.size.width - 13.0 - max(0.0, params.rightInset - params.leftInset), y: 11.0), size: icon.size).insetBy(dx: -11.0, dy: -11.0)
+                                    adButton.frame = ContactsPeerItemAdBadgeLayout.badgeFrame(width: params.width, leftInset: params.leftInset, rightInset: params.rightInset, badgeSize: icon.size).insetBy(dx: -11.0, dy: -11.0)
                                 }
                             } else if let adButton = strongSelf.adButton {
                                 strongSelf.adButton = nil

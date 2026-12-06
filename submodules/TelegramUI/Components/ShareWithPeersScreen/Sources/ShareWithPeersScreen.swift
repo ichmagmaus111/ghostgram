@@ -1,5 +1,4 @@
 import Foundation
-import LottieSettings
 import UIKit
 import Display
 import AsyncDisplayKit
@@ -29,6 +28,7 @@ import BundleIconComponent
 import PromptUI
 import DirectMediaImageCache
 import GlassBarButtonComponent
+import EdgeEffect
 
 final class ShareWithPeersScreenComponent: Component {
     typealias EnvironmentType = ViewControllerComponentContainer.Environment
@@ -323,8 +323,7 @@ final class ShareWithPeersScreenComponent: Component {
         private let scrollContentClippingView: SparseContainerView
         private let scrollContentView: UIView
         
-        private let bottomBackgroundView: BlurredBackgroundView
-        private let bottomSeparatorLayer: SimpleLayer
+        private let bottomEdgeEffectView: EdgeEffectView
         private let actionButton = ComponentView<Empty>()
         
         private let categoryTemplateItem = ComponentView<Empty>()
@@ -397,6 +396,34 @@ final class ShareWithPeersScreenComponent: Component {
         private var dismissPanGesture: UIPanGestureRecognizer?
         private var dismissPanState: DismissPanState?
         
+        /// VoiceOver order: the header (close, title, the search or token field), then the sheet's content and its
+        /// bottom button. The header's container is never sized (its children are placed from its origin), and VoiceOver
+        /// does not look inside an empty-sized view, so its children are listed here directly; the sheet's background
+        /// picture is not read.
+        override var accessibilityElements: [Any]? {
+            get {
+                func isShown(_ view: UIView) -> Bool {
+                    return view.superview != nil && !view.isHidden && view.alpha >= 0.01 && !view.accessibilityElementsHidden
+                }
+                var elements: [Any] = []
+                for view in [self.navigationLeftButton.view, self.navigationTitle.view, self.navigationRightButton.view, self.navigationTextField.view] {
+                    if let view, isShown(view) {
+                        elements.append(view)
+                    }
+                }
+                for view in self.containerView.subviews {
+                    if view === self.navigationContainerView || view === self.backgroundView || view === self.navigationLeftButton.view {
+                        continue
+                    }
+                    if isShown(view) {
+                        elements.append(view)
+                    }
+                }
+                return elements
+            } set(value) {
+            }
+        }
+        
         override init(frame: CGRect) {
             self.dimView = UIView()
             self.containerView = SparseContainerView()
@@ -408,8 +435,8 @@ final class ShareWithPeersScreenComponent: Component {
             self.navigationSeparatorLayer = SimpleLayer()
             self.textFieldSeparatorLayer = SimpleLayer()
             
-            self.bottomBackgroundView = BlurredBackgroundView(color: .clear, enableBlur: true)
-            self.bottomSeparatorLayer = SimpleLayer()
+            self.bottomEdgeEffectView = EdgeEffectView()
+            self.bottomEdgeEffectView.isUserInteractionEnabled = false
             
             self.scrollView = ScrollView()
             
@@ -456,8 +483,7 @@ final class ShareWithPeersScreenComponent: Component {
             self.navigationContainerView.addSubview(self.navigationBackgroundView)
             self.navigationContainerView.layer.addSublayer(self.navigationSeparatorLayer)
             
-            self.containerView.addSubview(self.bottomBackgroundView)
-            self.containerView.layer.addSublayer(self.bottomSeparatorLayer)
+            self.containerView.addSubview(self.bottomEdgeEffectView)
             
             let dismissPanGesture = UIPanGestureRecognizer(target: self, action: #selector(self.dismissPanGesture(_:)))
             self.containerView.addGestureRecognizer(dismissPanGesture)
@@ -1038,6 +1064,57 @@ final class ShareWithPeersScreenComponent: Component {
             controller.present(promptController, in: .window(.root))
         }
         
+        // The space after the "post as" section, above the categories.
+        fileprivate static let sendAsSectionBottomSpacing: CGFloat = 24.0
+        
+        private func isSendAsGroup(stateValue: ShareWithPeersScreen.State) -> Bool {
+            if let sendAsPeerId = self.sendAsPeerId, sendAsPeerId.isGroupOrChannel == true {
+                if let selectedPeer = stateValue.sendAsPeers.first(where: { $0.id == sendAsPeerId }) {
+                    if case let .channel(channel) = selectedPeer, case .group = channel.info {
+                        return true
+                    }
+                }
+            }
+            return false
+        }
+        
+        // The footers under a story's options and under its cover: update() measures them as updateScrolling() draws them.
+        private func storyOptionsFooterText(component: ShareWithPeersScreenComponent, environment: ViewControllerComponentContainer.Environment, isSendAsGroup: Bool) -> String {
+            let footerValue = environment.strings.Story_Privacy_KeepOnMyPageHours(Int32(component.timeout / 3600))
+            if case let .stories(_, count) = component.stateContext.subject, count > 1 {
+                if let sendAsPeerId = self.sendAsPeerId, sendAsPeerId.isGroupOrChannel == true {
+                    return isSendAsGroup ? environment.strings.Story_Privacy_KeepOnGroupPageManyInfo(footerValue).string : environment.strings.Story_Privacy_KeepOnChannelPageManyInfo(footerValue).string
+                } else {
+                    return environment.strings.Story_Privacy_KeepOnMyPageManyInfo(footerValue).string
+                }
+            } else {
+                if let sendAsPeerId = self.sendAsPeerId, sendAsPeerId.isGroupOrChannel == true {
+                    return isSendAsGroup ? environment.strings.Story_Privacy_KeepOnGroupPageInfo(footerValue).string : environment.strings.Story_Privacy_KeepOnChannelPageInfo(footerValue).string
+                } else {
+                    return environment.strings.Story_Privacy_KeepOnMyPageInfo(footerValue).string
+                }
+            }
+        }
+        
+        private func storyCoverFooterText(component: ShareWithPeersScreenComponent, environment: ViewControllerComponentContainer.Environment, isSendAsGroup: Bool) -> String {
+            var footerText = environment.strings.Story_Privacy_ChooseCoverInfo
+            if let sendAsPeerId = self.sendAsPeerId, sendAsPeerId.isGroupOrChannel == true {
+                footerText = isSendAsGroup ? environment.strings.Story_Privacy_ChooseCoverGroupInfo : environment.strings.Story_Privacy_ChooseCoverChannelInfo
+            }
+            if component.coverItem == nil {
+                footerText = environment.strings.Stories_Post_AlbumFooter
+            }
+            return footerText
+        }
+        
+        private func storyFooterComponent(text: String, theme: PresentationTheme) -> AnyComponent<Empty> {
+            return AnyComponent(MultilineTextComponent(
+                text: .plain(NSAttributedString(string: text, font: Font.regular(13.0), textColor: theme.list.freeTextColor)),
+                maximumNumberOfLines: 0,
+                lineSpacing: 0.2
+            ))
+        }
+        
         private func updateScrolling(transition: ComponentTransition) {
             guard let component = self.component, let environment = self.environment, let itemLayout = self.itemLayout else {
                 return
@@ -1046,14 +1123,7 @@ final class ShareWithPeersScreenComponent: Component {
                 return
             }
             
-            var isSendAsGroup = false
-            if let sendAsPeerId = self.sendAsPeerId, sendAsPeerId.isGroupOrChannel == true {
-                if let selectedPeer = stateValue.sendAsPeers.first(where: { $0.id == sendAsPeerId }) {
-                    if case let .channel(channel) = selectedPeer, case .group = channel.info {
-                        isSendAsGroup = true
-                    }
-                }
-            }
+            let isSendAsGroup = self.isSendAsGroup(stateValue: stateValue)
             
             var topOffset = -self.scrollView.bounds.minY + itemLayout.topInset
             topOffset = max(0.0, topOffset)
@@ -1099,7 +1169,8 @@ final class ShareWithPeersScreenComponent: Component {
                 if case .blocks = itemLayout.style {
                     let sectionBackgroundFrame = CGRect(origin: CGPoint(x: itemLayout.sideInset, y: sectionOffset + section.insets.top), size: CGSize(width: itemLayout.containerSize.width, height: section.totalHeight - section.insets.top))
                     
-                    if visibleFrame.intersects(sectionBackgroundFrame) {
+                    // In the list's coordinates, as the items: a section scrolled into view keeps its background and footer.
+                    if visibleBounds.intersects(sectionBackgroundFrame) {
                         validSectionBackgrounds.append(section.id)
                         
                         var sectionBackground: UIView
@@ -1126,8 +1197,14 @@ final class ShareWithPeersScreenComponent: Component {
                 
                 var minSectionHeader: UIView?
                 do {
-                    var sectionHeaderFrame = CGRect(origin: CGPoint(x: itemLayout.sideInset, y: itemLayout.containerInset + sectionOffset - self.scrollView.bounds.minY + itemLayout.topInset), size: CGSize(width: itemLayout.containerSize.width, height: section.insets.top))
+                    var isStories = false
                     if case .stories = component.stateContext.subject {
+                        isStories = true
+                    }
+                    // A pinned header (outside the list's clipping) spans the side strip, its title in the band.
+                    let sectionHeaderBandInsets: (left: CGFloat, right: CGFloat) = isStories ? (0.0, 0.0) : self.bandInsets(environment: environment)
+                    var sectionHeaderFrame = CGRect(origin: CGPoint(x: itemLayout.sideInset - sectionHeaderBandInsets.left, y: itemLayout.containerInset + sectionOffset - self.scrollView.bounds.minY + itemLayout.topInset), size: CGSize(width: itemLayout.containerSize.width + sectionHeaderBandInsets.left + sectionHeaderBandInsets.right, height: section.insets.top))
+                    if isStories {
                         sectionHeaderFrame = CGRect(origin: CGPoint(x: sectionHeaderFrame.minX, y: sectionOffset), size: sectionHeaderFrame.size)
                     } else {
                         let sectionHeaderMinY = topOffset + itemLayout.containerInset + itemLayout.navigationHeight
@@ -1137,6 +1214,8 @@ final class ShareWithPeersScreenComponent: Component {
                         sectionHeaderFrame.origin.y = min(sectionHeaderFrame.origin.y, sectionHeaderMaxY)
                     }
                     
+                    // Frame-based on purpose: an untitled story header created ahead of its section's background would
+                    // put the section's rows under that background (insertSubview(belowSubview: minSectionHeader)).
                     if visibleFrame.intersects(sectionHeaderFrame) {
                         validSectionHeaders.append(section.id)
                         let sectionHeader: ComponentView<Empty>
@@ -1194,7 +1273,9 @@ final class ShareWithPeersScreenComponent: Component {
                                         let transition = ComponentTransition(animation: .curve(duration: 0.35, curve: .spring))
                                         self.state?.updated(transition: transition)
                                     }
-                                }
+                                },
+                                leftInset: sectionHeaderBandInsets.left,
+                                rightInset: sectionHeaderBandInsets.right
                             )),
                             environment: {},
                             containerSize: sectionHeaderFrame.size
@@ -1373,7 +1454,7 @@ final class ShareWithPeersScreenComponent: Component {
                         }
                     }
                     if hasCategories {
-                        sectionOffset += 24.0
+                        sectionOffset += ShareWithPeersScreenComponent.View.sendAsSectionBottomSpacing
                     }
                 } else if section.id == 2 {
                     for i in 0 ..< component.categoryItems.count {
@@ -1813,29 +1894,10 @@ final class ShareWithPeersScreenComponent: Component {
                         self.visibleSectionFooters[section.id] = sectionFooter
                     }
                     
-                    let footerValue = environment.strings.Story_Privacy_KeepOnMyPageHours(Int32(component.timeout / 3600))
-                    var footerText: String
-                    if case let .stories(_, count) = component.stateContext.subject, count > 1 {
-                        if let sendAsPeerId = self.sendAsPeerId, sendAsPeerId.isGroupOrChannel == true {
-                            footerText = isSendAsGroup ? environment.strings.Story_Privacy_KeepOnGroupPageManyInfo(footerValue).string : environment.strings.Story_Privacy_KeepOnChannelPageManyInfo(footerValue).string
-                        } else {
-                            footerText = environment.strings.Story_Privacy_KeepOnMyPageManyInfo(footerValue).string
-                        }
-                    } else {
-                        if let sendAsPeerId = self.sendAsPeerId, sendAsPeerId.isGroupOrChannel == true {
-                            footerText = isSendAsGroup ? environment.strings.Story_Privacy_KeepOnGroupPageInfo(footerValue).string : environment.strings.Story_Privacy_KeepOnChannelPageInfo(footerValue).string
-                        } else {
-                            footerText = environment.strings.Story_Privacy_KeepOnMyPageInfo(footerValue).string
-                        }
-                    }
-                                        
+                    let footerText = self.storyOptionsFooterText(component: component, environment: environment, isSendAsGroup: isSendAsGroup)
                     let footerSize = sectionFooter.update(
                         transition: sectionFooterTransition,
-                        component: AnyComponent(MultilineTextComponent(
-                            text: .plain(NSAttributedString(string: footerText, font: Font.regular(13.0), textColor: environment.theme.list.freeTextColor)),
-                            maximumNumberOfLines: 0,
-                            lineSpacing: 0.2
-                        )),
+                        component: self.storyFooterComponent(text: footerText, theme: environment.theme),
                         environment: {},
                         containerSize: CGSize(width: itemLayout.containerSize.width - 16.0 * 2.0, height: itemLayout.contentHeight)
                     )
@@ -1986,21 +2048,10 @@ final class ShareWithPeersScreenComponent: Component {
                         self.visibleSectionFooters[section.id] = sectionFooter
                     }
                     
-                    var footerText = environment.strings.Story_Privacy_ChooseCoverInfo
-                    if let sendAsPeerId = self.sendAsPeerId, sendAsPeerId.isGroupOrChannel == true {
-                        footerText = isSendAsGroup ? environment.strings.Story_Privacy_ChooseCoverGroupInfo : environment.strings.Story_Privacy_ChooseCoverChannelInfo
-                    }
-                    if component.coverItem == nil {
-                        footerText = environment.strings.Stories_Post_AlbumFooter
-                    }
-                    
+                    let footerText = self.storyCoverFooterText(component: component, environment: environment, isSendAsGroup: isSendAsGroup)
                     let footerSize = sectionFooter.update(
                         transition: sectionFooterTransition,
-                        component: AnyComponent(MultilineTextComponent(
-                            text: .plain(NSAttributedString(string: footerText, font: Font.regular(13.0), textColor: environment.theme.list.freeTextColor)),
-                            maximumNumberOfLines: 0,
-                            lineSpacing: 0.2
-                        )),
+                        component: self.storyFooterComponent(text: footerText, theme: environment.theme),
                         environment: {},
                         containerSize: CGSize(width: itemLayout.containerSize.width - 16.0 * 2.0, height: itemLayout.contentHeight)
                     )
@@ -2138,8 +2189,7 @@ final class ShareWithPeersScreenComponent: Component {
                 let emptyResultsAnimationSize = self.emptyResultsAnimation.update(
                     transition: .immediate,
                     component: AnyComponent(LottieComponent(
-                        content: LottieComponent.AppBundleContent(name: "ChatListNoResults"),
-                        lottieSettings: component.context.lottieRenderingSettings
+                        content: LottieComponent.AppBundleContent(name: "ChatListNoResults")
                     )),
                     environment: {},
                     containerSize: CGSize(width: emptyAnimationHeight, height: emptyAnimationHeight)
@@ -2207,8 +2257,7 @@ final class ShareWithPeersScreenComponent: Component {
             self.scrollContentClippingView.layer.animatePosition(from: CGPoint(x: 0.0, y: animateOffset), to: CGPoint(), duration: 0.5, timingFunction: kCAMediaTimingFunctionSpring, additive: true)
             self.backgroundView.layer.animatePosition(from: CGPoint(x: 0.0, y: animateOffset), to: CGPoint(), duration: 0.5, timingFunction: kCAMediaTimingFunctionSpring, additive: true)
             self.navigationContainerView.layer.animatePosition(from: CGPoint(x: 0.0, y: animateOffset), to: CGPoint(), duration: 0.5, timingFunction: kCAMediaTimingFunctionSpring, additive: true)
-            self.bottomBackgroundView.layer.animatePosition(from: CGPoint(x: 0.0, y: animateOffset), to: CGPoint(), duration: 0.5, timingFunction: kCAMediaTimingFunctionSpring, additive: true)
-            self.bottomSeparatorLayer.animatePosition(from: CGPoint(x: 0.0, y: animateOffset), to: CGPoint(), duration: 0.5, timingFunction: kCAMediaTimingFunctionSpring, additive: true)
+            self.bottomEdgeEffectView.layer.animatePosition(from: CGPoint(x: 0.0, y: animateOffset), to: CGPoint(), duration: 0.5, timingFunction: kCAMediaTimingFunctionSpring, additive: true)
             if let actionButtonView = self.actionButton.view {
                 actionButtonView.layer.animatePosition(from: CGPoint(x: 0.0, y: animateOffset), to: CGPoint(), duration: 0.5, timingFunction: kCAMediaTimingFunctionSpring, additive: true)
             }
@@ -2239,11 +2288,16 @@ final class ShareWithPeersScreenComponent: Component {
             })
             self.backgroundView.layer.animatePosition(from: CGPoint(), to: CGPoint(x: 0.0, y: animateOffset), duration: 0.3, timingFunction: CAMediaTimingFunctionName.easeInEaseOut.rawValue, removeOnCompletion: false, additive: true)
             self.navigationContainerView.layer.animatePosition(from: CGPoint(), to: CGPoint(x: 0.0, y: animateOffset), duration: 0.3, timingFunction: CAMediaTimingFunctionName.easeInEaseOut.rawValue, removeOnCompletion: false, additive: true)
-            self.bottomBackgroundView.layer.animatePosition(from: CGPoint(), to: CGPoint(x: 0.0, y: animateOffset), duration: 0.3, timingFunction: CAMediaTimingFunctionName.easeInEaseOut.rawValue, removeOnCompletion: false, additive: true)
-            self.bottomSeparatorLayer.animatePosition(from: CGPoint(), to: CGPoint(x: 0.0, y: animateOffset), duration: 0.3, timingFunction: CAMediaTimingFunctionName.easeInEaseOut.rawValue, removeOnCompletion: false, additive: true)
+            self.bottomEdgeEffectView.layer.animatePosition(from: CGPoint(), to: CGPoint(x: 0.0, y: animateOffset), duration: 0.3, timingFunction: CAMediaTimingFunctionName.easeInEaseOut.rawValue, removeOnCompletion: false, additive: true)
             if let actionButtonView = self.actionButton.view {
                 actionButtonView.layer.animatePosition(from: CGPoint(), to: CGPoint(x: 0.0, y: animateOffset), duration: 0.3, timingFunction: CAMediaTimingFunctionName.easeInEaseOut.rawValue, removeOnCompletion: false, additive: true)
             }
+        }
+        
+        // iPhone Duo: the list and the header keep to the band beside the side strip (and clear of the status corner
+        // at its end); the backgrounds still span the screen. Equal insets keep the full width.
+        private func bandInsets(environment: ViewControllerComponentContainer.Environment) -> (left: CGFloat, right: CGFloat) {
+            return environment.safeInsets.left != environment.safeInsets.right ? (environment.safeInsets.left, environment.safeInsets.right) : (0.0, 0.0)
         }
         
         private var hasBlocksStyle: Bool {
@@ -2337,22 +2391,13 @@ final class ShareWithPeersScreenComponent: Component {
             let environment = environment[ViewControllerComponentContainer.Environment.self].value
             let themeUpdated = self.environment?.theme !== environment.theme
             
-            // iPhone Duo: the list and the header keep to the band beside the side strip (and clear of the status corner
-            // at its end); the backgrounds still span the screen. Equal insets keep the full width.
-            let bandInsets: (left: CGFloat, right: CGFloat) = environment.safeInsets.left != environment.safeInsets.right ? (environment.safeInsets.left, environment.safeInsets.right) : (0.0, 0.0)
+            let bandInsets = self.bandInsets(environment: environment)
             
             let resetScrolling = self.scrollView.bounds.width != availableSize.width - bandInsets.left - bandInsets.right
             
             var sideInset: CGFloat = 0.0
             if case .stories = component.stateContext.subject {
                 sideInset = 16.0
-                if availableSize.width < 393.0 && hasCover {
-                    self.scrollView.isScrollEnabled = true
-                    self.dismissPanGesture?.isEnabled = false
-                } else {
-                    self.scrollView.isScrollEnabled = false
-                    self.dismissPanGesture?.isEnabled = true
-                }
             } else if case .peers = component.stateContext.subject {
                 sideInset = 16.0
                 self.dismissPanGesture?.isEnabled = false
@@ -2441,13 +2486,9 @@ final class ShareWithPeersScreenComponent: Component {
                 if self.hasBlocksStyle {
                     self.navigationBackgroundView.updateColor(color: environment.theme.list.modalBlocksBackgroundColor, transition: .immediate)
                     self.navigationSeparatorLayer.backgroundColor = UIColor.clear.cgColor
-                    self.bottomBackgroundView.updateColor(color: environment.theme.list.modalBlocksBackgroundColor, transition: .immediate)
-                    self.bottomSeparatorLayer.backgroundColor = UIColor.clear.cgColor
                 } else {
                     self.navigationBackgroundView.updateColor(color: environment.theme.rootController.navigationBar.blurredBackgroundColor, transition: .immediate)
                     self.navigationSeparatorLayer.backgroundColor = environment.theme.rootController.navigationBar.separatorColor.cgColor
-                    self.bottomBackgroundView.updateColor(color: environment.theme.rootController.navigationBar.blurredBackgroundColor, transition: .immediate)
-                    self.bottomSeparatorLayer.backgroundColor = environment.theme.rootController.navigationBar.separatorColor.cgColor
                 }
                 
                 self.textFieldSeparatorLayer.backgroundColor = environment.theme.rootController.navigationBar.separatorColor.cgColor
@@ -2509,6 +2550,8 @@ final class ShareWithPeersScreenComponent: Component {
                         placeholder: placeholder,
                         tokens: tokens,
                         sideInset: sideInset,
+                        leftInset: bandInsets.left,
+                        rightInset: bandInsets.right,
                         deleteToken: { [weak self] tokenId in
                             guard let self else {
                                 return
@@ -2534,7 +2577,7 @@ final class ShareWithPeersScreenComponent: Component {
                         }
                     )),
                     environment: {},
-                    containerSize: CGSize(width: contentWidth, height: 1000.0)
+                    containerSize: CGSize(width: containerWidth, height: 1000.0)
                 )
                 
                 let searchQuery = self.navigationTextFieldState.text
@@ -2645,6 +2688,7 @@ final class ShareWithPeersScreenComponent: Component {
             )
                         
             var footersTotalHeight: CGFloat = 0.0
+            let isSendAsGroup = self.effectiveStateValue.flatMap { self.isSendAsGroup(stateValue: $0) } ?? false
             if case let .stories(editing, _) = component.stateContext.subject {
                 let body = MarkdownAttributeSet(font: Font.regular(13.0), textColor: environment.theme.list.freeTextColor)
                 let bold = MarkdownAttributeSet(font: Font.semibold(13.0), textColor: environment.theme.list.freeTextColor)
@@ -2687,28 +2731,9 @@ final class ShareWithPeersScreenComponent: Component {
                 }
                 
                 if !editing {
-                    let footerValue = environment.strings.Story_Privacy_KeepOnMyPageHours(Int32(component.timeout / 3600))
-                    let secondFooterText = environment.strings.Story_Privacy_KeepOnMyPageInfo(footerValue).string
                     let secondFooterSize = self.footerTemplateItem.update(
                         transition: transition,
-                        component: AnyComponent(MultilineTextComponent(
-                            text: .markdown(text: secondFooterText, attributes: MarkdownAttributes(
-                                body: body,
-                                bold: bold,
-                                link: link,
-                                linkAttribute: { url in
-                                    return ("URL", url)
-                                }
-                            )),
-                            maximumNumberOfLines: 0,
-                            lineSpacing: 0.1,
-                            highlightColor: .clear,
-                            highlightAction: { _ in
-                                return nil
-                            },
-                            tapAction: { _, _ in
-                            }
-                        )),
+                        component: self.storyFooterComponent(text: self.storyOptionsFooterText(component: component, environment: environment, isSendAsGroup: isSendAsGroup), theme: environment.theme),
                         environment: {},
                         containerSize: CGSize(width: itemsContainerWidth - 16.0 * 2.0, height: 1000.0)
                     )
@@ -2917,11 +2942,14 @@ final class ShareWithPeersScreenComponent: Component {
                 if navigationTitleView.superview == nil {
                     self.navigationContainerView.addSubview(navigationTitleView)
                 }
+                navigationTitleView.accessibilityTraits = .header
                 transition.setPosition(view: navigationTitleView, position: navigationTitleFrame.center)
                 navigationTitleView.bounds = CGRect(origin: CGPoint(), size: navigationTitleFrame.size)
             }
             
-            let navigationTextFieldFrame = CGRect(origin: CGPoint(x: contentSideInset, y: navigationHeight), size: navigationTextFieldSize)
+            // iPhone Duo: the search field and its separators span the side strip, as the header's background does; its
+            // tokens and text keep to the band.
+            let navigationTextFieldFrame = CGRect(origin: CGPoint(x: containerSideInset, y: navigationHeight), size: navigationTextFieldSize)
             if let navigationTextFieldView = self.navigationTextField.view {
                 if navigationTextFieldView.superview == nil {
                     self.navigationContainerView.addSubview(navigationTextFieldView)
@@ -2936,7 +2964,7 @@ final class ShareWithPeersScreenComponent: Component {
 //                navigationHeight += 16.0
 //            }
             
-            let topInset: CGFloat
+            var topInset: CGFloat
             if environment.inputHeight != 0.0 || !self.navigationTextFieldState.text.isEmpty {
                 topInset = 0.0
             } else {
@@ -3251,19 +3279,59 @@ final class ShareWithPeersScreenComponent: Component {
                 }
                 
                 bottomPanelInset = 8.0
-                transition.setFrame(view: self.bottomBackgroundView, frame: CGRect(origin: CGPoint(x: containerSideInset, y: availableSize.height - bottomPanelHeight - 8.0), size: CGSize(width: containerWidth, height: bottomPanelHeight + bottomPanelInset)))
-                self.bottomBackgroundView.update(size: self.bottomBackgroundView.bounds.size, transition: transition.containedViewLayoutTransition)
-                transition.setFrame(layer: self.bottomSeparatorLayer, frame: CGRect(origin: CGPoint(x: containerSideInset, y: availableSize.height - bottomPanelHeight - bottomPanelInset - UIScreenPixel), size: CGSize(width: containerWidth, height: UIScreenPixel)))
+                // The list fades out under the button instead of ending at a panel background.
+                let bottomEdgeEffectHeight = actionButtonSize.height + 36.0
+                let bottomEdgeEffectFrame = CGRect(origin: CGPoint(x: containerSideInset, y: actionButtonFrame.minY - 18.0), size: CGSize(width: containerWidth, height: availableSize.height - actionButtonFrame.minY + 18.0))
+                transition.setFrame(view: self.bottomEdgeEffectView, frame: bottomEdgeEffectFrame)
+                self.bottomEdgeEffectView.update(content: self.hasBlocksStyle ? environment.theme.list.modalBlocksBackgroundColor : environment.theme.list.plainBackgroundColor, blur: true, alpha: 1.0, rect: bottomEdgeEffectFrame, edge: .bottom, edgeSize: min(bottomEdgeEffectHeight, bottomEdgeEffectFrame.height), transition: transition)
             }
                         
             let itemContainerSize = CGSize(width: itemsContainerWidth, height: availableSize.height)
-            let itemLayout = ItemLayout(style: itemLayoutStyle, containerSize: itemContainerSize, containerInset: containerInset, bottomInset: footersTotalHeight, topInset: topInset, sideInset: sideInset, navigationHeight: navigationHeight, sections: sections)
+            // What updateScrolling() lays out beyond the sections and the footers above, so the content height reaches the last footer.
+            var contentBottomInset = footersTotalHeight
+            if hasCategories && sections.contains(where: { $0.id == 0 }) {
+                contentBottomInset += ShareWithPeersScreenComponent.View.sendAsSectionBottomSpacing
+            }
+            if case .stories = component.stateContext.subject, sections.contains(where: { $0.id == 4 }) {
+                // The cover's footer, below the last section.
+                let coverFooterSize = self.footerTemplateItem.update(
+                    transition: .immediate,
+                    component: self.storyFooterComponent(text: self.storyCoverFooterText(component: component, environment: environment, isSendAsGroup: isSendAsGroup), theme: environment.theme),
+                    environment: {},
+                    containerSize: CGSize(width: itemsContainerWidth - 16.0 * 2.0, height: 1000.0)
+                )
+                contentBottomInset += coverFooterSize.height + 7.0
+            }
+            var itemLayout = ItemLayout(style: itemLayoutStyle, containerSize: itemContainerSize, containerInset: containerInset, bottomInset: contentBottomInset, topInset: topInset, sideInset: sideInset, navigationHeight: navigationHeight, sections: sections)
+            // The room left above the bottom panel by the content at the top of the screen.
+            let contentSpareHeight = availableSize.height - bottomPanelHeight - bottomPanelInset - containerInset - itemLayout.contentHeight
+            if case .stories = component.stateContext.subject {
+                // The resting height above is an estimate that can fall short of the content (a short or zoomed screen,
+                // longer footers): the sheet rises until its content ends above the bottom panel, or reaches the top.
+                let fittingTopInset = max(0.0, contentSpareHeight)
+                if topInset > fittingTopInset {
+                    topInset = fittingTopInset
+                    itemLayout.topInset = topInset
+                }
+            }
             let previousItemLayout = self.itemLayout
             self.itemLayout = itemLayout
             
             contentTransition.setFrame(view: self.itemContainerView, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: contentWidth, height: itemLayout.contentHeight + footersTotalHeight)))
             
             let scrollContentHeight = max(topInset + itemLayout.contentHeight + containerInset + bottomPanelHeight, availableSize.height - containerInset)
+            
+            var stoppedScrolling = false
+            if case .stories = component.stateContext.subject {
+                // The sheet rests on the bottom and is dragged down to dismiss; where its content does not fit above the
+                // bottom panel even at the top of the screen (a short landscape window, such as iPhone Duo's, or a narrow
+                // phone with a cover) it scrolls instead.
+                let contentFits = contentSpareHeight >= 0.0
+                let scrolls = (availableSize.width < 393.0 && hasCover) || !contentFits
+                stoppedScrolling = self.scrollView.isScrollEnabled && !scrolls
+                self.scrollView.isScrollEnabled = scrolls
+                self.dismissPanGesture?.isEnabled = !scrolls
+            }
             
             transition.setFrame(view: self.scrollContentView, frame: CGRect(origin: CGPoint(x: 0.0, y: topInset + containerInset), size: CGSize(width: contentWidth, height: itemLayout.contentHeight)))
             
@@ -3311,6 +3379,12 @@ final class ShareWithPeersScreenComponent: Component {
                 let visibleDifference = self.scrollView.bounds.origin.y - scrollBounds.origin.y
                 self.scrollView.bounds = scrollBounds
                 transition.animateBoundsOrigin(view: self.scrollView, from: CGPoint(x: 0.0, y: visibleDifference), to: CGPoint(), additive: true)
+            }
+            if stoppedScrolling && self.scrollView.bounds.minY != 0.0 {
+                // The content now fits: a sheet that stopped scrolling rests at its top again.
+                let previousMinY = self.scrollView.bounds.minY
+                self.scrollView.bounds = CGRect(origin: CGPoint(), size: self.scrollView.bounds.size)
+                transition.animateBoundsOrigin(view: self.scrollView, from: CGPoint(x: 0.0, y: previousMinY), to: CGPoint(), additive: true)
             }
             self.ignoreScrolling = false
             self.updateScrolling(transition: contentTransition)

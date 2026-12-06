@@ -11,7 +11,7 @@
   "sending.menu.autoQuoteInfo": "Відповідь одразу цитує текст повідомлення",
   "sending.menu.autoQuoteSkipComments": "Крім коментарів",
   "sending.menu.hideSendAs": "Сховати «Надіслати як»",
-  "sending.menu.hyperlink": "Підміна гіперпосилань",
+  "sending.menu.hyperlink": "Посилання на профіль у тексті",
   "sending.menu.hyperlinkInfo": "Текст стає посиланням на вибраний профіль; посилання й код не зачіпаються",
   "sending.menu.hyperlinkTarget": "Профіль для посилання",
   "sending.menu.hyperlinkTargetNone": "Не вибрано",

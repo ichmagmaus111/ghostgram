@@ -29,7 +29,13 @@ struct GGDownloadPeerStatus: Equatable {
     var isPaused: Bool
 }
 
-/// Active downloads of one account, per chat.
+/// A forum topic (`threadId`) of a chat. Messages with no thread count as the General topic (1).
+struct GGDownloadThreadKey: Hashable {
+    var peerId: EnginePeer.Id
+    var threadId: Int64
+}
+
+/// Active downloads of one account, per chat and per forum topic (a topic list row shows only its own).
 ///
 /// Built from the fetch manager's summary (the same source as Telegram's own «Downloads» list) and
 /// each entry's resource status. Status ticks arrive dozens of times a second; they only mark the
@@ -86,9 +92,12 @@ final class GGDownloadStatusService {
     private var entries: [FetchManagerLocationEntryId: EntryContext] = [:]
     private var isFlushScheduled = false
     private var lastPublished: [EnginePeer.Id: GGDownloadPeerStatus] = [:]
+    private var lastPublishedThreads: [GGDownloadThreadKey: GGDownloadPeerStatus] = [:]
 
     private let snapshot = Atomic<[EnginePeer.Id: GGDownloadPeerStatus]>(value: [:])
+    private let threadSnapshot = Atomic<[GGDownloadThreadKey: GGDownloadPeerStatus]>(value: [:])
     private let statusesPromise = ValuePromise<[EnginePeer.Id: GGDownloadPeerStatus]>([:], ignoreRepeated: true)
+    private let threadStatusesPromise = ValuePromise<[GGDownloadThreadKey: GGDownloadPeerStatus]>([:], ignoreRepeated: true)
     private let peersPromise = ValuePromise<Set<EnginePeer.Id>>(Set(), ignoreRepeated: true)
 
     private var settingsDisposable: Disposable?
@@ -112,12 +121,22 @@ final class GGDownloadStatusService {
         self.entriesDisposable.dispose()
     }
 
-    /// Hot path (chat list layout, any thread): one locked read of the published snapshot.
-    func status(peerId: EnginePeer.Id) -> GGDownloadPeerStatus? {
+    /// Hot path (chat list layout, any thread): one locked read of the published snapshot. `threadId`: a
+    /// forum topic's row — only that topic's downloads.
+    func status(peerId: EnginePeer.Id, threadId: Int64? = nil) -> GGDownloadPeerStatus? {
+        if let threadId {
+            return self.threadSnapshot.with { $0[GGDownloadThreadKey(peerId: peerId, threadId: threadId)] }
+        }
         return self.snapshot.with { $0[peerId] }
     }
 
-    func statusSignal(peerId: EnginePeer.Id) -> Signal<GGDownloadPeerStatus?, NoError> {
+    func statusSignal(peerId: EnginePeer.Id, threadId: Int64? = nil) -> Signal<GGDownloadPeerStatus?, NoError> {
+        if let threadId {
+            let key = GGDownloadThreadKey(peerId: peerId, threadId: threadId)
+            return self.threadStatusesPromise.get()
+            |> map { $0[key] }
+            |> distinctUntilChanged
+        }
         return self.statusesPromise.get()
         |> map { $0[peerId] }
         |> distinctUntilChanged
@@ -147,7 +166,7 @@ final class GGDownloadStatusService {
             self.entriesDisposable.set(nil)
             self.queue.async {
                 self.entries.removeAll()
-                self.publish([:])
+                self.publish([:], threads: [:])
             }
         }
     }
@@ -207,6 +226,7 @@ final class GGDownloadStatusService {
         // says so (or right away if it never got one).
         var dropped: [FetchManagerLocationEntryId] = []
         var byPeer: [EnginePeer.Id: [(EntryContext, Double)]] = [:]
+        var byThread: [GGDownloadThreadKey: [(EntryContext, Double)]] = [:]
         for (id, context) in self.entries {
             let progress: Double?
             switch context.status {
@@ -233,6 +253,11 @@ final class GGDownloadStatusService {
                 continue
             }
             byPeer[peerId, default: []].append((context, progress))
+            var threadId: Int64 = 1
+            if case let .message(messageReference, _)? = context.entry.mediaReference, case let .message(_, _, _, _, _, _, messageThreadId) = messageReference.content, let messageThreadId {
+                threadId = messageThreadId
+            }
+            byThread[GGDownloadThreadKey(peerId: peerId, threadId: threadId), default: []].append((context, progress))
         }
         for id in dropped {
             self.entries.removeValue(forKey: id)
@@ -240,49 +265,65 @@ final class GGDownloadStatusService {
 
         var result: [EnginePeer.Id: GGDownloadPeerStatus] = [:]
         for (peerId, items) in byPeer {
-            let sorted = items.sorted(by: { $0.0.entry.priority < $1.0.entry.priority })
-            guard let top = sorted.first, case let .message(messageReference, media)? = top.0.entry.mediaReference, let messageId = messageReference.id else {
-                continue
+            if let status = GGDownloadStatusService.makeStatus(peerId: peerId, items: items) {
+                result[peerId] = status
             }
-            var totalSize: Int64 = 0
-            var downloadedSize: Double = 0.0
-            var weightedProgress: Double = 0.0
-            var weight: Double = 0.0
-            var allPaused = true
-            for (context, progress) in sorted {
-                let size = context.entry.resourceReference.resource.size ?? 0
-                totalSize += size
-                downloadedSize += Double(size) * progress
-                // Unknown sizes count as 1 GB so they do not vanish from the average.
-                let itemWeight = size > 0 ? Double(size) : 1024.0 * 1024.0 * 1024.0
-                weightedProgress += itemWeight * progress
-                weight += itemWeight
-                if !context.entry.isPaused {
-                    allPaused = false
-                }
-            }
-            let progress = weight > 0.0 ? (weightedProgress / weight * 100.0).rounded() / 100.0 : 0.0
-            result[peerId] = GGDownloadPeerStatus(
-                peerId: peerId,
-                topMessageId: messageId,
-                topFileName: (media as? TelegramMediaFile)?.fileName,
-                topKind: GGDownloadStatusService.kind(media),
-                count: sorted.count,
-                totalSize: totalSize,
-                downloadedSize: Int64(downloadedSize),
-                progress: progress,
-                isPaused: allPaused
-            )
         }
-        self.publish(result)
+        var threads: [GGDownloadThreadKey: GGDownloadPeerStatus] = [:]
+        for (key, items) in byThread {
+            if let status = GGDownloadStatusService.makeStatus(peerId: key.peerId, items: items) {
+                threads[key] = status
+            }
+        }
+        self.publish(result, threads: threads)
     }
 
-    private func publish(_ result: [EnginePeer.Id: GGDownloadPeerStatus]) {
-        if result == self.lastPublished {
+    /// What `items` (downloads of one chat or one topic) add up to; the first in Telegram's priority order leads.
+    private static func makeStatus(peerId: EnginePeer.Id, items: [(EntryContext, Double)]) -> GGDownloadPeerStatus? {
+        let sorted = items.sorted(by: { $0.0.entry.priority < $1.0.entry.priority })
+        guard let top = sorted.first, case let .message(messageReference, media)? = top.0.entry.mediaReference, let messageId = messageReference.id else {
+            return nil
+        }
+        var totalSize: Int64 = 0
+        var downloadedSize: Double = 0.0
+        var weightedProgress: Double = 0.0
+        var weight: Double = 0.0
+        var allPaused = true
+        for (context, progress) in sorted {
+            let size = context.entry.resourceReference.resource.size ?? 0
+            totalSize += size
+            downloadedSize += Double(size) * progress
+            // Unknown sizes count as 1 GB so they do not vanish from the average.
+            let itemWeight = size > 0 ? Double(size) : 1024.0 * 1024.0 * 1024.0
+            weightedProgress += itemWeight * progress
+            weight += itemWeight
+            if !context.entry.isPaused {
+                allPaused = false
+            }
+        }
+        let progress = weight > 0.0 ? (weightedProgress / weight * 100.0).rounded() / 100.0 : 0.0
+        return GGDownloadPeerStatus(
+            peerId: peerId,
+            topMessageId: messageId,
+            topFileName: (media as? TelegramMediaFile)?.fileName,
+            topKind: GGDownloadStatusService.kind(media),
+            count: sorted.count,
+            totalSize: totalSize,
+            downloadedSize: Int64(downloadedSize),
+            progress: progress,
+            isPaused: allPaused
+        )
+    }
+
+    private func publish(_ result: [EnginePeer.Id: GGDownloadPeerStatus], threads: [GGDownloadThreadKey: GGDownloadPeerStatus]) {
+        if result == self.lastPublished && threads == self.lastPublishedThreads {
             return
         }
         self.lastPublished = result
+        self.lastPublishedThreads = threads
+        let _ = self.threadSnapshot.swap(threads)
         let _ = self.snapshot.swap(result)
+        self.threadStatusesPromise.set(threads)
         self.statusesPromise.set(result)
         self.peersPromise.set(Set(result.keys))
     }

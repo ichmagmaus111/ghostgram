@@ -13,7 +13,7 @@ import GGCore
 import GGSettingsUI
 import GGFeaturesShared
 
-/// Menu rows of the zone (PLAN §2.2): «Сообщения» › «Обходы ограничений», «Отправка», «Перевод»,
+/// Menu rows of the zone (PLAN §2.2): «Сообщения» › «Реклама и спойлеры», «Отправка», «Перевод»,
 /// «Меню и жесты» and the «Чаты» / «Уведомления» sections of the category screen.
 /// Order is sparse (step 100); titles are evaluated at display time.
 enum GGMessagesMenu {
@@ -46,12 +46,7 @@ enum GGMessagesMenu {
 
     private static func registerRestrictions() {
         let section = GGMenuSectionID.main(of: .messagesRestrictions)
-        GGMenuRegistry.register(toggle("restrictions.copyProtection", section: section, order: 100, setting: GGMessagesSettings.copyProtectionBypass, title: { GGStrings.Restrictions.Menu.copyProtection }, subtitle: { GGStrings.Restrictions.Menu.copyProtectionInfo }, keywords: { [GGStrings.Restrictions.Menu.keywordForward] }))
-        GGMenuRegistry.register(toggle("restrictions.forwardAttribution", section: section, order: 200, setting: GGMessagesSettings.forwardAttribution, title: { GGStrings.Restrictions.Menu.forwardAttribution }, subtitle: { GGStrings.Restrictions.Menu.forwardAttributionInfo }, isVisible: { _ in GGMessagesSettings.copyProtectionBypass.value }))
-        GGMenuRegistry.register(toggle("restrictions.keepSelfDestructing", section: section, order: 300, setting: GGMessagesSettings.keepSelfDestructingMedia, title: { GGStrings.Restrictions.Menu.keepSelfDestructing }, subtitle: { GGStrings.Restrictions.Menu.keepSelfDestructingInfo }, keywords: { [GGStrings.Restrictions.Menu.keywordViewOnce] }))
-        GGMenuRegistry.register(toggle("restrictions.screenshots", section: section, order: 400, setting: GGMessagesSettings.screenshotBypass, title: { GGStrings.Restrictions.Menu.screenshots }, subtitle: { GGStrings.Restrictions.Menu.screenshotsInfo }, keywords: { [GGStrings.Restrictions.Menu.keywordScreenshot] }))
         GGMenuRegistry.register(toggle("restrictions.blockAds", section: section, order: 500, setting: GGMessagesSettings.blockAds, title: { GGStrings.Restrictions.Menu.blockAds }, subtitle: { GGStrings.Restrictions.Menu.blockAdsInfo }))
-        GGMenuRegistry.register(toggle("restrictions.contentRestrictions", section: section, order: 600, setting: GGMessagesSettings.contentRestrictionsBypass, title: { GGStrings.Restrictions.Menu.contentRestrictions }, subtitle: { GGStrings.Restrictions.Menu.contentRestrictionsInfo }))
         GGMenuRegistry.register(toggle("restrictions.revealSpoilers", section: section, order: 700, setting: GGMessagesSettings.revealSpoilers, title: { GGStrings.Restrictions.Menu.revealSpoilers }, subtitle: { GGStrings.Restrictions.Menu.revealSpoilersInfo }))
     }
 
@@ -132,17 +127,9 @@ enum GGMessagesMenu {
 
     private static func registerMenuAndGestures() {
         let main = GGMenuSectionID.main(of: .messagesMenuGestures)
-        let children: [GGMenuRow] = [
-            toggle("messageMenu.reply", section: main, order: 100, setting: GGMessagesSettings.menuShowReply, title: { GGStrings.MessageMenu.Menu.reply }),
-            toggle("messageMenu.pin", section: main, order: 200, setting: GGMessagesSettings.menuShowPin, title: { GGStrings.MessageMenu.Menu.pin }),
-            toggle("messageMenu.report", section: main, order: 300, setting: GGMessagesSettings.menuShowReport, title: { GGStrings.MessageMenu.Menu.report }),
-            toggle("messageMenu.saveMedia", section: main, order: 400, setting: GGMessagesSettings.menuShowSaveMedia, title: { GGStrings.MessageMenu.Menu.saveMedia }),
-            toggle("messageMenu.replies", section: main, order: 500, setting: GGMessagesSettings.menuShowReplies, title: { GGStrings.MessageMenu.Menu.replies }),
-            toggle("messageMenu.restrict", section: main, order: 600, setting: GGMessagesSettings.menuShowRestrict, title: { GGStrings.MessageMenu.Menu.restrict }),
-            toggle("messageMenu.saveToCloud", section: main, order: 700, setting: GGMessagesSettings.menuSaveToCloud, title: { GGStrings.MessageMenu.Menu.saveToCloud }),
-            toggle("messageMenu.forwardWithoutAuthor", section: main, order: 800, setting: GGMessagesSettings.menuForwardWithoutAuthor, title: { GGStrings.MessageMenu.Menu.forwardWithoutAuthor })
-        ]
-        GGMenuRegistry.register(GGMenuRow(id: "messageMenu.custom", section: main, order: 100, title: { GGStrings.MessageMenu.Menu.custom }, subtitle: { GGStrings.MessageMenu.Menu.customInfo }, kind: .expandableGroup(master: .global(GGMessagesSettings.customMessageMenu), children: children)))
+        // The items themselves (show / hide, order by ≡) are a screen of their own since OWN1108-B item 12:
+        // the row «Пункты меню» right below is GGInterface's (it owns the reorderable list).
+        GGMenuRegistry.register(toggle("messageMenu.custom", section: main, order: 100, setting: GGMessagesSettings.customMessageMenu, title: { GGStrings.MessageMenu.Menu.custom }, subtitle: { GGStrings.MessageMenu.Menu.customInfo }))
 
         GGMenuRegistry.register(section: GGMenuSectionDescriptor(id: GGMessagesMenu.gesturesSection, screen: .tab(.messagesMenuGestures), order: 300, header: { GGStrings.Gestures.Menu.header }))
         GGMenuRegistry.register(toggle("gestures.doubleTapToEdit", section: GGMessagesMenu.gesturesSection, order: 100, setting: GGMessagesSettings.doubleTapToEdit, title: { GGStrings.Gestures.Menu.doubleTapToEdit }, subtitle: { GGStrings.Gestures.Menu.doubleTapToEditInfo }))

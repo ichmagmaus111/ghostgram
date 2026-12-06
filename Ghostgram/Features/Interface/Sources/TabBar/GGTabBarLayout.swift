@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import Display
+import SwiftSignalKit
 import AccountContext
 import TelegramPresentationData
 import TabBarComponent
@@ -39,8 +40,14 @@ enum GGTabBarLayout {
         for id in order where GGTabBarLayout.allIds.contains(id) && !result.contains(id) {
             result.append(id)
         }
-        for id in GGTabBarLayout.defaultOrder where !result.contains(id) {
-            result.append(id)
+        // A tab missing from a stored order takes its default place, before the first tab that follows it by default:
+        // Contacts came back with Telegram 13.5 after 13.2 had dropped it from stored orders.
+        for (index, id) in GGTabBarLayout.defaultOrder.enumerated() where !result.contains(id) {
+            if let next = GGTabBarLayout.defaultOrder[(index + 1)...].first(where: { result.contains($0) }), let position = result.firstIndex(of: next) {
+                result.insert(id, at: position)
+            } else {
+                result.append(id)
+            }
         }
         return result
     }
@@ -141,6 +148,7 @@ enum GGTabBarFeature {
             entry.chatList = rootContext.chatList
             entry.settings = rootContext.settings
             controllers = GGTabBarFeature.arranged(controllers, entry: entry)
+            GGTabBarFeature.applySearch(entry: entry, transition: .immediate)
         })
 
         GGLifecycleHooks.rootControllersDidLoad.register({ context, navigationController in
@@ -180,6 +188,31 @@ enum GGTabBarFeature {
         }
         InterfaceSnapshots.shared.tabArrangementChanged = {
             GGTabBarFeature.rearrangeAll()
+        }
+        // «Поиск в таббаре»: applied to every built bar on a change, without a restart.
+        GGTabBarFeature.searchDisposable.set((InterfaceSettings.tabBarSearch.signal
+        |> distinctUntilChanged
+        |> deliverOnMainQueue).start(next: { _ in
+            for entry in GGRootRegistry.shared.allEntries {
+                GGTabBarFeature.applySearch(entry: entry, transition: .animated(duration: 0.3, curve: .easeInOut))
+            }
+        }))
+    }
+
+    private static let searchDisposable = MetaDisposable()
+
+    /// «Поиск в таббаре» (OWN1108-B, item 6). Telegram 13.1.1 keeps the bar's search button
+    /// (`TabBarComponent.Search`) but no tab turns it on any more. The tabs with a search of their own
+    /// get it here: a tap calls `tabBarActivateSearch()` — the chat list's search of chats, the contacts'
+    /// and Settings' own searches, which hide the bar while they are open. «Звонки» get no button: their
+    /// `tabBarActivateSearch()` starts a call. Off = `nil`, Telegram's bar.
+    static func applySearch(entry: GGRootEntry, transition: ContainedViewLayoutTransition) {
+        let state: ViewController.TabBarSearchState? = InterfaceSettings.tabBarSearch.value ? ViewController.TabBarSearchState(isActive: false) : nil
+        for controller in [entry.chatList, entry.contacts, entry.settings] {
+            guard let controller, controller.tabBarSearchState != state else {
+                continue
+            }
+            controller.updateTabBarSearchState(state, transition: transition)
         }
     }
 

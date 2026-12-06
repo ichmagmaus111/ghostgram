@@ -96,6 +96,14 @@ public enum GGUpdateHooks {
     /// Transformer. Extra attributes for the incoming version of an edited message
     /// (the previous text, a version counter…). Returns the full attribute list.
     public static let messageWillBeEdited = GGHookPoint<(GGMessageEditRequest, [MessageAttribute]) -> [MessageAttribute]>("updates.messageWillBeEdited")
+
+    /// Read-only (union). Of the given stored messages, the ids a feature already keeps after the
+    /// server deleted them (marked by `messagesWillBeDeleted` earlier). Nothing is marked here.
+    /// Telegram 13.2's history fill confirms the stored messages its answer left out and deletes the
+    /// missing ones (HistoryFillReconciliation.swift): a kept message is known gone, so it is not asked
+    /// about again, and no hole is reopened over it.
+    /// Arguments: the transaction, the account peer id (nil when unknown), the ids.
+    public static let keptMessages = GGHookPoint<(Transaction, PeerId?, [MessageId]) -> Set<MessageId>>("updates.keptMessages")
 }
 
 // MARK: - Call-site helpers (TelegramCore internal)
@@ -134,6 +142,19 @@ func ggGlobalMessageIdsToDelete(_ ids: [Int32], source: GGDeletionSource, transa
         kept.insert(id.id)
     }
     return ids.filter { !kept.contains($0) }
+}
+
+/// The ids of `ids` that features already keep after a deletion (`GGUpdateHooks.keptMessages`).
+func ggMessageIdsAlreadyKept(_ ids: [MessageId], transaction: Transaction) -> Set<MessageId> {
+    if ids.isEmpty || GGUpdateHooks.keptMessages.isEmpty {
+        return []
+    }
+    let accountPeerId = ggAccountPeerId(transaction: transaction)
+    var kept = Set<MessageId>()
+    for handler in GGUpdateHooks.keptMessages.handlers {
+        kept.formUnion(handler(transaction, accountPeerId, ids))
+    }
+    return kept
 }
 
 /// True when a feature keeps this message instead of letting it be deleted.

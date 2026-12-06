@@ -1,5 +1,4 @@
 import Foundation
-import LottieSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -29,6 +28,8 @@ import ComponentFlow
 import ComponentDisplayAdapters
 import EdgeEffect
 import UndoUI
+import GlassBackgroundComponent
+import ButtonComponent
 
 final class PeerSelectionControllerNode: ASDisplayNode {
     private let context: AccountContext
@@ -42,7 +43,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
     private let forwardedMessageIds: [EngineMessage.Id]
     private let hasTypeHeaders: Bool
     private let requestPeerType: [ReplyMarkupButtonRequestPeerType]?
-    private let suggestedPeers: [EnginePeer]
+    private let topPeers: [ChatListNodeTopPeer]
     private let excludedPeerIds: Set<EnginePeer.Id>
 
     private var presentationInterfaceState: ChatPresentationInterfaceState
@@ -62,7 +63,8 @@ final class PeerSelectionControllerNode: ASDisplayNode {
     private var emptyAnimationSize = CGSize()
     private let emptyTitleNode: ImmediateTextNode
     private let emptyTextNode: ImmediateTextNode
-    private let emptyButtonNode: SolidRoundedButtonNode
+    private let emptyButton = ComponentView<Empty>()
+    private let emptyButtonAction: (() -> Void)?
 
     private let bottomEdgeEffectView: EdgeEffectView?
     private let segmentedControl: ComponentView<Empty>?
@@ -70,6 +72,8 @@ final class PeerSelectionControllerNode: ASDisplayNode {
     private var segmentedControlSelectedIndex: Int = 0
 
     private var textInputPanelNode: AttachmentTextInputPanelNode?
+    private var textInputBackgroundView: GlassBackgroundView?
+    private var textInputEdgeEffectView: EdgeEffectView?
     private var forwardAccessoryPanelNode: ForwardAccessoryPanelNode?
 
     var contactListNode: ContactListNode?
@@ -84,6 +88,9 @@ final class PeerSelectionControllerNode: ASDisplayNode {
 
     var contentOffsetChanged: ((ListViewVisibleContentOffset) -> Void)?
     var contentScrollingEnded: ((ListView) -> Bool)?
+    /// How far the shown chat list's pinned chats reach under the header, 0...1 (`ChatListNode.pinnedScrollFraction`;
+    /// 0 while Contacts is shown), for the controller's bar to take their colour as the chat list's header does.
+    var pinnedHeaderDisplayFractionUpdated: ((CGFloat, ContainedViewLayoutTransition) -> Void)?
 
     var requestActivateSearch: (() -> Void)?
     var requestDeactivateSearch: (() -> Void)?
@@ -134,7 +141,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         showPeerTypeRequirements: Bool = true,
         hasCreation: Bool,
         createNewGroup: (() -> Void)?,
-        suggestedPeers: [EnginePeer],
+        topPeers: [ChatListNodeTopPeer],
         excludedPeerIds: Set<EnginePeer.Id>,
         ggHidesSenderNames: Bool = false,
         present: @escaping (ViewController, Any?) -> Void,
@@ -152,7 +159,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         self.forwardedMessageIds = forwardedMessageIds
         self.hasTypeHeaders = hasTypeHeaders
         self.requestPeerType = requestPeerType
-        self.suggestedPeers = suggestedPeers
+        self.topPeers = topPeers
         self.excludedPeerIds = excludedPeerIds
 
         self.presentationData = presentationData
@@ -194,16 +201,12 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         self.emptyTextNode.isHidden = true
         self.emptyTextNode.lineSpacing = 0.25
 
-        self.emptyAnimationNode = DefaultAnimatedStickerNodeImpl(lottieSettings: self.context.lottieRenderingSettings)
+        self.emptyAnimationNode = DefaultAnimatedStickerNodeImpl()
         self.emptyAnimationNode.setup(source: AnimatedStickerNodeLocalFileSource(name: "ChatListNoResults"), width: 256, height: 256, playbackMode: .once, mode: .direct(cachePathPrefix: nil))
         self.emptyAnimationNode.isHidden = true
         self.emptyAnimationSize = CGSize(width: 120.0, height: 120.0)
 
-        self.emptyButtonNode = SolidRoundedButtonNode(theme: SolidRoundedButtonTheme(theme: self.presentationData.theme), cornerRadius: 11.0, isShimmering: true)
-        self.emptyButtonNode.isHidden = true
-        self.emptyButtonNode.pressed = {
-            createNewGroup?()
-        }
+        self.emptyButtonAction = createNewGroup
 
         if hasChatListSelector && hasContactSelector {
             self.bottomEdgeEffectView = EdgeEffectView()
@@ -239,7 +242,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         if let requestPeerType = self.requestPeerType {
             chatListMode = .peerType(type: requestPeerType, hasCreate: hasCreation, excludedPeerIds: self.excludedPeerIds, includeCommunities: self.filter.contains(.includeCommunities))
         } else {
-            chatListMode = .peers(filter: filter, isSelecting: false, additionalCategories: chatListCategories, topPeers: self.suggestedPeers, chatListFilters: nil, displayAutoremoveTimeout: false, displayPresence: false)
+            chatListMode = .peers(filter: filter, isSelecting: false, additionalCategories: chatListCategories, topPeers: self.topPeers, chatListFilters: nil, displayAutoremoveTimeout: false, displayPresence: false)
         }
 
         if hasFilters {
@@ -357,6 +360,14 @@ final class PeerSelectionControllerNode: ASDisplayNode {
             return self?.contentScrollingEnded?(listView) ?? false
         }
 
+        self.chatListNode?.pinnedHeaderDisplayFractionUpdated = { [weak self] transition in
+            self?.reportPinnedHeaderDisplayFraction(transition: transition)
+        }
+
+        self.mainContainerNode?.pinnedHeaderDisplayFractionUpdated = { [weak self] transition in
+            self?.reportPinnedHeaderDisplayFraction(transition: transition)
+        }
+
         self.chatListNode?.isEmptyUpdated = { [weak self] state, _, _ in
             guard let strongSelf = self else {
                 return
@@ -405,7 +416,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
             self.addSubnode(self.emptyAnimationNode)
             self.addSubnode(self.emptyTitleNode)
             self.addSubnode(self.emptyTextNode)
-            self.addSubnode(self.emptyButtonNode)
         }
 
         if !hasChatListSelector && hasContactSelector {
@@ -496,7 +506,8 @@ final class PeerSelectionControllerNode: ASDisplayNode {
 
                     var isDice = false
                     for media in message.media {
-                        if media is TelegramMediaDice {
+                        if media is TelegramMediaDice || media is TelegramMediaWidget {
+                            // A widget, as a dice, is never forwarded without its sender (widget-sandbox v0.2).
                             isDice = true
                         } else if (media as? TelegramMediaFile)?.isMusic != true {
                             if !message.text.isEmpty {
@@ -761,13 +772,13 @@ final class PeerSelectionControllerNode: ASDisplayNode {
             }
         }, openDateEditing: {
         }, displaySlowmodeTooltip: { _, _ in
-        }, displaySendMessageOptions: { [weak self] node, gesture in
+        }, displaySendMessageOptions: { [weak self, weak controller] node, gesture in
             guard let strongSelf = self else {
                 return
             }
 
             let _ = (ChatSendMessageContextScreen.initialData(context: strongSelf.context, currentMessageEffectId: nil)
-            |> deliverOnMainQueue).start(next: { [controller] initialData in
+            |> deliverOnMainQueue).start(next: { [weak controller] initialData in
                 guard let strongSelf = self, let textInputPanelNode = strongSelf.textInputPanelNode else {
                     return
                 }
@@ -990,12 +1001,22 @@ final class PeerSelectionControllerNode: ASDisplayNode {
             } else {
                 let forwardAccessoryPanelNode = ForwardAccessoryPanelNode(context: self.context, messageIds: self.forwardedMessageIds, theme: self.presentationData.theme, strings: self.presentationData.strings, fontSize: self.presentationData.chatFontSize, nameDisplayOrder: self.presentationData.nameDisplayOrder, forwardOptionsState: self.presentationInterfaceState.interfaceState.forwardOptionsState, animationCache: nil, animationRenderer: nil)
                 forwardAccessoryPanelNode.interfaceInteraction = self.interfaceInteraction
+                if self.bottomEdgeEffectView == nil {
+                    let textInputEdgeEffectView = EdgeEffectView()
+                    self.view.addSubview(textInputEdgeEffectView)
+                    self.textInputEdgeEffectView = textInputEdgeEffectView
+                }
                 self.addSubnode(forwardAccessoryPanelNode)
                 self.forwardAccessoryPanelNode = forwardAccessoryPanelNode
+
+                let textInputBackgroundView = GlassBackgroundView()
+                self.view.insertSubview(textInputBackgroundView, belowSubview: forwardAccessoryPanelNode.view)
+                self.textInputBackgroundView = textInputBackgroundView
 
                 let textInputPanelNode = AttachmentTextInputPanelNode(
                     context: self.context,
                     presentationInterfaceState: self.presentationInterfaceState,
+                    glass: true,
                     customEmojiAvailable: self.presentationInterfaceState.customEmojiAvailable,
                     presentController: { [weak self] c in
                         self?.present(c, nil)
@@ -1108,9 +1129,11 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         var toolbarHeight: CGFloat = cleanInsets.bottom
         var textPanelHeight: CGFloat?
         var accessoryHeight: CGFloat = 0.0
+        let textInputBackgroundSideInset: CGFloat = 16.0
+        let textInputBackgroundWidth = max(0.0, layout.size.width - inputPanelSideInsets.left - inputPanelSideInsets.right - textInputBackgroundSideInset * 2.0)
 
         if let forwardAccessoryPanelNode = self.forwardAccessoryPanelNode {
-            let size = forwardAccessoryPanelNode.calculateSizeThatFits(CGSize(width: layout.size.width - inputPanelSideInsets.left - inputPanelSideInsets.right, height: layout.size.height))
+            let size = forwardAccessoryPanelNode.calculateSizeThatFits(CGSize(width: textInputBackgroundWidth, height: layout.size.height))
             accessoryHeight = size.height
         }
 
@@ -1119,8 +1142,11 @@ final class PeerSelectionControllerNode: ASDisplayNode {
             if textInputPanelNode.frame.width.isZero {
                 panelTransition = .immediate
             }
+            let hasBottomInput = textInputPanelNode.additionalInputHeight > 0.0 || (layout.inputHeight ?? 0.0) > 0.0
+            textInputPanelNode.inputPanelBottomSpacing = hasBottomInput ? 8.0 : 28.0
             var panelHeight = textInputPanelNode.updateLayout(width: layout.size.width, leftInset: inputPanelSideInsets.left, rightInset: inputPanelSideInsets.right, bottomInset: layout.safeInsets.bottom, keyboardHeight: layout.inputHeight ?? 0.0, additionalSideInsets: UIEdgeInsets(), textFieldMaxHeight: layout.size.height / 2.0, availableHeight: layout.size.height, isSecondary: false, transition: panelTransition, interfaceState: self.presentationInterfaceState, metrics: layout.metrics, isMediaInputExpanded: false)
-            let effectiveBottomInset = textInputPanelNode.additionalInputHeight > 0.0 ? 0.0 : (self.searchDisplayController == nil ? insets.bottom : cleanInsets.bottom)
+            let fieldBackgroundHeight = max(0.0, panelHeight - textInputPanelNode.inputPanelBottomSpacing - textInputPanelNode.additionalInputHeight)
+            let effectiveBottomInset = textInputPanelNode.additionalInputHeight > 0.0 || !hasBottomInput ? 0.0 : (self.searchDisplayController == nil ? insets.bottom : cleanInsets.bottom)
             panelHeight += effectiveBottomInset
             textPanelHeight = panelHeight
 
@@ -1131,16 +1157,25 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                 textInputPanelNode.frame = initialPanelFrame
             }
             transition.updateFrame(node: textInputPanelNode, frame: panelFrame)
+
+            if let textInputBackgroundView = self.textInputBackgroundView {
+                let backgroundSize = CGSize(width: textInputBackgroundWidth, height: fieldBackgroundHeight + accessoryHeight)
+                let backgroundFrame = CGRect(origin: CGPoint(x: inputPanelSideInsets.left + textInputBackgroundSideInset, y: panelFrame.minY - accessoryHeight), size: backgroundSize)
+                var backgroundTransition = ComponentTransition(transition)
+                if textInputBackgroundView.bounds.width.isZero {
+                    backgroundTransition = .immediate
+                    textInputBackgroundView.frame = CGRect(origin: CGPoint(x: backgroundFrame.minX, y: layout.size.height), size: backgroundSize)
+                }
+                textInputBackgroundView.update(size: backgroundSize, cornerRadius: min(20.0, backgroundSize.height * 0.5), isDark: self.presentationData.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: true, transition: backgroundTransition)
+                transition.updateFrame(view: textInputBackgroundView, frame: backgroundFrame)
+            }
         }
 
         if let forwardAccessoryPanelNode = self.forwardAccessoryPanelNode {
-            let size = forwardAccessoryPanelNode.calculateSizeThatFits(CGSize(width: layout.size.width - inputPanelSideInsets.left - inputPanelSideInsets.right, height: layout.size.height))
-            // Beside iPhone Duo's side strip (the side insets differ) the panel sits in the input panels' band, so it
-            // starts at that band's left inset and needs no inset of its own; elsewhere it keeps its layout.
-            let forwardPanelInBand = layout.safeInsets.left != layout.safeInsets.right
-            forwardAccessoryPanelNode.updateState(size: size, inset: forwardPanelInBand ? 0.0 : layout.safeInsets.left, interfaceState: self.presentationInterfaceState)
+            let size = forwardAccessoryPanelNode.calculateSizeThatFits(CGSize(width: textInputBackgroundWidth, height: layout.size.height))
+            forwardAccessoryPanelNode.updateState(size: size, inset: 0.0, interfaceState: self.presentationInterfaceState)
             forwardAccessoryPanelNode.updateThemeAndStrings(theme: self.presentationData.theme, strings: self.presentationData.strings, forwardOptionsState: self.presentationInterfaceState.interfaceState.forwardOptionsState)
-            let panelFrame = CGRect(x: forwardPanelInBand ? inputPanelSideInsets.left : 0.0, y: layout.size.height - (textPanelHeight ?? 0.0) - size.height, width: size.width, height: size.height)
+            let panelFrame = CGRect(x: inputPanelSideInsets.left + textInputBackgroundSideInset, y: layout.size.height - (textPanelHeight ?? 0.0) - size.height, width: size.width, height: size.height)
 
             accessoryHeight = size.height
             if forwardAccessoryPanelNode.frame.width.isZero {
@@ -1149,6 +1184,16 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                 forwardAccessoryPanelNode.frame = initialPanelFrame
             }
             transition.updateFrame(node: forwardAccessoryPanelNode, frame: panelFrame)
+        }
+
+        if let textInputEdgeEffectView = self.textInputEdgeEffectView, let textPanelHeight {
+            let edgeEffectHeight = textPanelHeight + accessoryHeight
+            let edgeEffectFrame = CGRect(origin: CGPoint(x: 0.0, y: layout.size.height - edgeEffectHeight - 10.0), size: CGSize(width: layout.size.width, height: edgeEffectHeight + 10.0))
+            transition.updateFrame(view: textInputEdgeEffectView, frame: edgeEffectFrame)
+            textInputEdgeEffectView.update(content: self.presentationData.theme.list.plainBackgroundColor, blur: true, alpha: 0.3, rect: edgeEffectFrame, edge: .bottom, edgeSize: min(30.0, edgeEffectFrame.height), transition: ComponentTransition(transition))
+            if self.countPanelNode == nil && self.segmentedControl == nil {
+                toolbarHeight = edgeEffectHeight
+            }
         }
 
         if let countPanelNode = self.countPanelNode {
@@ -1292,7 +1337,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                 let emptyAnimationSpacing: CGFloat = 12.0
                 let emptyTextSpacing: CGFloat = 17.0
                 var emptyButtonSpacing: CGFloat = 15.0
-                var emptyButtonHeight: CGFloat = 50.0
+                var emptyButtonHeight: CGFloat = 52.0
                 if emptyButtonText.isEmpty {
                     emptyButtonSpacing = 0.0
                     emptyButtonHeight = 0.0
@@ -1302,13 +1347,45 @@ final class PeerSelectionControllerNode: ASDisplayNode {
 
                 if !emptyButtonText.isEmpty {
                     let buttonPadding: CGFloat = 30.0
-                    self.emptyButtonNode.title = emptyButtonText
-                    self.emptyButtonNode.isHidden = false
                     let emptyButtonWidth = layout.size.width - insets.left - insets.right - buttonPadding * 2.0
-                    let _ = self.emptyButtonNode.updateLayout(width: emptyButtonWidth, transition: transition)
-                    transition.updateFrame(node: self.emptyButtonNode, frame: CGRect(origin: CGPoint(x: emptyBandMinX + floorToScreenPixels((emptyBandWidth - emptyButtonWidth) / 2.0), y: emptyAnimationY + emptyAnimationHeight + emptyAnimationSpacing + emptyTitleSize.height + emptyTextSpacing + emptyTextSize.height + emptyButtonSpacing), size: CGSize(width: emptyButtonWidth, height: emptyButtonHeight)))
+                    let theme = self.presentationData.theme
+                    let _ = self.emptyButton.update(
+                        transition: ComponentTransition(transition),
+                        component: AnyComponent(
+                            ButtonComponent(
+                                background: ButtonComponent.Background(
+                                    style: .glass,
+                                    color: theme.list.itemCheckColors.fillColor,
+                                    foreground: theme.list.itemCheckColors.foregroundColor,
+                                    pressedColor: theme.list.itemCheckColors.fillColor.withMultipliedAlpha(0.9)
+                                ),
+                                content: AnyComponentWithIdentity(
+                                    id: AnyHashable(0),
+                                    component: AnyComponent(ButtonTextContentComponent(
+                                        text: emptyButtonText,
+                                        badge: 0,
+                                        textColor: theme.list.itemCheckColors.foregroundColor,
+                                        badgeBackground: theme.list.itemCheckColors.foregroundColor,
+                                        badgeForeground: theme.list.itemCheckColors.fillColor
+                                    ))
+                                ),
+                                action: { [weak self] in
+                                    self?.emptyButtonAction?()
+                                }
+                            )
+                        ),
+                        environment: {},
+                        containerSize: CGSize(width: emptyButtonWidth, height: emptyButtonHeight)
+                    )
+                    if let emptyButtonView = self.emptyButton.view {
+                        if emptyButtonView.superview == nil {
+                            self.view.insertSubview(emptyButtonView, aboveSubview: self.emptyTextNode.view)
+                        }
+                        emptyButtonView.isHidden = false
+                        transition.updateFrame(view: emptyButtonView, frame: CGRect(origin: CGPoint(x: emptyBandMinX + floorToScreenPixels((emptyBandWidth - emptyButtonWidth) / 2.0), y: emptyAnimationY + emptyAnimationHeight + emptyAnimationSpacing + emptyTitleSize.height + emptyTextSpacing + emptyTextSize.height + emptyButtonSpacing), size: CGSize(width: emptyButtonWidth, height: emptyButtonHeight)))
+                    }
                 } else {
-                    self.emptyButtonNode.isHidden = true
+                    self.emptyButton.view?.isHidden = true
                 }
 
                 let textTransition = ContainedViewLayoutTransition.immediate
@@ -1513,7 +1590,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
             if self.hasGlobalSearch {
                 categories.insert(.global)
             }
-            self.searchDisplayController = SearchDisplayController(presentationData: self.presentationData, contentNode: ContactsSearchContainerNode(context: self.context, updatedPresentationData: self.updatedPresentationData, onlyWriteable: true, categories: categories, addContact: nil, openPeer: { [weak self] peer, _ in
+            self.searchDisplayController = SearchDisplayController(presentationData: self.presentationData, contentNode: ContactsSearchContainerNode(context: self.context, updatedPresentationData: self.updatedPresentationData, onlyWriteable: true, categories: categories, highlightTitleMatches: self.filter.contains(.displaySearchPeerDetails), addContact: nil, openPeer: { [weak self] peer, _ in
                 if let strongSelf = self {
                     var updated = false
                     var count = 0
@@ -1615,10 +1692,25 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         }
     }
 
+    private func reportPinnedHeaderDisplayFraction(transition: ContainedViewLayoutTransition) {
+        let fraction: CGFloat
+        if self.contactListActive {
+            fraction = 0.0
+        } else if let mainContainerNode = self.mainContainerNode {
+            fraction = mainContainerNode.pinnedHeaderDisplayFraction
+        } else if let chatListNode = self.chatListNode {
+            fraction = chatListNode.pinnedScrollFraction
+        } else {
+            fraction = 0.0
+        }
+        self.pinnedHeaderDisplayFractionUpdated?(fraction, transition)
+    }
+
     private func indexChanged(_ index: Int) {
         let contactListActive = index == 1
         if contactListActive != self.contactListActive {
             self.contactListActive = contactListActive
+            self.reportPinnedHeaderDisplayFraction(transition: .immediate)
             if contactListActive {
                 if let contactListNode = self.contactListNode {
                     self.navigationBar?.setSecondaryContentNode(nil, animated: false)
@@ -1718,7 +1810,9 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                     }
                 }
             } else if let contactListNode = self.contactListNode {
-                if let controller = self.controller, controller.chatListFiltersNonEmpty {
+                // While searching, the navigation bar is hidden without its folder tabs (`activateSearch`); putting them
+                // back there would lower the search field under them. Closing the search puts them back.
+                if let controller = self.controller, controller.chatListFiltersNonEmpty, self.searchDisplayController == nil {
                     self.navigationBar?.setSecondaryContentNode(self.controller?.tabContainerNode, animated: false)
                 }
                 contactListNode.enableUpdates = false

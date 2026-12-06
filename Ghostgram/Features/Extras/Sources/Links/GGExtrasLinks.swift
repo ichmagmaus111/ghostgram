@@ -26,10 +26,11 @@ enum GGExtrasLinks {
             let present = link.present
             return [
                 GGExtrasLinkAction(title: GGStrings.Extras.Link.forward, iconName: "Chat/Context Menu/Forward", action: {
-                    present(context.sharedContext.makeShareController(context: context, params: ShareControllerParams(subject: .url(url))))
+                    present(context.sharedContext.makeShareScreen(context: context, params: ShareControllerParams(subject: .url(url))))
                 }),
                 GGExtrasLinkAction(title: GGStrings.Extras.Link.share, iconName: "Chat/Context Menu/Share", action: {
-                    present(context.sharedContext.makeShareController(context: context, params: ShareControllerParams(subject: .url(url), externalShare: true, immediateExternalShare: true)))
+                    // Telegram 13.5 has no share controller that opens the system sheet at once: it is called directly
+                    context.sharedContext.presentExternalShare(context: context, subject: .url(url), shareAsLink: false)
                 })
             ]
         })

@@ -30,6 +30,8 @@ swift_library(
         "//Ghostgram/Features/Extras:GGExtras",
         # W7-RD2: «Дата регистрации»
         "//Ghostgram/Features/RegDate:GGRegDate",
+        # OWN1108-C: «Скачивание из TikTok»
+        "//Ghostgram/Features/TikTok:GGTikTok",
     ],
     visibility = [
         "//visibility:public",

@@ -15,6 +15,60 @@ public struct GGBubbleAppearance: Equatable {
     public var backgroundAlpha: Double
     /// 0…1.
     public var outlineAlpha: Double
+    /// pt, 0.5…3.
+    public var outlineWidth: Double
+    /// nil = the message's text color.
+    public var outlineRGB: UInt32?
+    /// Liquid-glass bubbles: the bubble's body is a real glass view (`ChatMessageBackground`, 2026-11-09;
+    /// OWN1108 drew a translucent fill over a copy of the wallpaper instead).
+    public var isGlass: Bool
+    /// 0…1: how transparent glass bubbles are (`bubbleGlassTransparency`).
+    public var glassTransparency: Double
+
+    /// Whether bubbles get an outline image even on a plain-color background (upstream draws the
+    /// outline only over a wallpaper): the editor's outline. Glass has an edge of its own.
+    public var drawsOutline: Bool {
+        return self.outlineAlpha > 0.0
+    }
+}
+
+/// Liquid Glass of the bars, buttons and fields (OWN1108). The default is Telegram's look.
+public struct GGGlassAppearance: Equatable {
+    /// The chosen kind is Telegram's own glass (only meaningful on iOS 26+, where the system's exists).
+    /// The app's glass views use the kind of the launch (`GGGlassRuntime`); previews use this one.
+    public var usesTelegramGlass = false
+    public var followsSystem = true
+    /// 0…1; 0.5 = Telegram's own tint, 0 — nearly opaque, 1 — clear.
+    public var transparency: Double = 0.5
+    // Below: 2026-11-09, read only while `followsSystem` is off (the snapshot keeps the defaults otherwise).
+    /// The clear material instead of the regular one.
+    public var isClear = false
+    /// The glass's own colour; nil = none.
+    public var tintRGB: UInt32?
+    /// 0…1: how strongly `tintRGB` tints.
+    public var tintIntensity: Double = 0.35
+    /// 0…1 of each glass view's own rounding; 1 = Telegram's.
+    public var cornerFactor: Double = 1.0
+    /// pt; 0 = the system's own blur. The system's glass only.
+    public var blurRadius: Double = 0.0
+    /// The glass answers a press.
+    public var isInteractive = true
+
+    public init() {
+    }
+
+    /// The tint of the glass is changed (else every glass view keeps Telegram's own).
+    public var adjustsTint: Bool {
+        if self.followsSystem {
+            return false
+        }
+        return abs(self.transparency - 0.5) > 0.001 || self.isClear || (self.tintRGB != nil && self.tintIntensity > 0.001)
+    }
+
+    /// The glass is drawn with rounding of its own.
+    public var adjustsShape: Bool {
+        return !self.followsSystem && self.cornerFactor < 0.999
+    }
 }
 
 /// Everything about Ghostgram's appearance that changes the theme or the layout of messages and
@@ -35,6 +89,7 @@ public struct GGAppearanceSnapshot: Equatable {
     public var checkColorsInChatList = false
     public var bubbles: GGBubbleAppearance?
     public var hideTails = false
+    public var glass = GGGlassAppearance()
 
     // Messages
     public var wideChannelPosts = false
@@ -145,10 +200,27 @@ public struct GGAppearanceSnapshot: Equatable {
                 padding: ggClamp(double(GGAppearanceSettings.bubblePadding), 0.0, 24.0),
                 widthFraction: ggClamp(double(GGAppearanceSettings.bubbleWidth) / 100.0, 0.4, 1.0),
                 backgroundAlpha: ggClamp(double(GGAppearanceSettings.bubbleBackgroundOpacity) / 100.0, 0.0, 1.0),
-                outlineAlpha: ggClamp(double(GGAppearanceSettings.bubbleOutlineOpacity) / 100.0, 0.0, 1.0)
+                outlineAlpha: ggClamp(double(GGAppearanceSettings.bubbleOutlineOpacity) / 100.0, 0.0, 1.0),
+                outlineWidth: ggClamp(double(GGAppearanceSettings.bubbleOutlineWidth), 0.5, 3.0),
+                outlineRGB: ggAppearanceParseColor(GGAppearanceSettings.bubbleOutlineColor.value),
+                isGlass: GGBubbleStyle(rawValue: GGAppearanceSettings.bubbleStyle.value) == .glass,
+                glassTransparency: ggClamp(double(GGAppearanceSettings.bubbleGlassTransparency) / 100.0, 0.0, 1.0)
             )
         }
         result.hideTails = GGAppearanceSettings.bubbleHideTails.value
+
+        result.glass.usesTelegramGlass = GGGlassRuntime.systemGlassIsAvailable && GGGlassKind(rawValue: GGAppearanceSettings.glassKind.value) == .telegram
+        result.glass.followsSystem = GGAppearanceSettings.glassFollowSystem.value
+        if !result.glass.followsSystem {
+            // While the glass follows the system its settings are hidden and mean nothing.
+            result.glass.transparency = ggClamp(double(GGAppearanceSettings.glassTransparency) / 100.0, 0.0, 1.0)
+            result.glass.isClear = GGGlassStyle(rawValue: GGAppearanceSettings.glassStyle.value) == .clear
+            result.glass.tintRGB = ggAppearanceParseColor(GGAppearanceSettings.glassTintColor.value)
+            result.glass.tintIntensity = ggClamp(double(GGAppearanceSettings.glassTintIntensity) / 100.0, 0.0, 1.0)
+            result.glass.cornerFactor = ggClamp(double(GGAppearanceSettings.glassCornerRadius) / 100.0, 0.0, 1.0)
+            result.glass.blurRadius = ggClamp(double(GGAppearanceSettings.glassBlur), 0.0, 20.0)
+            result.glass.isInteractive = GGAppearanceSettings.glassInteractive.value
+        }
 
         result.wideChannelPosts = GGAppearanceSettings.wideChannelPosts.value
         result.secondsInTime = GGAppearanceSettings.secondsInTime.value

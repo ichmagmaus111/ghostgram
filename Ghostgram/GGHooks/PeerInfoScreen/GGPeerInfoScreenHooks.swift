@@ -12,6 +12,7 @@ import TelegramPresentationData
 import AccountContext
 import GGCore
 import GGHooks
+import PeerInfoData // PeerInfoScreenData lives there since Telegram 13.5
 
 /// Sections Ghostgram adds to the Settings tab.
 struct GGSettingsTabSections {

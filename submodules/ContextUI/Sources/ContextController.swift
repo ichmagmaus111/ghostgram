@@ -142,6 +142,8 @@ public final class ContextMenuActionItem {
     public let textLinkAction: () -> Void
     public let action: ((Action) -> Void)?
     public let longPressAction: ((Action) -> Void)?
+    /// VoiceOver: the item is the current choice, shown only as a checkmark icon (a sort order, a mode).
+    public let accessibilityIsSelected: Bool
     
     convenience public init(
         id: AnyHashable? = nil,
@@ -164,7 +166,8 @@ public final class ContextMenuActionItem {
         textIcon: @escaping (PresentationTheme) -> UIImage? = { _ in return nil },
         textLinkAction: @escaping () -> Void = {},
         action: ((ContextControllerProtocol?, @escaping (ContextMenuActionResult) -> Void) -> Void)?,
-        longPressAction: ((ContextControllerProtocol?, @escaping (ContextMenuActionResult) -> Void) -> Void)? = nil
+        longPressAction: ((ContextControllerProtocol?, @escaping (ContextMenuActionResult) -> Void) -> Void)? = nil,
+        accessibilityIsSelected: Bool = false
     ) {
         self.init(
             id: id,
@@ -195,7 +198,8 @@ public final class ContextMenuActionItem {
                 return { impl in
                     longPressAction(impl.controller, impl.dismissWithResult)
                 }
-            }
+            },
+            accessibilityIsSelected: accessibilityIsSelected
         )
     }
 
@@ -220,7 +224,8 @@ public final class ContextMenuActionItem {
         textIcon: @escaping (PresentationTheme) -> UIImage? = { _ in return nil },
         textLinkAction: @escaping () -> Void = {},
         action: ((Action) -> Void)?,
-        longPressAction: ((Action) -> Void)? = nil
+        longPressAction: ((Action) -> Void)? = nil,
+        accessibilityIsSelected: Bool = false
     ) {
         self.id = id
         self.text = text
@@ -243,11 +248,16 @@ public final class ContextMenuActionItem {
         self.textLinkAction = textLinkAction
         self.action = action
         self.longPressAction = longPressAction
+        self.accessibilityIsSelected = accessibilityIsSelected
     }
 }
 
 public protocol ContextMenuCustomNode: ASDisplayNode {
     func updateLayout(constrainedWidth: CGFloat, constrainedHeight: CGFloat) -> (CGSize, (CGSize, ContainedViewLayoutTransition) -> Void)
+    /// The same, in a menu that may grow up to `maximumWidth` (as wide as it fits on screen) for an item that cannot show
+    /// its content whole in the menu's standard width (`constrainedWidth`); the width it returns, if wider, widens the
+    /// whole menu. The default lays the item out as above and never widens the menu.
+    func updateLayout(constrainedWidth: CGFloat, maximumWidth: CGFloat, constrainedHeight: CGFloat) -> (CGSize, (CGSize, ContainedViewLayoutTransition) -> Void)
     func updateTheme(presentationData: PresentationData)
     
     func canBeHighlighted() -> Bool
@@ -259,6 +269,10 @@ public protocol ContextMenuCustomNode: ASDisplayNode {
 }
 
 public extension ContextMenuCustomNode {
+    func updateLayout(constrainedWidth: CGFloat, maximumWidth: CGFloat, constrainedHeight: CGFloat) -> (CGSize, (CGSize, ContainedViewLayoutTransition) -> Void) {
+        return self.updateLayout(constrainedWidth: constrainedWidth, constrainedHeight: constrainedHeight)
+    }
+
     var needsSeparator: Bool {
         return true
     }
@@ -315,10 +329,19 @@ public final class ContextControllerReferenceViewInfo {
     public let customPosition: CGPoint?
     public let actionsPosition: ActionsPosition
     public let centersMorphedActions: Bool
+    /// Which of the source's side edges a morphing menu keeps. `.automatic` takes the one nearer the screen edge.
+    public let morphedActionsAlignment: MorphedActionsAlignment
     
-    public init(referenceView: UIView, contentAreaInScreenSpace: CGRect, insets: UIEdgeInsets = UIEdgeInsets(), customPosition: CGPoint? = nil, actionsPosition: ActionsPosition = .bottom, sourcePath: UIBezierPath? = nil, centersMorphedActions: Bool = false) {
+    public enum MorphedActionsAlignment {
+        case automatic
+        case leading
+        case trailing
+    }
+    
+    public init(referenceView: UIView, contentAreaInScreenSpace: CGRect, insets: UIEdgeInsets = UIEdgeInsets(), customPosition: CGPoint? = nil, actionsPosition: ActionsPosition = .bottom, sourcePath: UIBezierPath? = nil, centersMorphedActions: Bool = false, morphedActionsAlignment: MorphedActionsAlignment = .automatic) {
         self.sourcePath = sourcePath
         self.centersMorphedActions = centersMorphedActions
+        self.morphedActionsAlignment = morphedActionsAlignment
         self.referenceView = referenceView
         self.contentAreaInScreenSpace = contentAreaInScreenSpace
         self.insets = insets
@@ -429,7 +452,7 @@ public extension ContextExtractedContentSource {
     var actionsHorizontalAlignment: ContextActionsHorizontalAlignment {
         return .default
     }
-
+    
     var shouldBeDismissed: Signal<Bool, NoError> {
         return .single(false)
     }
@@ -542,6 +565,11 @@ public struct ContextControllerItems {
     public var dismissed: (() -> Void)?
     public var usesClearGlass: Bool
     public var glassBlurRadius: CGFloat?
+    /// A list menu is at least 220pt wide; a menu of short items can lower that floor. It still fits its widest item.
+    public var minimumListWidth: CGFloat?
+    /// Widens a list menu by this much: its floor (220pt, or `minimumListWidth`) and the 240pt its items are laid out
+    /// in, past which their titles truncate. For a menu whose titles run long in some languages.
+    public var listWidthIncrease: CGFloat = 0.0
 
     public init(
         id: AnyHashable? = nil,
@@ -734,6 +762,9 @@ public protocol ContextController: ViewController, StandalonePresentableControll
     typealias HandledTouchEvent = ContextControllerHandledTouchEvent
     
     var dismissed: (() -> Void)? { get set }
+    /// Right before the menu starts to close, while its content is still where it was. `dismissed` comes after the
+    /// closing animation has begun, which may already have taken a text field in the menu out of its place.
+    var willDismiss: (() -> Void)? { get set }
     var dismissedForCancel: (() -> Void)? { get set }
     var passthroughTouchEvent: ((UIView, CGPoint) -> HandledTouchEvent)? { get set }
     var passthroughHitTest: ((CGPoint) -> UIView?)? { get set }

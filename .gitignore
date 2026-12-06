@@ -84,6 +84,8 @@ tools/sim-watcher/dist/
 submodules/TelegramApi/Sources/SwiftPMGenerated/
 submodules/TelegramApi/ObjC/SwiftPMGenerated/
 submodules/TelegramApi/Tests/SwiftPMGenerated/
+/Telegram.app/
+build/accessibility/
 
 # Ghostgram: keys and generated Xcode pin
 build-system/ghostgram-configuration.json
@@ -100,3 +102,8 @@ build-system/ghostgram-appstoreconnect.json
 # Ghostgram: remake notes (plans, agent cards, state, module docs) stay local, out of the public repo
 /GGREMAKE/
 /Ghostgram/**/*.md
+
+# Ghostgram: App Review sign-in page and review watcher (Cloudflare Worker ghostgram-reviewcode), stays local
+/review-parser/
+# The Lean sync core's SwiftPM copy of its generated sources (submodules/TelegramCore/SyncCore/generate-swiftpm.sh).
+submodules/TelegramCore/Sources/State/Core/SwiftPMGenerated/

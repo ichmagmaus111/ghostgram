@@ -11,7 +11,6 @@ swift_library(
     ],
     deps = [
         "//submodules/Display",
-        "//submodules/LottieSettings:LottieSettings",
         "//submodules/AsyncDisplayKit",
         "//submodules/TelegramCore",
         "//submodules/SSignalKit/SwiftSignalKit",
@@ -33,7 +32,6 @@ swift_library(
         "//submodules/WallpaperBackgroundNode",
         "//submodules/QrCode",
         "//submodules/AvatarNode",
-        "//submodules/ShareController",
         "//submodules/TelegramStringFormatting",
         "//submodules/PhotoResources",
         "//submodules/TextFormat",

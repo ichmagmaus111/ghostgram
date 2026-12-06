@@ -221,7 +221,7 @@ func ggPresentNickBadgeBulletin(context: AccountContext, peerId: EnginePeer.Id) 
     }
     let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
     |> deliverOnMainQueue).start(next: { peer in
-        guard let (navigationController, topController) = ggProfileExportTopController(context: context) else {
+        guard let (_, topController) = ggProfileExportTopController(context: context) else {
             return
         }
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
@@ -230,12 +230,9 @@ func ggPresentNickBadgeBulletin(context: AccountContext, peerId: EnginePeer.Id) 
         let image = GGNickBadgeArt.image(for: badge, height: GGNickBadgeSlots.bulletinHeight)
         topController.present(UndoOverlayController(
             presentationData: presentationData,
-            content: .image(image: image, title: nil, text: text, round: false, undoText: GGStrings.NickBadge.Bulletin.more),
+            content: .image(image: image, title: nil, text: text, round: false, undoText: nil),
             elevatedLayout: false,
-            action: { [weak navigationController] action in
-                if case .undo = action, let navigationController = navigationController {
-                    navigationController.pushViewController(ggMakeNickBadgeScreen(context: context))
-                }
+            action: { _ in
                 return true
             }
         ), in: .current)

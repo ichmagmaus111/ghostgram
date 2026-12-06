@@ -4,8 +4,8 @@ import SwiftSignalKit
 import TelegramCore
 import GGCore
 
-/// «Обход защиты от копирования»: the server refuses to forward messages of a protected chat, so
-/// with the bypass on such messages are sent as new messages (a copy). Media is uploaded again
+/// «Обход защиты от копирования» (always on): the server refuses to forward messages of a protected
+/// chat, so such messages are sent as new messages (a copy). Media is uploaded again
 /// from the copy already on this device (downloaded first when it is not), the text keeps its
 /// entities, and the copy is marked verbatim so the outgoing text stages never change it.
 /// Called from `ChatControllerForwardMessages.swift` (TelegramUI) for every forward path.
@@ -35,14 +35,11 @@ public enum GGForwardCopy {
     }
 
     /// Copy protection was lifted on this device for the message (the real server flag is set), or
-    /// it is self-destructing media kept by «Не сжигать» (shown as ordinary media there; the server
+    /// it is kept self-destructing media (shown as ordinary media there; the server
     /// does not forward view-once or timer media, a copy goes without the timer).
     public static func needsCopy(_ message: Message) -> Bool {
-        if GGMessagesSettings.keepSelfDestructingMedia.value && message.ggRawContainsSecretMedia {
+        if message.ggRawContainsSecretMedia {
             return true
-        }
-        guard GGMessagesSettings.copyProtectionBypass.value else {
-            return false
         }
         if message.flags.contains(.CopyProtected) {
             return true
@@ -69,13 +66,12 @@ public enum GGForwardCopy {
     /// Replaces, in a prepared batch, every forward of a message that needs a copy with the copy.
     /// The forward's own attributes (schedule, silent, paid…) move to the copy; its correlation id
     /// and thread stay. Other messages are kept as they are, in order.
-    public static func convert(_ batch: [EnqueueMessage], sources: [Message], account: Account, hideNames: Bool, hideCaptions: Bool) -> Signal<Result, NoError> {
+    public static func convert(_ batch: [EnqueueMessage], sources: [Message], account: Account, hideCaptions: Bool) -> Signal<Result, NoError> {
         var sourcesById: [MessageId: Message] = [:]
         for message in sources {
             sourcesById[message.id] = message
         }
         var groupingKeys: [Int64: Int64] = [:]
-        let addsAttribution = GGMessagesSettings.forwardAttribution.value && !hideNames
         let signals: [Signal<Outcome, NoError>] = batch.map { item -> Signal<Outcome, NoError> in
             guard case let .forward(source, threadId, _, attributes, correlationId) = item, let message = sourcesById[source], GGForwardCopy.needsCopy(message) else {
                 return .single(.message(item))
@@ -91,7 +87,7 @@ public enum GGForwardCopy {
                 }
             }
             let extra = attributes.filter { !($0 is ForwardOptionsMessageAttribute) }
-            return GGForwardCopy.copy(account: account, message: message, addsAttribution: addsAttribution, hideCaption: hideCaptions, threadId: threadId, localGroupingKey: localGroupingKey)
+            return GGForwardCopy.copy(account: account, message: message, hideCaption: hideCaptions, threadId: threadId, localGroupingKey: localGroupingKey)
             |> map { outcome -> Outcome in
                 guard case let .message(copy) = outcome else {
                     return outcome
@@ -122,14 +118,14 @@ public enum GGForwardCopy {
     }
 
     /// Copies of `messages` (forwards for those that need no copy), for direct sends.
-    public static func makeMessages(account: Account, messages: [Message], hideNames: Bool, hideCaptions: Bool, forwardAttributes: [MessageAttribute], threadId: Int64?) -> Signal<Result, NoError> {
+    public static func makeMessages(account: Account, messages: [Message], hideCaptions: Bool, forwardAttributes: [MessageAttribute], threadId: Int64?) -> Signal<Result, NoError> {
         let batch = messages.map { message -> EnqueueMessage in
             return .forward(source: message.id, threadId: threadId, grouping: .auto, attributes: forwardAttributes, correlationId: nil)
         }
-        return GGForwardCopy.convert(batch, sources: messages, account: account, hideNames: hideNames, hideCaptions: hideCaptions)
+        return GGForwardCopy.convert(batch, sources: messages, account: account, hideCaptions: hideCaptions)
     }
 
-    private static func copy(account: Account, message: Message, addsAttribution: Bool, hideCaption: Bool, threadId: Int64?, localGroupingKey: Int64?) -> Signal<Outcome, NoError> {
+    private static func copy(account: Account, message: Message, hideCaption: Bool, threadId: Int64?, localGroupingKey: Int64?) -> Signal<Outcome, NoError> {
         var copiedMedia: Media?
         var mediaSignal: Signal<MediaCopy, NoError> = .single(.noMedia)
         var hasUncopyableMedia = false
@@ -156,14 +152,6 @@ public enum GGForwardCopy {
             text = ""
             entities = []
         }
-        if addsAttribution, let attribution = GGForwardCopy.attribution(message) {
-            let shift = (attribution.text as NSString).length + 2
-            entities = entities.map { entity in
-                return MessageTextEntity(range: (entity.range.lowerBound + shift) ..< (entity.range.upperBound + shift), type: entity.type)
-            }
-            entities.insert(attribution.entity, at: 0)
-            text = attribution.text + "\n\n" + text
-        }
         let finalText = text
         let finalEntities = entities
 
@@ -187,38 +175,6 @@ public enum GGForwardCopy {
                 attributes.append(TextEntitiesMessageAttribute(entities: finalEntities))
             }
             return .message(.message(text: finalText, attributes: attributes, inlineStickers: [:], mediaReference: media.flatMap { AnyMediaReference.standalone(media: $0) }, threadId: threadId, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: localGroupingKey, correlationId: nil, bubbleUpEmojiOrStickersets: []))
-        }
-    }
-
-    private struct Attribution {
-        let text: String
-        let entity: MessageTextEntity
-    }
-
-    /// «From …» as a link to the author (a mention entity, never «@» typed into the text).
-    private static func attribution(_ message: Message) -> Attribution? {
-        let author: Peer?
-        if let forwardInfo = message.forwardInfo {
-            author = forwardInfo.author ?? forwardInfo.source
-        } else if let channel = message.peers[message.id.peerId] as? TelegramChannel, case .broadcast = channel.info {
-            author = channel
-        } else {
-            author = message.author
-        }
-        guard let author else {
-            return nil
-        }
-        let title = author.debugDisplayTitle
-        if title.isEmpty {
-            return nil
-        }
-        let range = 0 ..< (title as NSString).length
-        if author is TelegramUser {
-            return Attribution(text: title, entity: MessageTextEntity(range: range, type: .TextMention(peerId: author.id)))
-        } else if let addressName = author.addressName, !addressName.isEmpty {
-            return Attribution(text: title, entity: MessageTextEntity(range: range, type: .TextUrl(url: "https://t.me/\(addressName)")))
-        } else {
-            return Attribution(text: title, entity: MessageTextEntity(range: range, type: .Bold))
         }
     }
 

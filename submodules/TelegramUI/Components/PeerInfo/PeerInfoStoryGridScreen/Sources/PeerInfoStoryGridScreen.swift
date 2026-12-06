@@ -87,8 +87,8 @@ final class PeerInfoStoryGridScreenComponent: Component {
             self.selectionStateDisposable?.dispose()
         }
         
-        func morePressed(source: ContextReferenceContentNode) {
-            guard let component = self.component, let controller = self.environment?.controller(), let pane = self.paneNode else {
+        func morePressed(source: UIView) {
+            guard let component = self.component, let controller = self.environment?.controller(), self.paneNode != nil else {
                 return
             }
 
@@ -135,34 +135,7 @@ final class PeerInfoStoryGridScreenComponent: Component {
                     
                     paneNode.clearSelection()
                 })))
-            } else if let paneNode = self.paneNode {
-                if !paneNode.isEmpty {
-                    var recurseGenerateAction: ((Bool) -> ContextMenuActionItem)?
-                    let generateAction: (Bool) -> ContextMenuActionItem = { [weak pane] isZoomIn in
-                        let nextZoomLevel = isZoomIn ? pane?.availableZoomLevels().increment : pane?.availableZoomLevels().decrement
-                        let canZoom: Bool = nextZoomLevel != nil
-                        
-                        return ContextMenuActionItem(id: isZoomIn ? 0 : 1, text: isZoomIn ? strings.SharedMedia_ZoomIn : strings.SharedMedia_ZoomOut, textColor: canZoom ? .primary : .disabled, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: isZoomIn ? "Chat/Context Menu/ZoomIn" : "Chat/Context Menu/ZoomOut"), color: canZoom ? theme.contextMenu.primaryColor : theme.contextMenu.primaryColor.withMultipliedAlpha(0.4))
-                        }, action: canZoom ? { action in
-                            guard let pane = pane, let zoomLevel = isZoomIn ? pane.availableZoomLevels().increment : pane.availableZoomLevels().decrement else {
-                                return
-                            }
-                            pane.updateZoomLevel(level: zoomLevel)
-                            if let recurseGenerateAction = recurseGenerateAction {
-                                action.updateAction(0, recurseGenerateAction(true))
-                                action.updateAction(1, recurseGenerateAction(false))
-                            }
-                        } : nil)
-                    }
-                    recurseGenerateAction = { isZoomIn in
-                        return generateAction(isZoomIn)
-                    }
-                    
-                    items.append(.action(generateAction(true)))
-                    items.append(.action(generateAction(false)))
-                }
-                
+            } else if self.paneNode != nil {
                 if component.peerId == component.context.account.peerId, case .saved = component.scope {
                     var ignoreNextActions = false
                     items.append(.action(ContextMenuActionItem(text: presentationData.strings.StoryList_ContextShowArchive, icon: { theme in
@@ -201,7 +174,7 @@ final class PeerInfoStoryGridScreenComponent: Component {
                 }
             }
 
-            let contextController = makeContextController(presentationData: presentationData, source: .reference(PeerInfoContextReferenceContentSource(controller: controller, sourceNode: source)), items: .single(ContextController.Items(content: .list(items))), gesture: nil)
+            let contextController = makeContextController(presentationData: presentationData, source: .reference(PeerInfoContextReferenceContentSource(controller: controller, sourceView: source)), items: .single(ContextController.Items(content: .list(items))), gesture: nil)
             contextController.passthroughTouchEvent = { [weak self] sourceView, point in
                 guard let self else {
                     return .ignore
@@ -378,6 +351,7 @@ final class PeerInfoStoryGridScreenComponent: Component {
                         label: nil,
                         isEnabled: buttonIsEnabled,
                         insets: UIEdgeInsets(top: 0.0, left: sideInset + selectionPanelSideInsets.left, bottom: environment.safeInsets.bottom, right: sideInset + selectionPanelSideInsets.right),
+                        backgroundColor: environment.theme.list.plainBackgroundColor,
                         action: { [weak self] in
                             guard let self, let component = self.component, let environment = self.environment else {
                                 return
@@ -716,12 +690,9 @@ public class PeerInfoStoryGridScreen: ViewControllerComponentContainer {
                 }
                 self.titleView?.titleContent = .custom(title: [ChatTitleContent.TitleTextItem(id: AnyHashable(0), content: .text(title))], subtitle: nil, isEnabled: false)
                 
-                var hasMenu = false
-                if componentView.selectedCount != 0 {
-                    hasMenu = true
-                } else if let paneNode = componentView.paneNode, !paneNode.isEmpty {
-                    hasMenu = true
-                }
+                // The archive's menu holds only the selection's actions since its zoom items went (2026-11-16): with nothing
+                // selected there is no menu.
+                let hasMenu = componentView.selectedCount != 0
                 
                 if hasMenu {
                     self.navigationItem.setRightBarButton(self.moreBarButtonItem, animated: false)
@@ -739,7 +710,7 @@ public class PeerInfoStoryGridScreen: ViewControllerComponentContainer {
         guard let moreBarButton = self.moreBarButton else {
             return
         }
-        componentView.morePressed(source: moreBarButton.referenceNode)
+        componentView.morePressed(source: self.navigationBar?.navigationButtonContextContainer(sourceView: moreBarButton.referenceNode.view) ?? moreBarButton.referenceNode.view)
     }
     
     @objc private func donePressed() {
@@ -759,14 +730,14 @@ public class PeerInfoStoryGridScreen: ViewControllerComponentContainer {
 
 private final class PeerInfoContextReferenceContentSource: ContextReferenceContentSource {
     private let controller: ViewController
-    private let sourceNode: ContextReferenceContentNode
+    private let sourceView: UIView
     
-    init(controller: ViewController, sourceNode: ContextReferenceContentNode) {
+    init(controller: ViewController, sourceView: UIView) {
         self.controller = controller
-        self.sourceNode = sourceNode
+        self.sourceView = sourceView
     }
     
     func transitionInfo() -> ContextControllerReferenceViewInfo? {
-        return ContextControllerReferenceViewInfo(referenceView: self.sourceNode.view, contentAreaInScreenSpace: mainWindowScreenBounds)
+        return ContextControllerReferenceViewInfo(referenceView: self.sourceView, contentAreaInScreenSpace: mainWindowScreenBounds)
     }
 }

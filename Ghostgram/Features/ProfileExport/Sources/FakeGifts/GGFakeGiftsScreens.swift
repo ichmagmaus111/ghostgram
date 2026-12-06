@@ -33,7 +33,8 @@ enum GGFakeGiftsMenu {
             subtitle: { GGStrings.FakeGifts.Menu.listInfo },
             icon: .bundle("Chat/Context Menu/Gift"),
             kind: .action({ context in
-                context.push(ggMakeFakeGiftsListScreen(context: context.context))
+                // Tiles like the profile's «Gifts» tab, with the catalog behind «Добавить».
+                context.push(GGFakeGiftsGridController(context: context.context))
             }),
             isVisible: { _ in GGFakeGiftsSettings.isEnabled.value },
             searchKeywords: { [GGStrings.FakeGifts.Menu.keywords] },

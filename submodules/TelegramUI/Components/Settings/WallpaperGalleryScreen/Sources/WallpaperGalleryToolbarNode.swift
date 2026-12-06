@@ -1,5 +1,4 @@
 import Foundation
-import LottieSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -82,7 +81,7 @@ public final class WallpaperGalleryToolbarNode: ASDisplayNode, WallpaperGalleryT
             self.doneButtonSolidTitleNode.displaysAsynchronously = false
             self.doneButtonSolidTitleNode.isUserInteractionEnabled = false
 
-            self.animationNode = SimpleAnimationNode(animationName: "premium_unlock", size: CGSize(width: 30.0, height: 30.0), lottieSettings: .noAccountFallback)
+            self.animationNode = SimpleAnimationNode(animationName: "premium_unlock", size: CGSize(width: 30.0, height: 30.0))
             self.animationNode.customColor = .white
             self.animationNode.isHidden = true
 
@@ -101,11 +100,13 @@ public final class WallpaperGalleryToolbarNode: ASDisplayNode, WallpaperGalleryT
             self.doneButtonBackgroundNode.contentView.addSubview(self.doneButton.view)
 
             self.doneButton.addTarget(self, action: #selector(self.pressed), forControlEvents: .touchUpInside)
+            self.doneButton.accessibilityTraits = .button
         }
 
         func setEnabled(_ enabled: Bool) {
             self.doneButton.alpha = enabled ? 1.0 : 0.4
             self.doneButton.isUserInteractionEnabled = enabled
+            self.doneButton.accessibilityTraits = enabled ? .button : [.button, .notEnabled]
         }
 
         private var isSolid = false
@@ -122,7 +123,10 @@ public final class WallpaperGalleryToolbarNode: ASDisplayNode, WallpaperGalleryT
         }
 
         func updateTitle(_ title: String, theme: PresentationTheme) {
-            self.doneButtonTitleNode.attributedText = NSAttributedString(string: title, font: Font.semibold(17.0), textColor: self.dark ? .white : .black)
+            // VoiceOver: the button reads its title (the title nodes are text, which VoiceOver does not reach).
+            self.doneButton.accessibilityLabel = title
+            self.doneButton.accessibilityElementsHidden = title.isEmpty
+            self.doneButtonTitleNode.attributedText = NSAttributedString(string: title, font: Font.semibold(17.0), textColor: WallpaperControlsGlass.foregroundColor(isDark: self.dark))
 
             self.doneButtonSolidBackgroundNode.backgroundColor = theme.list.itemCheckColors.fillColor
             self.doneButtonSolidTitleNode.attributedText = NSAttributedString(string: title, font: Font.semibold(17.0), textColor: theme.list.itemCheckColors.foregroundColor)
@@ -196,6 +200,9 @@ public final class WallpaperGalleryToolbarNode: ASDisplayNode, WallpaperGalleryT
             didSet {
                 if self.dark != oldValue {
                     self.doneButtonBackgroundNode.isDark = self.dark
+                    if let title = self.doneButtonTitleNode.attributedText?.string {
+                        self.doneButtonTitleNode.attributedText = NSAttributedString(string: title, font: Font.semibold(17.0), textColor: WallpaperControlsGlass.foregroundColor(isDark: self.dark))
+                    }
                 }
             }
         }
@@ -338,6 +345,7 @@ public final class WallpaperGalleryToolbarNode: ASDisplayNode, WallpaperGalleryT
         }
         transition.updateAlpha(node: self.applyForBothButton, alpha: showApplyForBothButton ? 1.0 : 0.0)
         self.applyForBothButton.isUserInteractionEnabled = showApplyForBothButton
+        self.applyForBothButton.accessibilityElementsHidden = !showApplyForBothButton
 
         self.applyButton.frame = applyFrame
         self.applyButton.updateSize(applyFrame.size)
@@ -432,7 +440,9 @@ public final class WallpaperGalleryOldToolbarNode: ASDisplayNode, WallpaperGalle
         let cancelFrame = CGRect(x: sideInset + stripInsets.left, y: buttonY, width: buttonWidth, height: buttonHeight)
         let doneFrame = CGRect(x: cancelFrame.maxX + spacing, y: buttonY, width: max(1.0, size.width - sideInset - stripInsets.right - cancelFrame.maxX - spacing), height: buttonHeight)
 
-        let glassColor = UIColor(white: 1.0, alpha: 0.0)
+        // ButtonComponent's `.actualGlass` takes its dark/light glass from this colour's brightness, so the clear
+        // colour carries the theme's appearance.
+        let glassColor = UIColor(white: self.theme.overallDarkAppearance ? 0.0 : 1.0, alpha: 0.0)
         let foregroundColor = self.theme.list.itemPrimaryTextColor
         let componentTransition = ComponentTransition(transition)
 

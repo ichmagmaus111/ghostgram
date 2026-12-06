@@ -96,6 +96,30 @@ enum GGAntiDeleteCapture {
         return kept
     }
 
+    /// `GGUpdateHooks.keptMessages`: the ids among `ids` already kept as deleted. Read-only. Only chats
+    /// that have kept messages are read, so a fill of an ordinary chat costs no message read.
+    static func keptMessages(transaction: Transaction, accountPeerId: PeerId?, ids: [MessageId]) -> Set<MessageId> {
+        let accountId = accountPeerId.flatMap(GGAccountHooks.accountId(forAccountPeerId:))
+        var kept = Set<MessageId>()
+        var checkedPeers: [PeerId: Bool] = [:]
+        for id in ids {
+            let mayHave: Bool
+            if let value = checkedPeers[id.peerId] {
+                mayHave = value
+            } else {
+                mayHave = GGAntiDeleteAccounts.shared.mayHaveKeptMessages(account: accountId, peerId: id.peerId)
+                checkedPeers[id.peerId] = mayHave
+            }
+            if !mayHave {
+                continue
+            }
+            if let message = transaction.getMessage(id), message.ggIsDeleted {
+                kept.insert(id)
+            }
+        }
+        return kept
+    }
+
     // MARK: Cleared history
 
     /// `GGUpdateHooks.historyWillBeCleared`: «clear up to N» from the server, or a secret chat

@@ -11,7 +11,7 @@
   "sending.menu.autoQuoteInfo": "يقتبس الرد نص الرسالة مباشرة",
   "sending.menu.autoQuoteSkipComments": "ما عدا التعليقات",
   "sending.menu.hideSendAs": "إخفاء «إرسال باسم»",
-  "sending.menu.hyperlink": "انتحال الروابط التشعبية",
+  "sending.menu.hyperlink": "رابط الملف الشخصي في النص",
   "sending.menu.hyperlinkInfo": "يصبح النص رابطًا إلى الملف الشخصي المختار؛ ولا تُمسّ الروابط والشيفرة البرمجية",
   "sending.menu.hyperlinkTarget": "الملف الشخصي المرتبط",
   "sending.menu.hyperlinkTargetNone": "غير محدد",

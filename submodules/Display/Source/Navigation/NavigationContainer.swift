@@ -1048,6 +1048,9 @@ public final class NavigationContainer: ASDisplayNode, ASGestureRecognizerDelega
             self.syncKeyboard(leftEdge: childFrame.minX, transition: transition)
         }
         if child.layout != updatedLayout {
+            if case .tablet = updatedLayout.deviceMetrics.type, child.layout.inputHeight != updatedLayout.inputHeight {
+                keyboardFrameLog("NavigationContainer \(type(of: child.value)) width=\(updatedLayout.size.width) inputHeight=\(String(describing: updatedLayout.inputHeight)) of \(String(describing: layout.inputHeight))")
+            }
             child.layout = updatedLayout
             child.value.containerLayoutUpdated(updatedLayout, transition: transition)
         }
@@ -1158,6 +1161,15 @@ public final class NavigationContainer: ASDisplayNode, ASGestureRecognizerDelega
         }
     }
 
+    /// A push or pop's bar part ends now, whether its screens still slide or only its glass still animates: each bar's
+    /// content goes back to its bar, the glass hands over. An expansion's bars belong to its card and stay.
+    func endNavigationBarTransitionNow() {
+        if let coordinator = self.state.transition?.coordinator, !coordinator.isExpansion {
+            coordinator.endNavigationBarTransition(lingering: false)
+        }
+        self.endLingeringNavigationBarTransition()
+    }
+
     /// The lingering glass hands over to its bar at once.
     func endLingeringNavigationBarTransition() {
         if let layer = self.lingeringNavigationBarTransitionLayer {
@@ -1180,6 +1192,11 @@ public final class NavigationContainer: ASDisplayNode, ASGestureRecognizerDelega
     }
 
     // Tests.
+    /// A transition that expands a screen out of another, or closes it back into it, is running.
+    var isRunningExpansionTransition: Bool {
+        return self.state.transition?.coordinator.isExpansion ?? false
+    }
+
     var transitionCoordinatorForTesting: NavigationTransitionCoordinator? {
         return self.state.transition?.coordinator
     }

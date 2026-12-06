@@ -3,6 +3,7 @@ import PasscodeUI
 import LocalAuthentication
 import Foundation
 import SwiftSignalKit
+import TelegramAudio
 import UIKit
 import TelegramCore
 import Display
@@ -25,13 +26,15 @@ import MultiAnimationRenderer
 import DCTAnimationCacheImpl
 import DCTMultiAnimationRendererImpl
 import AppBundle
-import LottieSettings
 import DirectMediaImageCache
 import WalletContext
 import WalletConnectScreen
 import AlertUI
 import MetalEngine
+import MessageWidget
 import GGHooks // GHOST: confirmation before an outgoing call (GGCallHooks)
+import ChatListV2Model
+import SettingsModel
 
 private final class DeviceSpecificContactImportContext {
     let disposable = MetaDisposable()
@@ -117,7 +120,16 @@ private final class DeviceSpecificContactImportContexts {
     }
 }
 
+/// One account's widget switches from its app configuration (read once per configuration: `getAppConfigValue` is
+/// expensive), through MessageWidget's one builder, which its tests use too.
+private func messageWidgetSwitches(_ data: JSON?) -> MessageWidgetAppConfiguration.Switches {
+    return MessageWidgetAppConfiguration.Switches(lookup: { data?[$0] })
+}
+
 public final class AccountContextImpl: AccountContext {
+    /// This context's entry in the process-wide widget switches (`MessageWidgetAppConfiguration`).
+    private let messageWidgetSwitchesOwner = AnyHashable(UUID())
+
     public let sharedContextImpl: SharedAccountContextImpl
     public var sharedContext: SharedAccountContext {
         return self.sharedContextImpl
@@ -140,6 +152,7 @@ public final class AccountContextImpl: AccountContext {
     public let tonContext: StarsContext?
     public let walletContext: WalletContext?
     private let walletTonConnectDisposable = MetaDisposable()
+    private let widgetWalletDisposable = MetaDisposable()
     private let walletTonConnectDecisionDisposable = MetaDisposable()
     private var walletTonConnectState: WalletContext.TonConnectState?
     private var walletTonConnectController: ViewController?
@@ -169,14 +182,6 @@ public final class AccountContextImpl: AccountContext {
     
     public var currentAppConfiguration: Atomic<AppConfiguration>
     private let _appConfiguration = Promise<AppConfiguration>()
-
-    /// Resolved once and refreshed from the two subscriptions that feed it,
-    /// rather than recomputed per read: this is consulted on every animated
-    /// sticker and on every LottieComponent construction, and resolving it
-    /// copies the whole ExperimentalUISettings struct (retaining its string and
-    /// array fields) and hashes a dictionary key — far too much work to repeat
-    /// per playback.
-    private let cachedLottieRenderingSettings: Atomic<LottieRenderingSettings>
     public var appConfiguration: Signal<AppConfiguration, NoError> {
         return self._appConfiguration.get()
     }
@@ -315,7 +320,9 @@ public final class AccountContextImpl: AccountContext {
     
     public let imageCache: AnyObject?
     
-    public init(sharedContext: SharedAccountContextImpl, account: Account, limitsConfiguration: LimitsConfiguration, contentSettings: ContentSettings, appConfiguration: AppConfiguration, availableReplyColors: EngineAvailableColorOptions, availableProfileColors: EngineAvailableColorOptions, temp: Bool = false)
+    /// `premium`, the stored account peer's Premium status and the user limits for it, seeds `isPremium` and `userLimits`
+    /// until the account peer's subscription delivers them; without it they start as a non-Premium account's defaults.
+    public init(sharedContext: SharedAccountContextImpl, account: Account, limitsConfiguration: LimitsConfiguration, contentSettings: ContentSettings, appConfiguration: AppConfiguration, availableReplyColors: EngineAvailableColorOptions, availableProfileColors: EngineAvailableColorOptions, premium: (isPremium: Bool, userLimits: EngineConfiguration.UserLimits)? = nil, temp: Bool = false)
     {
         self.sharedContextImpl = sharedContext
         self.account = account
@@ -323,10 +330,10 @@ public final class AccountContextImpl: AccountContext {
         
         self.imageCache = DirectMediaImageCache(account: account)
         
-        self.userLimits = EngineConfiguration.UserLimits(UserLimitsConfiguration.defaultValue)
+        self.userLimits = premium?.userLimits ?? EngineConfiguration.UserLimits(UserLimitsConfiguration.defaultValue)
         self.peerNameColors = PeerNameColors.with(availableReplyColors: availableReplyColors, availableProfileColors: availableProfileColors)
         self.audioTranscriptionTrial = AudioTranscription.TrialState.defaultValue
-        self.isPremium = false
+        self.isPremium = premium?.isPremium ?? false
         self.isFrozen = false
         
         self.downloadedMediaStoreManager = DownloadedMediaStoreManagerImpl(postbox: account.postbox, accountManager: sharedContext.accountManager)
@@ -395,6 +402,8 @@ public final class AccountContextImpl: AccountContext {
         })
         self.animationRenderer = DCTMultiAnimationRendererImpl()
         (self.animationRenderer as? DCTMultiAnimationRendererImpl)?.useYuvA = sharedContext.immediateExperimentalUISettings.compressedEmojiCache
+        MessageWidgetIsolation.usesExtension = sharedContext.immediateExperimentalUISettings.widgetsInExtension
+        MessageWidgetEngine.debugOverride = MessageWidgetEngine.Override(rawValue: sharedContext.immediateExperimentalUISettings.widgetEngine) ?? .server
         
         let updatedLimitsConfiguration = self.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.ApplicationSpecificPreference(key: PreferencesKeys.limitsConfiguration))
         |> map { preferences -> LimitsConfiguration in
@@ -422,26 +431,54 @@ public final class AccountContextImpl: AccountContext {
         
         let updatedAppConfiguration = getAppConfiguration(engine: self.engine)
         self.currentAppConfiguration = Atomic(value: appConfiguration)
-        self.cachedLottieRenderingSettings = Atomic(value: AccountContextImpl.resolveLottieRenderingSettings(
-            appConfiguration: appConfiguration,
-            experimentalSettings: sharedContext.immediateExperimentalUISettings
-        ))
         self._appConfiguration.set(.single(appConfiguration) |> then(updatedAppConfiguration))
+        // The widget switches are process-wide and the configuration is this account's: each live account sets its own,
+        // the strictest applies, and a temporary context sets none (its default configuration turned isolation off).
+        MessageWidgetIsolationLog.appLogger = { line in
+            Logger.shared.log("MessageWidget", line)
+        }
+        let messageWidgetSwitchesOwner = self.messageWidgetSwitchesOwner
+        if !temp {
+            MessageWidgetAppConfiguration.set(messageWidgetSwitches(appConfiguration.data), owner: messageWidgetSwitchesOwner)
+        }
                 
         let currentAppConfiguration = self.currentAppConfiguration
-        let cachedLottieRenderingSettings = self.cachedLottieRenderingSettings
-        let lottieSharedContext = sharedContext
         self.appConfigurationDisposable = (self._appConfiguration.get()
         |> deliverOnMainQueue).start(next: { value in
             let _ = currentAppConfiguration.swap(value)
-            let _ = cachedLottieRenderingSettings.swap(AccountContextImpl.resolveLottieRenderingSettings(
-                appConfiguration: value,
-                experimentalSettings: lottieSharedContext.immediateExperimentalUISettings
-            ))
             
             // Switches off the on-disk archive of compiled Metal pipelines (now, and on later launches until the key
             // is removed); pipelines are then compiled on first use as before.
             MetalEngine.shared.pipelineCache.setArchiveDisabled(value.data?["ios_killswitch_disable_metal_pipeline_cache"] != nil)
+
+            // The concurrent audio session's killswitch, for the next launch: the session is chosen before any
+            // configuration loads (`ConcurrentAudioSessionSwitch`). A test-server account's configuration is not
+            // production's, and a fresh store's default configuration states nothing.
+            if !temp, !account.testingEnvironment, let killswitch = ConcurrentAudioSessionSwitch.serverKillswitch(hasServerConfiguration: value.data != nil, appConfigurationValue: { key in
+                return value.data?[key]
+            }) {
+                ConcurrentAudioSessionSwitch.rememberKillswitch(killswitch)
+            }
+            
+            // Chat list v2's killswitch as this account's server stated it, for the launch after a login or Clear
+            // Database, whose configuration is the default until the server's arrives (`ChatListV2SwitchMemory`). A
+            // test-server account's configuration is not production's, so it is not remembered.
+            if !temp, !account.testingEnvironment, let killswitch = ChatListV2Switch.serverKillswitch(hasServerConfiguration: value.data != nil, appConfigurationValue: { key in
+                return value.data?[key]
+            }) {
+                ChatListV2SwitchMemory().remember(killswitch, accountId: account.id.int64)
+            }
+            // Settings v2's killswitch, kept the same way (`SettingsV2SwitchMemory`).
+            if !temp, !account.testingEnvironment, let killswitch = SettingsV2Switch.serverKillswitch(hasServerConfiguration: value.data != nil, appConfigurationValue: { key in
+                return value.data?[key]
+            }) {
+                SettingsV2SwitchMemory().remember(killswitch, accountId: account.id.int64)
+            }
+            
+            // Read here once per configuration: bubble layout reads the flags on every pass, on any thread.
+            if !temp {
+                MessageWidgetAppConfiguration.set(messageWidgetSwitches(value.data), owner: messageWidgetSwitchesOwner)
+            }
             
             guard let data = appConfiguration.data else {
                 return
@@ -638,11 +675,9 @@ public final class AccountContextImpl: AccountContext {
                 return
             }
             (self.animationRenderer as? DCTMultiAnimationRendererImpl)?.useYuvA = settings.compressedEmojiCache
-
-            let _ = self.cachedLottieRenderingSettings.swap(AccountContextImpl.resolveLottieRenderingSettings(
-                appConfiguration: self.currentAppConfiguration.with { $0 },
-                experimentalSettings: settings
-            ))
+            // Debug Settings ▸ "Widgets in the runtime extension": widgets booted from now on.
+            MessageWidgetIsolation.usesExtension = settings.widgetsInExtension
+            MessageWidgetEngine.debugOverride = MessageWidgetEngine.Override(rawValue: settings.widgetEngine) ?? .server
         })
 
         self.twoStepAuthData.set(
@@ -658,6 +693,17 @@ public final class AccountContextImpl: AccountContext {
 
         if let walletContext = self.walletContext {
             self.account.walletTransferTasksRunning.set(walletContext.hasTransferBackgroundTasks)
+            // widget-sandbox v0.5.0 (sdk-v1 §5.13): message widgets get the wallet where it is available to this user
+            // (wallet_available) and this device can sign for it (the user's call of 2026-10-30).
+            let widgetWalletAccountId = self.account.peerId.id._internalGetInt64Value()
+            let widgetWalletOwner = ObjectIdentifier(self)
+            self.widgetWalletDisposable.set((combineLatest(
+                self._appConfiguration.get() |> map { WalletConfiguration.with(appConfiguration: $0).isAvailable } |> distinctUntilChanged,
+                walletContext.widgetWalletReady
+            )
+            |> deliverOnMainQueue).start(next: { isAvailable, isReady in
+                MessageWidgetWalletAvailability.set(isAvailable && isReady, accountId: widgetWalletAccountId, owner: widgetWalletOwner)
+            }))
             self.walletTonConnectDisposable.set((walletContext.tonConnectState
             |> deliverOnMainQueue).start(next: { [weak self] state in
                 self?.updateWalletTonConnectPresentation(state)
@@ -691,10 +737,15 @@ public final class AccountContextImpl: AccountContext {
     }
 
     deinit {
+        MessageWidgetAppConfiguration.set(nil, owner: self.messageWidgetSwitchesOwner)
         if self.walletContext != nil {
             self.account.walletTransferTasksRunning.set(.single(false))
         }
         self.walletTonConnectDisposable.dispose()
+        self.widgetWalletDisposable.dispose()
+        if self.walletContext != nil {
+            MessageWidgetWalletAvailability.release(accountId: self.account.peerId.id._internalGetInt64Value(), owner: ObjectIdentifier(self))
+        }
         self.walletTonConnectDecisionDisposable.dispose()
         self.limitsConfigurationDisposable?.dispose()
         self.managedAppSpecificContactsDisposable?.dispose()
@@ -1090,24 +1141,6 @@ public final class AccountContextImpl: AccountContext {
         }
         return nil
     }
-
-    public var lottieRenderingSettings: LottieRenderingSettings {
-        return self.cachedLottieRenderingSettings.with { $0 }
-    }
-
-    fileprivate static func resolveLottieRenderingSettings(appConfiguration: AppConfiguration, experimentalSettings: ExperimentalUISettings) -> LottieRenderingSettings {
-        // Default on; the server can roll it back and outranks the debug switch,
-        // because the point of a killswitch is that setting it guarantees no
-        // tlottie in the field. The device-local opt-out is the switch itself.
-        var backend: LottieBackend = .tlottie
-        if experimentalSettings.forceRLottieBackend {
-            backend = .rlottie
-        }
-        if let data = appConfiguration.data, data["ios_killswitch_disable_tlottie"] != nil {
-            backend = .rlottie
-        }
-        return LottieRenderingSettings(backend: backend)
-    }
 }
 
 private func chatLocationContext(holder: Atomic<ChatLocationContextHolder?>, account: Account, data: ChatReplyThreadMessage) -> ReplyThreadHistoryContext {
@@ -1198,6 +1231,22 @@ private func loadCountryCodes() -> [Country] {
     return result
 }
 
+private func tonConnectFailureText(_ failure: TonConnectFailure, strings: PresentationStrings) -> String {
+    switch failure {
+    case .unavailable: return strings.Wallet_TonConnect_Error_Unavailable
+    case .invalidLink: return strings.Wallet_TonConnect_Error_InvalidLink
+    case .conflictingLink: return strings.Wallet_TonConnect_Error_ConflictingLink
+    case .invalidManifest: return strings.Wallet_TonConnect_Error_InvalidManifest
+    case .wrongNetwork: return strings.Wallet_TonConnect_Error_WrongNetwork
+    case .bridgeUnavailable: return strings.Wallet_TonConnect_Error_BridgeUnavailable
+    case .outcomeUnknown: return strings.Wallet_TonConnect_Error_OutcomeUnknown
+    case .keyMismatch: return strings.Wallet_TonConnect_Error_KeyMismatch
+    case .expired: return strings.Wallet_TonConnect_Error_Expired
+    case .handledElsewhere: return strings.Wallet_TonConnect_Error_HandledElsewhere
+    case .insufficientBalance: return strings.Wallet_TonConnect_Error_InsufficientBalance
+    }
+}
+
 private extension AccountContextImpl {
     func dismissWalletTonConnectController() {
         let controller = self.walletTonConnectController
@@ -1235,14 +1284,17 @@ private extension AccountContextImpl {
                     TextAlertAction(type: .genericAction, title: strings.Common_Cancel, action: {
                         walletContext.closeTonConnectPresentation(id: requestId)
                     }),
-                    TextAlertAction(type: .defaultAction, title: "Retry", action: {
+                    TextAlertAction(type: .defaultAction, title: strings.Wallet_Retry, action: {
                         walletContext.retryTonConnectRequest(id: requestId)
                     })
                 ]
             } else {
-                actions = [TextAlertAction(type: .defaultAction, title: strings.Common_OK, action: {})]
+                let diagnosticId = diagnostic.id
+                actions = [TextAlertAction(type: .defaultAction, title: strings.Common_OK, action: { [weak self] in
+                    self?.walletContext?.dismissTonConnectDiagnostic(id: diagnosticId)
+                })]
             }
-            let controller = textAlertController(context: self, title: nil, text: diagnostic.failure.message,
+            let controller = textAlertController(context: self, title: nil, text: tonConnectFailureText(diagnostic.failure, strings: strings),
                 actions: actions, dismissOnOutsideTap: diagnostic.requestId == nil)
             self.walletTonConnectDiagnosticController = controller
             self.sharedContext.presentGlobalController(controller, nil)

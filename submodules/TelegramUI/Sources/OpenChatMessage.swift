@@ -236,8 +236,7 @@ func openChatMessageImpl(_ params: OpenChatMessageParams) -> Bool {
                 params.dismissInput()
                 let presentationData = params.context.sharedContext.currentPresentationData.with { $0 }
                 if immediateShare {
-                    let controller = params.context.sharedContext.makeShareScreen(context: params.context, params: ShareControllerParams(subject: .media(.standalone(media: file), nil), immediateExternalShare: true))
-                    params.present(controller, nil, .window(.root))
+                    params.context.sharedContext.presentExternalShare(context: params.context, subject: .media(.standalone(media: file), nil), shareAsLink: false)
                 } else if let rootController = params.navigationController?.view.window?.rootViewController {
                     let proceed = {
                         let canShare = !params.message.isCopyProtected() && !params.copyProtected
@@ -388,8 +387,6 @@ func openChatMessageImpl(_ params: OpenChatMessageParams) -> Bool {
 
                 let _ = (gallery
                 |> deliverOnMainQueue).startStandalone(next: { gallery in
-                    params.blockInteraction.set(.single(false))
-                    
                     gallery.centralItemUpdated = { messageId in
                         params.centralItemUpdated?(messageId)
                     }
@@ -407,6 +404,16 @@ func openChatMessageImpl(_ params: OpenChatMessageParams) -> Bool {
                     }
                     
                     params.present(gallery, arguments, presentInCurrent ? .current : .window(.root))
+                    
+                    // The presentation shows the gallery once it is ready (its first item loaded, or after 2 s), and
+                    // until then the media can be tapped again: interaction stays blocked until it is on screen.
+                    let _ = (gallery.ready.get()
+                    |> filter { $0 }
+                    |> take(1)
+                    |> timeout(2.0, queue: Queue.mainQueue(), alternate: .single(true))
+                    |> deliverOnMainQueue).startStandalone(next: { _ in
+                        params.blockInteraction.set(.single(false))
+                    })
                 })
                 return true
             case let .secretGallery(gallery):

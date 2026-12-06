@@ -19,6 +19,7 @@ public enum GGInterfaceModule {
         GGInputBarEditor.register()
         GGQuickButtonsFeature.register()
         GGCustomReactions.register()
+        GGMessageMenuOrder.register()
         GGIconPackResolver.shared.register()
         GGIconPackStorage.shared.migrateLegacyPacksIfNeeded()
         GGIslandBadge.shared.register()

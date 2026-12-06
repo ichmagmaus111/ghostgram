@@ -23,7 +23,6 @@ import BundleIconComponent
 import EdgeEffect
 import MultilineTextComponent
 import GlassBackgroundComponent
-import Weather
 
 func getLocation(from message: EngineMessage) -> TelegramMediaMap? {
     if let poll = message.media.first(where: { $0 is TelegramMediaPoll } ) as? TelegramMediaPoll, let map = poll.attachedMedia as? TelegramMediaMap {
@@ -296,7 +295,6 @@ final class LocationViewControllerNode: ViewControllerTracingNode, CLLocationMan
     private var enqueuedTransitions: [LocationViewTransaction] = []
     
     private var disposable: Disposable?
-    private let weatherDisposable = MetaDisposable()
     private var state: LocationViewState
     private let statePromise: Promise<LocationViewState>
     
@@ -476,6 +474,7 @@ final class LocationViewControllerNode: ViewControllerTracingNode, CLLocationMan
                 var annotations: [LocationPinAnnotation] = []
                 var userAnnotation: LocationPinAnnotation? = nil
                 var effectiveLiveLocations: [EngineMessage] = liveLocations
+                var initialCoordinate = location.coordinate
                 
                 let currentTime = Int32(CFAbsoluteTimeGetCurrent() + kCFAbsoluteTimeIntervalSince1970)
                 
@@ -548,18 +547,27 @@ final class LocationViewControllerNode: ViewControllerTracingNode, CLLocationMan
                     
                     var sortedLiveLocations: [EngineMessage] = []
                     
-                    var effectiveSubject: EngineMessage?
-                    for message in effectiveLiveLocations {
-                        if message.id == subject.id {
-                            effectiveSubject = message
-                        } else {
+                    var liveLocationsAndSubject = effectiveLiveLocations
+                    if !liveLocationsAndSubject.contains(where: { $0.id == subject.id }) {
+                        liveLocationsAndSubject.insert(subject, at: 0)
+                    }
+                    // Only each person's newest live location is shown (one from a phone they no longer use never
+                    // expires); the one shown for the subject's author goes first.
+                    let newestLiveLocations = newestLiveLocationPerAuthor(liveLocationsAndSubject)
+                    var effectiveSubject = newestLiveLocations.first(where: { $0.id == subject.id })
+                    if effectiveSubject == nil, case let .user(subjectAuthor) = subject.author {
+                        effectiveSubject = newestLiveLocations.first(where: { $0.author?.id == subjectAuthor.id })
+                    }
+                    for message in newestLiveLocations {
+                        if message.id != effectiveSubject?.id {
                             sortedLiveLocations.append(message)
                         }
                     }
-                    if let effectiveSubject = effectiveSubject {
+                    if let effectiveSubject {
                         sortedLiveLocations.insert(effectiveSubject, at: 0)
-                    } else {
-                        sortedLiveLocations.insert(subject, at: 0)
+                        if effectiveSubject.id != subject.id, let effectiveLocation = getLocation(from: effectiveSubject) {
+                            initialCoordinate = effectiveLocation.coordinate
+                        }
                     }
                     effectiveLiveLocations = sortedLiveLocations
                 }
@@ -707,7 +715,7 @@ final class LocationViewControllerNode: ViewControllerTracingNode, CLLocationMan
                 switch state.selectedLocation {
                     case .initial:
                         if previousState?.selectedLocation != .initial {
-                            strongSelf.headerNode.mapNode.setMapCenter(coordinate: location.coordinate, span: LocationMapNode.viewMapSpan, animated: previousState != nil)
+                            strongSelf.headerNode.mapNode.setMapCenter(coordinate: initialCoordinate, span: LocationMapNode.viewMapSpan, animated: previousState != nil)
                         }
                     case let .coordinate(coordinate, defaultSpan):
                         if let previousState = previousState, case let .coordinate(previousCoordinate, _) = previousState.selectedLocation, locationCoordinatesAreEqual(previousCoordinate, coordinate) {
@@ -821,15 +829,10 @@ final class LocationViewControllerNode: ViewControllerTracingNode, CLLocationMan
         
         self.locationManager.manager.startUpdatingHeading()
         self.locationManager.manager.delegate = self
-
-        if !self.isPreview, let location = getLocation(from: subject) {
-            self.requestWeatherData(coordinate: location.coordinate)
-        }
     }
     
     deinit {
         self.disposable?.dispose()
-        self.weatherDisposable.dispose()
         self.travelDisposables.dispose()
         self.locationManager.manager.stopUpdatingHeading()
     }
@@ -866,20 +869,6 @@ final class LocationViewControllerNode: ViewControllerTracingNode, CLLocationMan
     func updateState(_ f: (LocationViewState) -> LocationViewState) {
         self.state = f(self.state)
         self.statePromise.set(.single(self.state))
-    }
-
-    private func requestWeatherData(coordinate: CLLocationCoordinate2D) {
-        self.weatherDisposable.set((Weather.requestWeatherData(context: self.context, location: coordinate)
-        |> deliverOnMainQueue).start(next: { [weak self] weatherData in
-            guard let self else {
-                return
-            }
-            if let weatherData {
-                self.headerNode.updateWeatherData(context: self.context, emoji: weatherData.emoji, temperature: stringForTemperature(weatherData.temperature), animated: true)
-            } else {
-                self.headerNode.clearWeatherData(animated: true)
-            }
-        }))
     }
 
     func updateHeader(transition: ContainedViewLayoutTransition) {

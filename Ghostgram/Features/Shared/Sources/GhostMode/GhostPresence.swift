@@ -20,11 +20,18 @@ public final class GGGhostPresence {
         var windowUntil: Double = 0.0
         /// Chats an activity was actually sent to: only they get the "activity ended" update.
         var sentActivityPeers: Set<PeerId> = []
+        /// The resolved "online" the presence manager follows is true now.
+        var isOnline: Bool = false
+        /// When it last turned false after being true (unix time), 0 = not in this launch.
+        var lastOnlineAt: Double = 0.0
     }
 
     private let state = Atomic<[GGAccountID: AccountState]>(value: [:])
     private let revision = ValuePromise<Int>(0, ignoreRepeated: false)
     private let revisionCounter = Atomic<Int>(value: 0)
+    /// «Войти с призраком» was tapped and ghost mode is not on yet: no account goes online meanwhile
+    /// (a cold launch starts the presence before the quick action reaches an account).
+    private let launchShortcutHold = Atomic<Bool>(value: false)
 
     // Main queue only.
     private var windowTimers: [GGAccountID: SwiftSignalKit.Timer] = [:]
@@ -148,6 +155,9 @@ public final class GGGhostPresence {
 
     /// The value the account's presence manager should follow.
     public func resolvedOnline(_ upstream: Bool, account: GGAccountID) -> Bool {
+        if self.launchShortcutHold.with({ $0 }) {
+            return false
+        }
         if GGGhostPolicy.isFunctionOn(.online, account: account) {
             if let peerId = self.activeChat(account: account), !GGGhostPolicy.hides(.online, peerId: peerId, account: account) {
                 return upstream
@@ -173,5 +183,53 @@ public final class GGGhostPresence {
             return self.resolvedOnline(value, account: account)
         }
         |> distinctUntilChanged
+        |> afterNext { [weak self] value in
+            self?.noteResolvedOnline(value, account: account)
+        }
+    }
+
+    // MARK: What the account last showed (the «when?» button of Settings, OWN1108-B item 8)
+
+    private func noteResolvedOnline(_ value: Bool, account: GGAccountID) {
+        let now = Date().timeIntervalSince1970
+        let _ = self.state.modify { current in
+            var current = current
+            var accountState = current[account] ?? AccountState()
+            if accountState.isOnline && !value {
+                accountState.lastOnlineAt = now
+            }
+            accountState.isOnline = value
+            current[account] = accountState
+            return current
+        }
+    }
+
+    /// The account follows "online" right now (this launch, this device).
+    public func isShowingOnline(account: GGAccountID) -> Bool {
+        return self.state.with { $0[account]?.isOnline ?? false }
+    }
+
+    /// When Ghostgram last stopped showing the account online in this launch (unix time), nil if it did not.
+    public func lastOnlineSent(account: GGAccountID) -> Double? {
+        let value = self.state.with { $0[account]?.lastOnlineAt ?? 0.0 }
+        return value > 0.0 ? value : nil
+    }
+
+    // MARK: «Войти с призраком» (OWN1108-B item 4)
+
+    /// The quick action was tapped: no account goes online until `releaseLaunchShortcutHold()`.
+    public func holdForLaunchShortcut() {
+        let wasHeld = self.launchShortcutHold.swap(true)
+        if !wasHeld {
+            self.bump()
+        }
+    }
+
+    /// Ghost mode is on (or the action could not run): the presence follows the settings again.
+    public func releaseLaunchShortcutHold() {
+        let wasHeld = self.launchShortcutHold.swap(false)
+        if wasHeld {
+            self.bump()
+        }
     }
 }

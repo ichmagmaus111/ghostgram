@@ -197,6 +197,13 @@ func ggInterceptSendCurrentMessage(_ node: ChatControllerNode, proceed: @escapin
             node?.interfaceInteraction?.updateTextInputStateAndMode({ _, mode in
                 return (state, mode)
             })
+        },
+        isEditing: node.chatPresentationInterfaceState.interfaceState.editMessage != nil,
+        replyToMessageId: node.chatPresentationInterfaceState.interfaceState.replyMessageSubject?.messageId,
+        clearReply: { [weak node] in
+            node?.interfaceInteraction?.setupReplyMessage(nil, nil, { _, completion in
+                completion()
+            })
         }
     ), proceed: proceed)
 }

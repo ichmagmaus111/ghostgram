@@ -9,6 +9,19 @@ import EdgeEffect
 import ComponentFlow
 import ComponentDisplayAdapters
 
+private final class GalleryControllerNodeView: UITracingLayerView {
+    override var accessibilityElements: [Any]? {
+        get {
+            guard let node = self.asyncdisplaykit_node as? GalleryControllerNode else {
+                return super.accessibilityElements
+            }
+            return node.accessibilityOrderedSubviews(self.subviews)
+        } set(value) {
+            super.accessibilityElements = value
+        }
+    }
+}
+
 open class GalleryControllerNode: ASDisplayNode, ASScrollViewDelegate, ASGestureRecognizerDelegate {
     public enum CustomDismissType {
         case `default`
@@ -60,6 +73,21 @@ open class GalleryControllerNode: ASDisplayNode, ASScrollViewDelegate, ASGesture
         }
     }
     
+    /// VoiceOver: the navigation bar, then the title (author, date), then the page and its controls, then the footer.
+    /// The page is added first and the title after the footer, so UIKit's order would read the page before the bar and
+    /// the title last.
+    fileprivate func accessibilityOrderedSubviews(_ subviews: [UIView]) -> [Any] {
+        var elements: [UIView] = subviews.filter { !$0.isHidden && $0.alpha >= 0.01 && !$0.accessibilityElementsHidden }
+        var leading: [UIView] = []
+        if let navigationBarView = self.navigationBar?.view, let barIndex = elements.firstIndex(where: { $0 === navigationBarView }) {
+            leading.append(elements.remove(at: barIndex))
+        }
+        if let titleView = self.titleView, let titleIndex = elements.firstIndex(where: { $0 === titleView }) {
+            leading.append(elements.remove(at: titleIndex))
+        }
+        return leading + elements
+    }
+    
     public init(context: AccountContext, controllerInteraction: GalleryControllerInteraction, titleView: GalleryTitleView?, pageGap: CGFloat = 20.0, disableTapNavigation: Bool = false) {
         self.context = context
         self.backgroundNode = ASDisplayNode()
@@ -76,12 +104,16 @@ open class GalleryControllerNode: ASDisplayNode, ASScrollViewDelegate, ASGesture
         self.headerEdgeEffectView.isUserInteractionEnabled = false
 
         self.pager = GalleryPagerNode(pageGap: pageGap, disableTapNavigation: disableTapNavigation)
+        let accessibilityStrings = context.sharedContext.currentPresentationData.with { $0 }.strings
+        self.pager.accessibilityPageLabel = accessibilityStrings.VoiceOver_Common_Page
+        // No "N of M" value: the pager holds a window of the loaded items, not the whole album, so its count would mislead.
+        // The title above reads the item's author and date.
         self.footerNode = GalleryFooterNode(controllerInteraction: controllerInteraction)
         
         super.init()
         
         self.setViewBlock({
-            return UITracingLayerView()
+            return GalleryControllerNodeView()
         })
         
         self.pager.toggleControlsVisibility = { [weak self] in
@@ -291,6 +323,27 @@ open class GalleryControllerNode: ASDisplayNode, ASScrollViewDelegate, ASGesture
         self.view.disablesInteractiveTransitionGestureRecognizer = true
     }
     
+    /// The title view this gallery hosts (the media gallery's: its bar never takes it), at the size it reports, centred in
+    /// its band under the status bar.
+    private func layoutHostedTitleView(layout: ContainerViewLayout, navigationBarHeight: CGFloat, transition: ContainedViewLayoutTransition) {
+        guard let titleView = self.titleView, titleView.superview === self.view else {
+            return
+        }
+        // The navigation bar's own status height (compact beside iPhone Duo's status island, where the
+        // centered title also narrows on both sides so it stays clear of the island).
+        let titleStatusBarHeight: CGFloat = layout.navigationBarStatusBarHeight ?? 0.0
+        let titleHeight: CGFloat = navigationBarHeight - titleStatusBarHeight - 3.0
+        // Centered in the band between the side insets (iPhone Duo's side strip); with equal insets this
+        // is the full width's center.
+        let bandSize = CGSize(width: layout.size.width - layout.safeInsets.left - layout.safeInsets.right - (44.0 + 16.0 + 8.0) * 2.0 - layout.navigationBarTrailingButtonsInset * 2.0, height: titleHeight)
+        var band = CGRect(origin: CGPoint(x: floorToScreenPixels(layout.safeInsets.left + (layout.size.width - layout.safeInsets.left - layout.safeInsets.right - bandSize.width) * 0.5), y: titleStatusBarHeight + 4.0), size: bandSize)
+        if self.areControlsHidden {
+            band.origin.y -= navigationBarHeight
+        }
+        let titleSize = titleView.updateLayout(availableSize: band.size, transition: .immediate)
+        transition.updateFrame(view: titleView, frame: galleryHostedTitleFrame(band: band, titleSize: titleSize))
+    }
+
     open func containerLayoutUpdated(_ layout: ContainerViewLayout, navigationBarHeight: CGFloat, transition: ContainedViewLayoutTransition) {
         self.containerLayout = (navigationBarHeight, layout)
         
@@ -332,20 +385,17 @@ open class GalleryControllerNode: ASDisplayNode, ASScrollViewDelegate, ASGesture
             // placed here as well, it went back to the screen's centre on every layout and the bar slid it to its own
             // place again.
             if let titleView = self.titleView, titleView.superview === self.view {
-                
-                // The navigation bar's own status height (compact beside iPhone Duo's status island, where the
-                // centered title also narrows on both sides so it stays clear of the island).
-                let titleStatusBarHeight: CGFloat = layout.navigationBarStatusBarHeight ?? 0.0
-                let titleHeight: CGFloat = navigationBarHeight - titleStatusBarHeight - 3.0
-                // Centered in the band between the side insets (iPhone Duo's side strip); with equal insets this
-                // is the full width's center.
-                let titleSize = CGSize(width: layout.size.width - layout.safeInsets.left - layout.safeInsets.right - (44.0 + 16.0 + 8.0) * 2.0 - layout.navigationBarTrailingButtonsInset * 2.0, height: titleHeight)
-                var titleFrame = CGRect(origin: CGPoint(x: floorToScreenPixels(layout.safeInsets.left + (layout.size.width - layout.safeInsets.left - layout.safeInsets.right - titleSize.width) * 0.5), y: titleStatusBarHeight + 4.0), size: titleSize)
-                if self.areControlsHidden {
-                    titleFrame.origin.y -= navigationBarHeight
+                if titleView.requestUpdate == nil {
+                    // Its size follows its content: a change places it again here (the bar sets its own when it takes
+                    // the view).
+                    titleView.requestUpdate = { [weak self] transition in
+                        guard let self, let (navigationBarHeight, layout) = self.containerLayout else {
+                            return
+                        }
+                        self.layoutHostedTitleView(layout: layout, navigationBarHeight: navigationBarHeight, transition: transition)
+                    }
                 }
-                let _ = titleView.updateLayout(availableSize: titleFrame.size, transition: .immediate)
-                transition.updateFrame(view: titleView, frame: titleFrame)
+                self.layoutHostedTitleView(layout: layout, navigationBarHeight: navigationBarHeight, transition: transition)
             }
         }
             
@@ -397,6 +447,12 @@ open class GalleryControllerNode: ASDisplayNode, ASScrollViewDelegate, ASGesture
     
     open func setControlsHidden(_ hidden: Bool, animated: Bool) {
         guard self.areControlsHidden != hidden && (!self.isDismissed || hidden) else {
+            return
+        }
+        if hidden && !self.isDismissed && isVoiceOverRunningForLayout {
+            // VoiceOver: hidden controls are out of reach (Share, Edit, Delete, More, the title), and a double tap on the
+            // picture, a video starting to play or turning to landscape would hide them with nothing telling the user
+            // how to bring them back.
             return
         }
         self.areControlsHidden = hidden

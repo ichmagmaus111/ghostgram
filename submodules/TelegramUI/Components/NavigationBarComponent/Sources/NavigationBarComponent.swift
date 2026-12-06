@@ -12,6 +12,8 @@ final class NavigationBarRightPill {
     var background: GlassContextExtractableContainer?
     /// The tint the last layout gave the glass.
     var appliedTint: NavigationBarComponent.Button.Tint = .generic
+    /// The glass's own corner radius the last layout gave it (`Button.glassCornerRadius`); nil: a circle or capsule.
+    var appliedCornerRadius: CGFloat?
 
     init() {
         self.itemsContainer = UIView()
@@ -31,6 +33,11 @@ public struct NavigationBarLentCapsule {
     public let content: UIView?
 }
 
+/// How far a tap on a navigation bar's buttons may drift before the screen's swipe back takes the touch, as for the chat
+/// title: the swipe otherwise begins after 2pt to the right and cancels the tap. A swipe back that starts on the bar
+/// still navigates, from 10pt on.
+public let navigationBarTapMovement: CGFloat = 10.0
+
 public final class NavigationBarComponent: Component {
     public let theme: NavigationBarTheme
     public let strings: NavigationBarStrings
@@ -40,6 +47,9 @@ public final class NavigationBarComponent: Component {
     /// status island beside the bar (`ContainerViewLayout.navigationBarTrailingButtonsInset`). The title keeps
     /// centering on the bar.
     public let trailingButtonsInset: CGFloat
+    public let placesLeadingButtonsOnRight: Bool
+    /// Distance from the leading edge of this row to the unobstructed area beside the window controls.
+    public let windowControlsInset: CGFloat
     public let primaryContent: Content?
     public let secondaryContent: Content?
     /// 0 shows the primary content, 1 the secondary; in between the two slide (the chat list's inline forum).
@@ -57,6 +67,8 @@ public final class NavigationBarComponent: Component {
         leftInset: CGFloat,
         rightInset: CGFloat,
         trailingButtonsInset: CGFloat = 0.0,
+        placesLeadingButtonsOnRight: Bool = false,
+        windowControlsInset: CGFloat = 0.0,
         primaryContent: Content?,
         secondaryContent: Content?,
         secondaryTransition: CGFloat,
@@ -69,6 +81,8 @@ public final class NavigationBarComponent: Component {
         self.leftInset = leftInset
         self.rightInset = rightInset
         self.trailingButtonsInset = trailingButtonsInset
+        self.placesLeadingButtonsOnRight = placesLeadingButtonsOnRight
+        self.windowControlsInset = windowControlsInset
         self.primaryContent = primaryContent
         self.secondaryContent = secondaryContent
         self.secondaryTransition = secondaryTransition
@@ -93,6 +107,9 @@ public final class NavigationBarComponent: Component {
         if lhs.trailingButtonsInset != rhs.trailingButtonsInset {
             return false
         }
+        if lhs.placesLeadingButtonsOnRight != rhs.placesLeadingButtonsOnRight || lhs.windowControlsInset != rhs.windowControlsInset {
+            return false
+        }
         if lhs.primaryContent != rhs.primaryContent {
             return false
         }
@@ -111,8 +128,12 @@ public final class NavigationBarComponent: Component {
         return true
     }
 
-    public final class View: UIView {
+    public final class View: UIView, InteractiveTransitionGestureRecognizerTapTarget {
         private var component: NavigationBarComponent?
+
+        public var interactiveTransitionMinimumMovement: CGFloat {
+            return navigationBarTapMovement
+        }
 
         private(set) var primaryContentView: NavigationBarContentView?
         private(set) var secondaryContentView: NavigationBarContentView?
@@ -150,6 +171,10 @@ public final class NavigationBarComponent: Component {
         /// Where two pills' glass merges during an in-place matched morph, at the bar's platter smoothness; made on first
         /// use, below the pills, spanning the bar.
         var inPlaceMergeContainer: GlassBackgroundContainerView?
+        /// Where a pill leaving alone fades, at the bar's own glass spacing (`GlassBackgroundContainerView()`): away from the
+        /// bar's container, whose other shapes UIKit re-renders from light while a glass in it changes its visibility. Made
+        /// on first use, beside the merging container.
+        var inPlaceSoloContainer: GlassBackgroundContainerView?
         /// The press UIKit was drawing on each capsule as the layout began (by container), read before this layout's own
         /// changes touch the glass, for a merge or a retint to carry on.
         var inPlacePressAtChange: [ObjectIdentifier: NavigationBarCapsulePress] = [:]
@@ -414,6 +439,10 @@ public final class NavigationBarComponent: Component {
             return self.secondaryContentView ?? self.primaryContentView
         }
 
+        public var placesLeadingButtonsOnRight: Bool {
+            return self.component?.placesLeadingButtonsOnRight ?? false
+        }
+
         /// The row's back (or close) button, if it shows one.
         public var backButtonView: UIView? {
             return self.effectiveContentView?.backButtonView
@@ -438,14 +467,11 @@ public final class NavigationBarComponent: Component {
 
         /// The primary content's row buttons, as wide as `NavigationBarImpl` measured them for placing a title view.
         public var primaryLeftButtonsWidth: CGFloat {
-            return self.primaryContentView?.leftButtonsWidth ?? 0.0
+            return self.primaryContentView?.rowActionWidths.left ?? 0.0
         }
         /// The primary content's right side: every right pill and UIKit's gaps between them.
         public var primaryRightButtonsWidth: CGFloat {
-            guard let contentView = self.primaryContentView else {
-                return 0.0
-            }
-            return navigationBarRightButtonsExtent(navigationBarRightPillMetrics(widths: contentView.rightPillWidths))
+            return self.primaryContentView?.rowActionWidths.right ?? 0.0
         }
 
         /// Whether the primary content's row leaves a title pill a right platter slot in a transition: fewer than two right
@@ -599,6 +625,7 @@ public final class NavigationBarComponent: Component {
                 height: availableSize.height
             )
             self.centeredContentFrame = centeredContentFrame
+            let titleLeftInset = max(symmetricInset, component.windowControlsInset - centeredContentFrame.minX)
             transition.setFrame(view: self.underButtonsView, frame: CGRect(origin: CGPoint(), size: availableSize))
 
             // An animated change of the capsules' items in place (Edit <-> Done, the back button giving way to edit
@@ -682,7 +709,7 @@ public final class NavigationBarComponent: Component {
                     self.columnTrailingContainer.addSubview(primaryContentView.columnTrailingContainer)
                 }
 
-                primaryContentView.update(theme: component.theme, strings: component.strings, content: primaryContent, leftInset: symmetricInset, rightInset: symmetricInset + component.trailingButtonsInset, size: centeredContentFrame.size, columnLength: component.sideColumnLength, openOverflow: component.openSideColumnOverflow, transition: primaryContentTransition, itemsTransition: primaryContentTransition.animation.isImmediate ? nil : itemsTransition)
+                primaryContentView.update(theme: component.theme, strings: component.strings, content: primaryContent, leftInset: titleLeftInset, rightInset: symmetricInset + component.trailingButtonsInset, placesLeadingButtonsOnRight: component.placesLeadingButtonsOnRight, size: centeredContentFrame.size, columnLength: component.sideColumnLength, openOverflow: component.openSideColumnOverflow, transition: primaryContentTransition, itemsTransition: primaryContentTransition.animation.isImmediate ? nil : itemsTransition)
                 primaryContentTransition.setFrame(view: primaryContentView, frame: centeredContentFrame)
             } else if let primaryContentView = self.primaryContentView {
                 self.primaryContentView = nil
@@ -723,16 +750,16 @@ public final class NavigationBarComponent: Component {
                     self.columnButtonsContainer.addSubview(secondaryContentView.columnButtonsContainer)
                     self.columnTrailingContainer.addSubview(secondaryContentView.columnTrailingContainer)
                 }
-                secondaryContentView.update(theme: component.theme, strings: component.strings, content: secondaryContent, leftInset: symmetricInset, rightInset: symmetricInset + component.trailingButtonsInset, size: centeredContentFrame.size, columnLength: component.sideColumnLength, openOverflow: component.openSideColumnOverflow, transition: secondaryContentTransition)
+                secondaryContentView.update(theme: component.theme, strings: component.strings, content: secondaryContent, leftInset: titleLeftInset, rightInset: symmetricInset + component.trailingButtonsInset, placesLeadingButtonsOnRight: component.placesLeadingButtonsOnRight, size: centeredContentFrame.size, columnLength: component.sideColumnLength, openOverflow: component.openSideColumnOverflow, transition: secondaryContentTransition)
                 secondaryContentTransition.setFrame(view: secondaryContentView, frame: centeredContentFrame)
 
                 if let primaryContentView = self.primaryContentView {
                     if let previousComponent, previousComponent.secondaryContent == nil {
-                        primaryContentView.updateTransitionAsPrevious(width: availableSize.width, fraction: 0.0, transition: .immediate, completion: {})
+                        primaryContentView.updateTransitionAsPrevious(fraction: 0.0, transition: .immediate, completion: {})
                         secondaryContentView.updateTransitionAsNext(fraction: 0.0, transition: .immediate, completion: {})
                     }
 
-                    primaryContentView.updateTransitionAsPrevious(width: availableSize.width, fraction: component.secondaryTransition, transition: transition, completion: {})
+                    primaryContentView.updateTransitionAsPrevious(fraction: component.secondaryTransition, transition: transition, completion: {})
                     secondaryContentView.updateTransitionAsNext(fraction: component.secondaryTransition, transition: transition, completion: {})
                 }
             } else if let secondaryContentView = self.secondaryContentView {
@@ -740,7 +767,7 @@ public final class NavigationBarComponent: Component {
                 removedSecondaryContentView = secondaryContentView
 
                 if let primaryContentView = self.primaryContentView {
-                    primaryContentView.updateTransitionAsPrevious(width: availableSize.width, fraction: 0.0, transition: transition, completion: {})
+                    primaryContentView.updateTransitionAsPrevious(fraction: 0.0, transition: transition, completion: {})
                     secondaryContentView.updateTransitionAsNext(fraction: 0.0, transition: transition, completion: { [weak secondaryContentView] in
                         secondaryContentView?.leftButtonsContainer.removeFromSuperview()
                         for container in secondaryContentView?.rightPillContainers ?? [] {
@@ -765,6 +792,21 @@ public final class NavigationBarComponent: Component {
 
             // From here to the end of the function: `ChatListHeaderComponent.swift:1341-1439` at c8b4277abe, copied
             // verbatim (component.theme.overallDarkAppearance now reads NavigationBarTheme's field of the same name).
+            // The right pills. While two contents slide (an inline forum over Chats) their pills are paired from the
+            // inner end, so today's slide is kept (spec, structure).
+            let primaryPills = self.primaryContentView.map { navigationBarRightPillMetrics(widths: $0.rightPillWidths) } ?? []
+            let secondaryPills = self.secondaryContentView.map { navigationBarRightPillMetrics(widths: $0.rightPillWidths) }
+            let rightPillMetrics: [NavigationBarRightPillMetrics]
+            let rightPillSlots: [(primary: Int?, secondary: Int?)]
+            if let secondaryPills {
+                rightPillMetrics = navigationBarInterpolatedRightPills(primary: primaryPills, secondary: secondaryPills, fraction: component.secondaryTransition)
+                rightPillSlots = navigationBarRightPillSlots(primaryCount: primaryPills.count, secondaryCount: secondaryPills.count)
+            } else {
+                rightPillMetrics = primaryPills
+                rightPillSlots = primaryPills.indices.map { ($0, nil) }
+            }
+            let rightEdge = availableSize.width - component.rightInset - component.trailingButtonsInset
+
             var leftButtonsEffectiveWidth: CGFloat = 0.0
             if let primaryContentView = self.primaryContentView, let secondaryContentView = self.secondaryContentView {
 
@@ -808,7 +850,15 @@ public final class NavigationBarComponent: Component {
                         leftButtonsBackgroundContainer.update(size: CGSize(width: max(44.0, leftButtonsEffectiveWidth), height: 44.0), cornerRadius: 22.0, isDark: component.theme.overallDarkAppearance, tintColor: leftCapsuleTintColor, isInteractive: true, isVisible: false, transition: .immediate)
                     }
                 }
-                let leftButtonsContainerFrame = CGRect(origin: CGPoint(x: component.leftInset, y: 0.0), size: CGSize(width: max(44.0, leftButtonsEffectiveWidth), height: 44.0))
+                let leadingWidth = max(44.0, leftButtonsEffectiveWidth)
+                let x: CGFloat
+                if component.placesLeadingButtonsOnRight {
+                    let widths = navigationBarRowActionWidths(leading: leadingWidth, trailing: navigationBarRightButtonsExtent(rightPillMetrics), placesLeadingButtonsOnRight: true)
+                    x = rightEdge - widths.right
+                } else {
+                    x = component.leftInset
+                }
+                let leftButtonsContainerFrame = CGRect(x: x, y: 0.0, width: leadingWidth, height: 44.0)
                 if inPlaceLeft {
                     self.startInPlaceChange(container: leftButtonsBackgroundContainer, slot: .left, isNew: isNewCapsule, frame: leftButtonsContainerFrame, tintColor: leftCapsuleTintColor, isDark: component.theme.overallDarkAppearance, leaving: leavingLeft)
                 } else if let inPlace = self.inPlaceCapsule(for: leftButtonsBackgroundContainer) {
@@ -833,20 +883,6 @@ public final class NavigationBarComponent: Component {
                 }
             }
 
-            // The right pills. While two contents slide (an inline forum over Chats) their pills are paired from the
-            // inner end, so today's slide is kept (spec, structure).
-            let primaryPills = self.primaryContentView.map { navigationBarRightPillMetrics(widths: $0.rightPillWidths) } ?? []
-            let secondaryPills = self.secondaryContentView.map { navigationBarRightPillMetrics(widths: $0.rightPillWidths) }
-            let rightPillMetrics: [NavigationBarRightPillMetrics]
-            let rightPillSlots: [(primary: Int?, secondary: Int?)]
-            if let secondaryPills {
-                rightPillMetrics = navigationBarInterpolatedRightPills(primary: primaryPills, secondary: secondaryPills, fraction: component.secondaryTransition)
-                rightPillSlots = navigationBarRightPillSlots(primaryCount: primaryPills.count, secondaryCount: secondaryPills.count)
-            } else {
-                rightPillMetrics = primaryPills
-                rightPillSlots = primaryPills.indices.map { ($0, nil) }
-            }
-            let rightEdge = availableSize.width - component.rightInset - component.trailingButtonsInset
             let isDark = component.theme.overallDarkAppearance
             var outerExtent: CGFloat = 0.0
             var rightPillTargets: [(slot: Int, frame: CGRect, tint: NavigationBarComponent.Button.Tint)] = []
@@ -862,6 +898,8 @@ public final class NavigationBarComponent: Component {
                 var secondaryWeight: CGFloat = 0.0
                 var primaryTint: NavigationBarComponent.Button.Tint = .generic
                 var secondaryTint: NavigationBarComponent.Button.Tint = .generic
+                var primaryCornerRadius: CGFloat?
+                var secondaryCornerRadius: CGFloat?
                 if let index = owners.primary, let contentView = self.primaryContentView {
                     let container = contentView.rightPillContainer(at: index)
                     if container.superview !== pill.itemsContainer {
@@ -879,6 +917,7 @@ public final class NavigationBarComponent: Component {
                     }
                     primaryWeight = width * (secondaryPills == nil ? 1.0 : 1.0 - component.secondaryTransition)
                     primaryTint = contentView.rightPillTints[index]
+                    primaryCornerRadius = contentView.rightPillCornerRadii[index]
                 }
                 if let index = owners.secondary, let contentView = self.secondaryContentView {
                     let container = contentView.rightPillContainer(at: index)
@@ -897,11 +936,14 @@ public final class NavigationBarComponent: Component {
                     }
                     secondaryWeight = width * component.secondaryTransition
                     secondaryTint = contentView.rightPillTints[index]
+                    secondaryCornerRadius = contentView.rightPillCornerRadii[index]
                 }
                 // The tint of the content the pill mostly belongs to (a forum sliding over Chats has no compose circle,
                 // so Chats' keeps its accent glass while it narrows).
                 let tint = secondaryWeight > primaryWeight ? secondaryTint : primaryTint
                 pill.appliedTint = tint
+                pill.appliedCornerRadius = secondaryWeight > primaryWeight ? secondaryCornerRadius : primaryCornerRadius
+                let pillCornerRadius = pill.appliedCornerRadius ?? frame.height * 0.5
                 let tintColor = navigationBarGlassTintColor(tint, theme: component.theme)
 
                 guard metrics.width != 0.0 else {
@@ -936,7 +978,7 @@ public final class NavigationBarComponent: Component {
                     pill.background = background
                     self.addSubview(background)
                     background.contentView.addSubview(pill.itemsContainer)
-                    background.update(size: frame.size, cornerRadius: ggUpdateNavigationGlassShape(background, items: pill.itemsContainer, height: frame.height) /* GHOST: shaped buttons (square avatars) */, isDark: isDark, tintColor: tintColor, isInteractive: true, isVisible: false, transition: .immediate)
+                    background.update(size: frame.size, cornerRadius: min(pillCornerRadius, ggUpdateNavigationGlassShape(background, items: pill.itemsContainer, height: frame.height)) /* GHOST: shaped buttons (square avatars); Telegram's own button radius (pillCornerRadius) stays */, isDark: isDark, tintColor: tintColor, isInteractive: true, isVisible: false, transition: .immediate)
                 }
                 let _ = ggUpdateNavigationGlassShape(background, items: pill.itemsContainer, height: frame.height) // GHOST: the shape its animations keep (square avatars)
                 // A pill that comes grows out of the nearest previous pill nearer the edge (UIKit's sections are
@@ -957,7 +999,7 @@ public final class NavigationBarComponent: Component {
                     self.retargetInPlace(inPlace, frame: frame, tintColor: tintColor, isDark: isDark, transition: transition)
                 } else {
                     backgroundTransition.setFrame(view: background, frame: frame)
-                    background.update(size: frame.size, cornerRadius: ggNavigationGlassCornerRadius(background, size: frame.size, upstream: frame.height * 0.5) /* GHOST: shaped buttons (square avatars) */, isDark: isDark, tintColor: tintColor, isInteractive: true, transition: transition)
+                    background.update(size: frame.size, cornerRadius: ggNavigationGlassCornerRadius(background, size: frame.size, upstream: pillCornerRadius) /* GHOST: shaped buttons (square avatars) */, isDark: isDark, tintColor: tintColor, isInteractive: true, transition: transition)
                     backgroundTransition.setFrame(view: pill.itemsContainer, frame: CGRect(origin: CGPoint(), size: frame.size))
                 }
                 // A menu from any of its buttons morphs the whole pill, its other buttons with it, and closes back into it:
@@ -1005,15 +1047,18 @@ public final class NavigationBarComponent: Component {
             guard let background = pill.background else {
                 return
             }
-            pill.background = nil
             if inPlace, let partner {
                 self.startInPlaceMatched(container: background, slot: .right(slot), isRemoval: true, frame: background.frame, partner: partner.container, partnerFrame: partner.frame, partnerMove: (partner.source, partner.frame), partnerTintColor: partner.tintColor, tintColor: tintColor, isDark: isDark, leaving: leaving)
             } else if inPlace {
                 self.startInPlaceRemoval(container: background, slot: .right(slot), tintColor: tintColor, isDark: isDark, leaving: leaving)
-            } else {
+            }
+            // Cleared after the in-place capsule has taken the pill's corner radius (`inPlaceGlassCornerRadius`).
+            pill.background = nil
+            if !inPlace {
                 // Taken away by a layout that does not animate in place: a merge it is in ends here.
                 self.finishInPlace(of: background)
-                background.update(size: background.bounds.size, cornerRadius: ggNavigationGlassCornerRadius(background, size: background.bounds.size, upstream: background.bounds.height * 0.5) /* GHOST: keeps its shape while it fades out */, isDark: isDark, tintColor: tintColor, isInteractive: true, isVisible: false, transition: transition)
+                let capsuleRadius = background.bounds.height * 0.5
+                background.update(size: background.bounds.size, cornerRadius: ggNavigationGlassCornerRadius(background, size: background.bounds.size, upstream: pill.appliedCornerRadius.map { min($0, capsuleRadius) } ?? capsuleRadius) /* GHOST: keeps its shape while it fades out */, isDark: isDark, tintColor: tintColor, isInteractive: true, isVisible: false, transition: transition)
                 transition.attachAnimation(view: background, id: "remove", completion: { [weak background] _ in
                     background?.removeFromSuperview()
                 })
@@ -1127,7 +1172,10 @@ public final class NavigationBarComponent: Component {
                     capsuleBackgroundContainer.update(size: capsuleFrame.size, cornerRadius: capsuleFrame.width * 0.5, isDark: isDark, tintColor: genericTintColor, isInteractive: true, isVisible: false, transition: .immediate)
                 }
                 capsuleTransition.setFrame(view: capsuleBackgroundContainer, frame: capsuleFrame)
-                capsuleBackgroundContainer.update(size: capsuleFrame.size, cornerRadius: capsuleFrame.width * 0.5, isDark: isDark, tintColor: genericTintColor, isInteractive: true, isVisible: !component.hidesSideColumnButtons, transition: transition)
+                // A last button with glass of its own (a forum's square avatar): the capsule's bottom follows its corners,
+                // the capsule being wider than the 44 pt button by as much on each side.
+                let bottomCornerRadius = self.effectiveContentView?.columnLastButtonGlassCornerRadius.flatMap { $0 + max(0.0, capsuleFrame.width - 44.0) * 0.5 }
+                capsuleBackgroundContainer.update(size: capsuleFrame.size, cornerRadius: capsuleFrame.width * 0.5, bottomCornerRadius: bottomCornerRadius, isDark: isDark, tintColor: genericTintColor, isInteractive: true, isVisible: !component.hidesSideColumnButtons, transition: transition)
                 capsuleBackgroundContainer.morphsIntoContextMenu = self.effectiveContentView?.columnLayout?.cellFrames.count == 1
                 capsuleTransition.setFrame(view: self.columnButtonsContainer, frame: CGRect(origin: CGPoint(), size: capsuleFrame.size))
                 for (contentView, _) in contents {

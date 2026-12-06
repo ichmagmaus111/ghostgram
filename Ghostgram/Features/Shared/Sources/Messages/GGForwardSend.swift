@@ -29,7 +29,7 @@ public enum GGForwardSend {
         }
         let prepared: Signal<GGForwardCopy.Result, NoError>
         if GGForwardCopy.needsCopy(messages) {
-            prepared = GGForwardCopy.convert(forwards, sources: messages, account: account, hideNames: hideNames, hideCaptions: hideCaptions)
+            prepared = GGForwardCopy.convert(forwards, sources: messages, account: account, hideCaptions: hideCaptions)
         } else {
             prepared = .single(GGForwardCopy.Result(messages: forwards, skippedCount: 0, failedCount: 0))
         }

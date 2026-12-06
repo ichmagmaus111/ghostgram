@@ -20,6 +20,8 @@ public enum GGGhostModeModule {
         GGGhostBlockedPeers.register()
         GGGhostTraces.register()
         GGGhostQuickActions.register()
+        GGGhostShortcut.register()
+        GGGhostLastSeenBadge.register()
 
         GGAccountHooks.accountWillBeRemoved.register({ id in
             let account = id.gg

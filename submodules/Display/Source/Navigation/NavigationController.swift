@@ -255,6 +255,15 @@ open class NavigationController: UINavigationController, ContainableController, 
         return self._viewControllers.last
     }
     
+    /// The root controllers are laid out side by side: `.master` ones in the master column, the others in the details
+    /// column beside it (a regular-width layout in `.automaticMasterDetail` mode).
+    public var isMasterDetailSplit: Bool {
+        if let rootContainer = self.rootContainer, case .split = rootContainer {
+            return true
+        }
+        return false
+    }
+    
     var topOverlayController: ViewController? {
         if let overlayContainer = self.overlayContainers.last {
             return overlayContainer.controller
@@ -584,6 +593,12 @@ open class NavigationController: UINavigationController, ContainableController, 
             } else {
                 minHeight = 40.0
             }
+            #if targetEnvironment(macCatalyst)
+            if layout.safeInsets.top > 0.0 {
+                // The call label occupies the bottom of the banner, below the native titlebar.
+                minHeight = max(minHeight, 24.0) + max(layout.safeInsets.top, layout.statusBarHeight ?? 0.0)
+            }
+            #endif
             var inCallStatusBarFrame = CGRect(origin: CGPoint(), size: CGSize(width: layout.size.width, height: max(layout.statusBarHeight ?? 0.0, max(minHeight, layout.safeInsets.top))))
             if !isLandscape {
                 if layout.deviceMetrics.hasTopNotch {
@@ -599,7 +614,7 @@ open class NavigationController: UINavigationController, ContainableController, 
             }
             inCallStatusBar.callStatusBarNode?.update(size: inCallStatusBarFrame.size)
             inCallStatusBar.callStatusBarNode?.frame = inCallStatusBarFrame
-            layout.statusBarHeight = inCallStatusBarFrame.height
+            layout = layout.belowInCallStatusBar(height: inCallStatusBarFrame.height)
             inCallStatusBar.frame = inCallStatusBarFrame
             
             if let forceInCallStatusBar = self.updateInCallStatusBarState {
@@ -1471,6 +1486,7 @@ open class NavigationController: UINavigationController, ContainableController, 
         }
         
         self.updateWindowScrollToTopProxyViews(layout: layout)
+        self.updateModalAccessibility()
 
         self.isUpdatingContainers = false
         
@@ -1493,6 +1509,31 @@ open class NavigationController: UINavigationController, ContainableController, 
             } else {
                 externalCompletion()
             }
+        }
+    }
+    
+    /// VoiceOver reads only the topmost presented modal: what it covers (the root stack, lower modals) is hidden, as
+    /// UIKit does for a modal presentation. Overlay containers above the modals are not affected.
+    private func updateModalAccessibility() {
+        let topModalContainer = self.modalContainers.last(where: { $0.supernode != nil })
+        for modalContainer in self.modalContainers {
+            let isHidden = topModalContainer != nil && modalContainer !== topModalContainer
+            if modalContainer.accessibilityElementsHidden != isHidden {
+                modalContainer.accessibilityElementsHidden = isHidden
+            }
+        }
+        let isRootHidden = topModalContainer != nil
+        let rootNode: ASDisplayNode?
+        switch self.rootContainer {
+        case let .flat(flatContainer):
+            rootNode = flatContainer
+        case let .split(splitContainer):
+            rootNode = splitContainer
+        case .none:
+            rootNode = nil
+        }
+        if let rootNode, rootNode.accessibilityElementsHidden != isRootHidden {
+            rootNode.accessibilityElementsHidden = isRootHidden
         }
     }
     
@@ -1594,6 +1635,23 @@ open class NavigationController: UINavigationController, ContainableController, 
     }
     
     private var verticalExpansionPopContainer: NavigationContainer?
+
+    /// The bar part of a push or pop ends at once, running or only its glass still animating above the bar it ended on:
+    /// for a screen about to move a bar away, which the transition's glass would not follow.
+    public func endNavigationBarTransitionNow() {
+        if let rootContainer = self.rootContainer, case let .flat(container) = rootContainer {
+            container.endNavigationBarTransitionNow()
+        }
+    }
+
+    /// A screen expanding out of another as a card, or closing back into it, is running in the root stack: its views stay
+    /// where they are, so a screen moving away meanwhile would leave them behind.
+    public var isRunningExpansionTransition: Bool {
+        if let rootContainer = self.rootContainer, case let .flat(container) = rootContainer {
+            return container.isRunningExpansionTransition
+        }
+        return false
+    }
 
     public func beginVerticalExpansionPop(from controller: ViewController, anchor: CGPoint) -> Bool {
         guard let rootContainer = self.rootContainer, case let .flat(container) = rootContainer, container.controllers.last === controller else {

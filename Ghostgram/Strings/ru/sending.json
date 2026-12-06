@@ -11,7 +11,7 @@
   "sending.menu.autoQuoteInfo": "Ответ сразу цитирует текст сообщения",
   "sending.menu.autoQuoteSkipComments": "Кроме комментариев",
   "sending.menu.hideSendAs": "Скрыть «Отправить как»",
-  "sending.menu.hyperlink": "Подмена гиперссылок",
+  "sending.menu.hyperlink": "Ссылка на профиль в тексте",
   "sending.menu.hyperlinkInfo": "Текст становится ссылкой на выбранный профиль; ссылки и код не трогаются",
   "sending.menu.hyperlinkTarget": "Профиль для ссылки",
   "sending.menu.hyperlinkTargetNone": "Не выбран",

@@ -1,5 +1,4 @@
 import Foundation
-import LottieSettings
 import UIKit
 import CoreText
 import Metal
@@ -621,6 +620,7 @@ public final class ChatMessageTransferBubbleContentNode: ChatMessageBubbleConten
 
     private weak var walletContext: WalletContext?
     private var walletStateDisposable: MetaDisposable?
+    private let firstGramsSuggestionDisposable = MetaDisposable()
     private var renderedFiatState: WalletContext.FiatState?
     private var transferOperationId: String?
     private var transferTransactionHash: Data?
@@ -688,7 +688,7 @@ public final class ChatMessageTransferBubbleContentNode: ChatMessageBubbleConten
         }
     }
 
-    required public init(lottieSettings: LottieRenderingSettings) {
+    required public init() {
         self.labelNode = TextNode()
         self.labelNode.isUserInteractionEnabled = false
         self.labelNode.displaysAsynchronously = false
@@ -770,7 +770,7 @@ public final class ChatMessageTransferBubbleContentNode: ChatMessageBubbleConten
         self.ribbonTextMaskNode.displayWithoutProcessing = true
         self.ribbonTextMaskNode.image = UIImage(bundleImageName: "Wallet/MessageRibbon")
 
-        super.init(lottieSettings: lottieSettings)
+        super.init()
 
         self.cardNode.addSubnode(self.cardBackgroundNode)
         self.cardNode.addSubnode(self.amountNode)
@@ -797,6 +797,7 @@ public final class ChatMessageTransferBubbleContentNode: ChatMessageBubbleConten
     deinit {
         self.cardBackgroundDeviceMotion?.dispose()
         self.walletStateDisposable?.dispose()
+        self.firstGramsSuggestionDisposable.dispose()
     }
 
     private func stopCardBackgroundMotion() {
@@ -880,6 +881,20 @@ public final class ChatMessageTransferBubbleContentNode: ChatMessageBubbleConten
         diamond.isHidden = self.isAwaitingTransferFlight
         diamond.isUserInteractionEnabled = !self.isAwaitingTransferFlight && !self.isSendingTransfer
         diamond.scrollTiltProvider = self.scrollTiltProvider
+        diamond.onTap = { [weak self] in
+            guard let self, let item = self.item, self.isIncomingTransfer else {
+                return
+            }
+            self.firstGramsSuggestionDisposable.set((item.context.engine.notices.getServerProvidedSuggestions()
+            |> take(1)
+            |> deliverOnMainQueue).start(next: { [weak self] suggestions in
+                guard let self, self.item?.message.id == item.message.id,
+                      self.visibility != .none, suggestions.contains(.walletFirstIncomingTransfer) else {
+                    return
+                }
+                let _ = item.controllerInteraction.openMessage(item.message, OpenMessageParams(mode: .default))
+            }))
+        }
         diamond.onExpansionChanged = { [weak self] isExpanded in
             guard let self else { return }
             if isExpanded {
@@ -1762,12 +1777,14 @@ public final class ChatMessageTransferBubbleContentNode: ChatMessageBubbleConten
                         return (CGSize(), { _, _, _ in })
                     })
                 }
-                guard case let .gramTransfer(amount, peerAddress, transactionId, comment, commentEncrypted) = action.action else {
+                guard case let .gramTransfer(amount, peerAddress, transactionId, comment, commentEncrypted, onrampProviderName) = action.action else {
                     return (0.0, { _ in
                         return (CGSize(), { _, _, _ in })
                     })
                 }
                 let isIncoming = engineMessage.effectivelyIncoming(item.context.account.peerId)
+                // A top-up through an on-ramp provider arrives from the notifications peer: name the provider instead of an unknown sender.
+                let topUpProviderName: String? = item.message.id.peerId.isTelegramNotifications ? onrampProviderName.flatMap { $0.isEmpty ? nil : $0 } : nil
                 let caption = commentEncrypted ? "" : (comment ?? "")
                 let hasEncryptedCaption = commentEncrypted
 
@@ -1790,7 +1807,8 @@ public final class ChatMessageTransferBubbleContentNode: ChatMessageBubbleConten
                     message: engineMessage,
                     isIncoming: isIncoming,
                     amount: amount,
-                    fiatValue: fiatValue
+                    fiatValue: fiatValue,
+                    topUpProviderName: topUpProviderName
                 )
 
                 let (labelLayout, labelApply) = makeLabelLayout(TextNodeLayoutArguments(
@@ -1859,7 +1877,7 @@ public final class ChatMessageTransferBubbleContentNode: ChatMessageBubbleConten
                     insets: UIEdgeInsets()
                 ))
 
-                let peerName = item.message.id.peerId.isTelegramNotifications ? item.presentationData.strings.Notification_GramTransfer_UnknownUser : item.message.peers[item.message.id.peerId].flatMap(EnginePeer.init)?.displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder).uppercased() ?? ""
+                let peerName = item.message.id.peerId.isTelegramNotifications ? (topUpProviderName?.uppercased() ?? item.presentationData.strings.Notification_GramTransfer_UnknownUser) : item.message.peers[item.message.id.peerId].flatMap(EnginePeer.init)?.displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder).uppercased() ?? ""
                 let (nameLayout, nameApply) = makeNameLayout(TextNodeLayoutArguments(
                     attributedString: NSAttributedString(
                         string: peerName,
@@ -2022,6 +2040,7 @@ public final class ChatMessageTransferBubbleContentNode: ChatMessageBubbleConten
                             && self.item?.message.id.peerId == item.message.id.peerId
                             && self.item?.message.stableId == item.message.stableId
                         if !isSameMessage {
+                            self.firstGramsSuggestionDisposable.set(nil)
                             self.cancelIncomingTransferAnimation()
                             self.mediaContainerNode.layer.removeAnimation(forKey: "transferFlightLanding")
                             self.stopCardBackgroundMotion()
@@ -2367,7 +2386,8 @@ private func walletTransferServiceMessageString(
     message: EngineMessage,
     isIncoming: Bool,
     amount: Int64,
-    fiatValue: String?
+    fiatValue: String?,
+    topUpProviderName: String?
 ) -> NSAttributedString {
     let primaryTextColor = serviceMessageColorComponents(theme: presentationData.0, wallpaper: presentationData.1).primaryText
     let regularFont = Font.regular(13.0)
@@ -2392,11 +2412,11 @@ private func walletTransferServiceMessageString(
     let text: PresentationStrings.FormattedString
     if let fiatValue {
         text = isIncoming
-            ? (message.id.peerId.isTelegramNotifications ? strings.Notification_GramTransferUnknown_WithFiat(amountText, fiatValue) : strings.Notification_GramTransfer_WithFiat(peerName, amountText, fiatValue))
+            ? (message.id.peerId.isTelegramNotifications ? (topUpProviderName != nil ? strings.Notification_GramTransferReceived_WithFiat(amountText, fiatValue) : strings.Notification_GramTransferUnknown_WithFiat(amountText, fiatValue)) : strings.Notification_GramTransfer_WithFiat(peerName, amountText, fiatValue))
             : strings.Notification_GramTransfer_WithFiatYou(peerName, amountText, fiatValue)
     } else {
         text = isIncoming
-            ? (message.id.peerId.isTelegramNotifications ? strings.Notification_GramTransferUnknown(amountText) : strings.Notification_GramTransfer(peerName, amountText))
+            ? (message.id.peerId.isTelegramNotifications ? (topUpProviderName != nil ? strings.Notification_GramTransferReceived(amountText) : strings.Notification_GramTransferUnknown(amountText)) : strings.Notification_GramTransfer(peerName, amountText))
             : strings.Notification_GramTransferYou(peerName, amountText)
     }
     let result = NSMutableAttributedString(string: text.string, font: regularFont, textColor: primaryTextColor)

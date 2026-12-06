@@ -1,11 +1,8 @@
 {
-  "nickBadge.bulletin.more": "المزيد",
   "nickBadge.bulletin.someone": "هذا الشخص",
   "nickBadge.bulletin.supporter": "يدعم {name} تطوير GCONNECT",
   "nickBadge.bulletin.team": "ينتمي {name} إلى فريق GCONNECT",
   "nickBadge.menu.keywords": "شارة GCONNECT لقب اسم",
-  "nickBadge.menu.screen": "شارتي",
-  "nickBadge.menu.screenInfo": "الحالة وكيفية الحصول على شارة",
   "nickBadge.menu.show": "إظهار الشارات",
   "nickBadge.menu.showInfo": "شارات GCONNECT بجانب الأسماء: في المحادثات وقائمة المحادثات وجهات الاتصال والملفات الشخصية. تُنزَّل قائمة الشارات من badges.gconnect.cc — دون إرسال أي بيانات عنك",
   "nickBadge.screen.getHeader": "احصل على شارة",

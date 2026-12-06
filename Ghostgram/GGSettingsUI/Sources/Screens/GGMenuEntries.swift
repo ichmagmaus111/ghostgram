@@ -163,11 +163,25 @@ struct GGMenuEntry: ItemListNodeEntry {
                 arguments.toggle(entryId, value)
             }, tag: tag)
         case let .choice(title, subtitle, icon, valueTitle, enabled):
+            // A row styled with ⇅ (GGMenuRowStyle, OWN1108): the value in grey with Telegram's option arrows.
+            if case let .row(rowId) = entryId, GGMenuRowStyle.usesOptionArrows(forRow: rowId) {
+                return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: icon.flatMap { ggMenuIcon($0, theme: theme) }, title: title, enabled: enabled, label: valueTitle, labelStyle: .text, additionalDetailLabel: subtitle, ggAdditionalDetailMaximumNumberOfLines: 2, sectionId: self.section, style: .blocks, disclosureStyle: .optionArrows, action: {
+                    arguments.activate(entryId)
+                }, tag: tag)
+            }
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: icon.flatMap { ggMenuIcon($0, theme: theme) }, title: title, enabled: enabled, label: valueTitle, labelStyle: .coloredText(theme.list.itemAccentColor), additionalDetailLabel: subtitle, ggAdditionalDetailMaximumNumberOfLines: 2, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: {
                 arguments.activate(entryId)
             }, tag: tag)
         case let .slider(title, value, lower, upper, step, enabled):
             let format = arguments.sliderFormat(entryId)
+            // A slider styled as a capsule with icons (GGMenuRowStyle, OWN1108); drafts and the write are the same.
+            if case let .row(rowId) = entryId, let capsuleStyle = GGMenuRowStyle.capsuleSlider(forRow: rowId) {
+                return GGCapsuleSliderItem(theme: theme, fontSize: presentationData.fontSize, title: title, value: value, range: lower ... max(lower, upper), step: step, format: format, style: capsuleStyle, enabled: enabled, sectionId: self.section, tag: tag, updated: { value in
+                    arguments.sliderUpdated(entryId, value)
+                }, committed: { value in
+                    arguments.sliderCommitted(entryId, value)
+                })
+            }
             return GGSliderItem(theme: theme, fontSize: presentationData.fontSize, title: title, value: value, range: lower ... max(lower, upper), step: step, format: format, enabled: enabled, sectionId: self.section, tag: tag, updated: { value in
                 arguments.sliderUpdated(entryId, value)
             }, committed: { value in

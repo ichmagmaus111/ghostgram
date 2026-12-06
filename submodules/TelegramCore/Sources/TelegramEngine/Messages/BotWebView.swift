@@ -71,7 +71,7 @@ func _internal_requestSimpleWebView(postbox: Postbox, network: Network, botId: P
     |> switchToLatest
 }
 
-func _internal_requestMainWebView(postbox: Postbox, network: Network, peerId: PeerId, botId: PeerId, source: RequestSimpleWebViewSource, themeParams: [String: Any]?) -> Signal<RequestWebViewResult, RequestWebViewError> {
+func _internal_requestMainWebView(postbox: Postbox, network: Network, peerId: PeerId, botId: PeerId, source: RequestSimpleWebViewSource, themeParams: [String: Any]?, compact: Bool, fullscreen: Bool) -> Signal<RequestWebViewResult, RequestWebViewError> {
     var serializedThemeParams: Api.DataJSON?
     if let themeParams = themeParams, let data = try? JSONSerialization.data(withJSONObject: themeParams, options: []), let dataString = String(data: data, encoding: .utf8) {
         serializedThemeParams = .dataJSON(.init(data: dataString))
@@ -98,6 +98,12 @@ func _internal_requestMainWebView(postbox: Postbox, network: Network, peerId: Pe
             flags |= (1 << 2)
         default:
             break
+        }
+        if compact {
+            flags |= (1 << 7)
+        }
+        if fullscreen {
+            flags |= (1 << 8)
         }
         return network.request(Api.functions.messages.requestMainWebView(flags: flags, peer: inputPeer, bot: inputUser, startParam: startParam, themeParams: serializedThemeParams, platform: botWebViewPlatform))
         |> mapError { _ -> RequestWebViewError in
@@ -564,8 +570,8 @@ public struct TelegramBotStorageState: Codable, Equatable {
     }
 }
 
-private func _internal_updateBotStorageState(account: Account, peerId: EnginePeer.Id, update: @escaping (TelegramBotStorageState?) -> TelegramBotStorageState) -> Signal<Never, BotStorageError> {
-    return account.postbox.transaction { transaction -> Signal<Never, BotStorageError> in
+private func _internal_updateBotStorageState(postbox: Postbox, peerId: EnginePeer.Id, update: @escaping (TelegramBotStorageState?) -> TelegramBotStorageState) -> Signal<Never, BotStorageError> {
+    return postbox.transaction { transaction -> Signal<Never, BotStorageError> in
         let previousState = transaction.getPreferencesEntry(key: PreferencesKeys.botStorageState(peerId: peerId))?.get(TelegramBotStorageState.self)
         let updatedState = update(previousState)
         
@@ -578,7 +584,7 @@ private func _internal_updateBotStorageState(account: Account, peerId: EnginePee
         }
         
         transaction.setPreferencesEntry(key: PreferencesKeys.botStorageState(peerId: peerId), value: PreferencesEntry(updatedState))
-        return .never()
+        return .complete()
     }
     |> castError(BotStorageError.self)
     |> switchToLatest
@@ -589,8 +595,8 @@ public enum BotStorageError {
     case quotaExceeded
 }
 
-func _internal_setBotStorageValue(account: Account, peerId: EnginePeer.Id, key: String, value: String?) -> Signal<Never, BotStorageError> {
-    return _internal_updateBotStorageState(account: account, peerId: peerId, update: { current in
+func _internal_setBotStorageValue(postbox: Postbox, peerId: EnginePeer.Id, key: String, value: String?) -> Signal<Never, BotStorageError> {
+    return _internal_updateBotStorageState(postbox: postbox, peerId: peerId, update: { current in
         var data = current?.data ?? [:]
         if let value {
             data[key] = value
@@ -601,8 +607,8 @@ func _internal_setBotStorageValue(account: Account, peerId: EnginePeer.Id, key: 
     })
 }
 
-func _internal_clearBotStorage(account: Account, peerId: EnginePeer.Id) -> Signal<Never, BotStorageError> {
-    return _internal_updateBotStorageState(account: account, peerId: peerId, update: { _ in
+func _internal_clearBotStorage(postbox: Postbox, peerId: EnginePeer.Id) -> Signal<Never, BotStorageError> {
+    return _internal_updateBotStorageState(postbox: postbox, peerId: peerId, update: { _ in
         return TelegramBotStorageState(data: [:])
     })
 }

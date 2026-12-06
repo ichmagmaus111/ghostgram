@@ -114,6 +114,7 @@ public enum EnginePeer: Equatable {
             public static let addExceptionWhenAddingContact = Flags(rawValue: 1 << 5)
             public static let autoArchived = Flags(rawValue: 1 << 7)
             public static let suggestAddMembers = Flags(rawValue: 1 << 8)
+            public static let spam = Flags(rawValue: 1 << 9)
 
         }
         
@@ -582,8 +583,8 @@ public extension EnginePeer {
         return self._asPeer().hasCustomNameColor
     }
 
-    func hasSensitiveContent(platform: String) -> Bool {
-        return self._asPeer().hasSensitiveContent(platform: platform)
+    func hasSensitiveContent(platform: String, contentSettings: ContentSettings) -> Bool {
+        return self._asPeer().hasSensitiveContent(platform: platform, contentSettings: contentSettings)
     }
 }
 

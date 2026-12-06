@@ -1,11 +1,8 @@
 {
-  "nickBadge.bulletin.more": "More",
   "nickBadge.bulletin.someone": "This person",
   "nickBadge.bulletin.supporter": "{name} supports GCONNECT development",
   "nickBadge.bulletin.team": "{name} is on the GCONNECT team",
   "nickBadge.menu.keywords": "badge GCONNECT nickname name",
-  "nickBadge.menu.screen": "My badge",
-  "nickBadge.menu.screenInfo": "Status and how to get a badge",
   "nickBadge.menu.show": "Show badges",
   "nickBadge.menu.showInfo": "GCONNECT badges next to names: in chats, the chat list, contacts and profiles. The badge list is downloaded from badges.gconnect.cc — no data about you is sent",
   "nickBadge.screen.getHeader": "Get a badge",

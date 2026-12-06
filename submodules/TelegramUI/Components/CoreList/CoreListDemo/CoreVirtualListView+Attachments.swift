@@ -334,6 +334,25 @@ extension CoreVirtualListView {
         activeScrollFlight?.settledOffset ?? engine.offset
     }
 
+    /// Where top attachments stick (`CoreListAttachmentDisplayTop`): re-solves them, as a display area change does.
+    public func updateAttachmentDisplayTop(_ top: CoreListAttachmentDisplayTop) {
+        guard self.attachmentDisplayTop != top else {
+            return
+        }
+        self.attachmentDisplayTop = top
+        self.renderAttachments()
+    }
+
+    /// Re-solves the attachments for a display area change (`attachmentDisplayInsets`): the solve is a pure
+    /// function of the settled window, the offset and the area, so this only moves what the area moves.
+    public func updateAttachmentDisplayInsets(_ insets: UIEdgeInsets?) {
+        guard self.attachmentDisplayInsets != insets else {
+            return
+        }
+        self.attachmentDisplayInsets = insets
+        self.renderAttachments()
+    }
+
     /// Solves every loaded attachment and writes its settled frame. Pure function of the settled
     /// window and the solve offset, so running it twice in one turn is a no-op.
     func renderAttachments() {
@@ -441,9 +460,18 @@ extension CoreVirtualListView {
             && attachment.edge == .bottom
             && attachment.endsCollectionRun
             ? attachment.measuredHeight : 0
-        let anchor = attachment.edge == .top
-            ? insets.top
-            : logicalHeight - insets.bottom - attachment.measuredHeight
+        let displayInsets = attachmentDisplayInsets ?? insets
+        var anchor = attachment.edge == .top
+            ? displayInsets.top
+            : logicalHeight - displayInsets.bottom - attachment.measuredHeight
+        // Following the first row: the anchor is the minimum, floored at the content's top (row 0's, its reserved space
+        // included) while row 0 is in this window. Every run's band starts at or below it, so the floor never moves an
+        // attachment: this equals a display top fixed at the minimum (`AttachmentDisplayTopTests`).
+        var anchorFloor: CGFloat?
+        if attachment.edge == .top, case let .followsFirstRow(minimum) = attachmentDisplayTop {
+            anchor = minimum
+            anchorFloor = window.items.first(where: { $0.index == 0 }).map { $0.frame.minY - $0.reservedTop }
+        }
         var yield: (partners: [AttachmentOffsetMap], gap: CGFloat)?
         if let declared = attachment.stackingYield {
             // The partners are the OTHER attachments tagged into the named group. Built here rather
@@ -469,7 +497,8 @@ extension CoreVirtualListView {
                                    contentBase: containerOriginY - window.minY,
                                    edge: attachment.edge,
                                    isFloating: attachment.isFloating,
-                                   yield: yield)
+                                   yield: yield,
+                                   anchorFloor: anchorFloor)
     }
 
     /// Current-geometry convenience for the render and query paths.

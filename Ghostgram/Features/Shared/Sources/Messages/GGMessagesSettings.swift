@@ -19,13 +19,8 @@ public enum GGNotificationDeliveryMode: String {
 }
 
 public enum GGMessagesSettings {
-    // MARK: Restrictions («Обходы ограничений»)
-    public static let copyProtectionBypass = GGSetting<Bool>("restrictions.copyProtectionBypass", default: false)
-    public static let forwardAttribution = GGSetting<Bool>("restrictions.forwardAttribution", default: false)
-    public static let keepSelfDestructingMedia = GGSetting<Bool>("restrictions.keepSelfDestructingMedia", default: false)
-    public static let screenshotBypass = GGSetting<Bool>("restrictions.screenshotBypass", default: false)
+    // MARK: Restrictions («Реклама и спойлеры»)
     public static let blockAds = GGSetting<Bool>("restrictions.blockAds", default: false)
-    public static let contentRestrictionsBypass = GGSetting<Bool>("restrictions.contentRestrictionsBypass", default: false)
     public static let revealSpoilers = GGSetting<Bool>("restrictions.revealSpoilers", default: false)
 
     // MARK: Sending («Отправка»)
@@ -69,6 +64,9 @@ public enum GGMessagesSettings {
     public static let menuShowReplies = GGSetting<Bool>("messageMenu.replies", default: true)
     public static let menuSaveToCloud = GGSetting<Bool>("messageMenu.saveToCloud", default: true)
     public static let menuForwardWithoutAuthor = GGSetting<Bool>("messageMenu.forwardWithoutAuthor", default: true)
+    /// Order of the menu's items by their stable ids («tg.reply», «gg.saveToCloud»…); [] = Telegram's
+    /// order. Applied with the custom menu on (OWN1108-B item 12).
+    public static let menuOrder = GGSetting<[String]>("messageMenu.order", default: [])
     public static let doubleTapToEdit = GGSetting<Bool>("gestures.doubleTapToEdit", default: false)
     public static let disableVideoPipSwipe = GGSetting<Bool>("gestures.disableVideoPipSwipe", default: false)
 
@@ -96,12 +94,7 @@ public enum GGMessagesSettings {
 
     /// Touches every declaration so the registry knows them before export, search and migrations.
     static func declare() {
-        let _ = GGMessagesSettings.copyProtectionBypass
-        let _ = GGMessagesSettings.forwardAttribution
-        let _ = GGMessagesSettings.keepSelfDestructingMedia
-        let _ = GGMessagesSettings.screenshotBypass
         let _ = GGMessagesSettings.blockAds
-        let _ = GGMessagesSettings.contentRestrictionsBypass
         let _ = GGMessagesSettings.revealSpoilers
         let _ = GGMessagesSettings.wordReplacement
         let _ = GGMessagesSettings.antiCaps
@@ -130,6 +123,7 @@ public enum GGMessagesSettings {
         let _ = GGMessagesSettings.menuShowReplies
         let _ = GGMessagesSettings.menuSaveToCloud
         let _ = GGMessagesSettings.menuForwardWithoutAuthor
+        let _ = GGMessagesSettings.menuOrder
         let _ = GGMessagesSettings.doubleTapToEdit
         let _ = GGMessagesSettings.disableVideoPipSwipe
         let _ = GGMessagesSettings.unlimitedSearchHistory

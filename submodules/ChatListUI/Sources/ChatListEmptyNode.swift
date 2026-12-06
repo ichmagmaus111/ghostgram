@@ -1,5 +1,4 @@
 import Foundation
-import LottieSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -17,8 +16,8 @@ import SwiftSignalKit
 import ChatListHeaderComponent
 import ButtonComponent
 
-final class ChatListEmptyNode: ASDisplayNode {
-    enum Subject {
+public final class ChatListEmptyNode: ASDisplayNode {
+    public enum Subject {
         case chats(hasArchive: Bool)
         case archive
         case filter(showEdit: Bool)
@@ -55,7 +54,8 @@ final class ChatListEmptyNode: ASDisplayNode {
     private var globalPrivacySettings: GlobalPrivacySettings = .default
     private var archiveSettingsDisposable: Disposable?
     
-    init(context: AccountContext, subject: Subject, isLoading: Bool, theme: PresentationTheme, strings: PresentationStrings, action: @escaping () -> Void, secondaryAction: @escaping () -> Void, openArchiveSettings: @escaping () -> Void) {
+    /// `hidesButton`: the screen offers the action elsewhere (the chat side list's New Topic button).
+    public init(context: AccountContext, subject: Subject, isLoading: Bool, hidesButton: Bool = false, theme: PresentationTheme, strings: PresentationStrings, action: @escaping () -> Void, secondaryAction: @escaping () -> Void, openArchiveSettings: @escaping () -> Void) {
         self.context = context
         self.theme = theme
         self.strings = strings
@@ -66,7 +66,7 @@ final class ChatListEmptyNode: ASDisplayNode {
         self.subject = subject
         self.isLoading = isLoading
         
-        self.animationNode = DefaultAnimatedStickerNodeImpl(lottieSettings: self.context.lottieRenderingSettings)
+        self.animationNode = DefaultAnimatedStickerNodeImpl()
         
         self.textNode = ImmediateTextNode()
         self.textNode.displaysAsynchronously = false
@@ -95,7 +95,7 @@ final class ChatListEmptyNode: ASDisplayNode {
         
         self.activityIndicator = ActivityIndicator(type: .custom(theme.list.itemAccentColor, 22.0, 1.0, false))
         
-        var buttonIsHidden = false
+        var buttonIsHidden = hidesButton
         let animationName: String
         if case let .filter(showEdit) = subject {
             animationName = "ChatListFilterEmpty"
@@ -174,7 +174,7 @@ final class ChatListEmptyNode: ASDisplayNode {
         self.animationNode.play(firstFrame: false, fromIndex: nil)
     }
     
-    func updateThemeAndStrings(theme: PresentationTheme, strings: PresentationStrings) {
+    public func updateThemeAndStrings(theme: PresentationTheme, strings: PresentationStrings) {
         self.theme = theme
         self.strings = strings
         
@@ -217,7 +217,7 @@ final class ChatListEmptyNode: ASDisplayNode {
         }
     }
     
-    func updateIsLoading(_ isLoading: Bool) {
+    public func updateIsLoading(_ isLoading: Bool) {
         if self.isLoading == isLoading {
             return
         }
@@ -229,7 +229,7 @@ final class ChatListEmptyNode: ASDisplayNode {
         self.activityIndicator.isHidden = !self.isLoading
     }
     
-    func updateLayout(size: CGSize, insets: UIEdgeInsets, transition: ContainedViewLayoutTransition) {
+    public func updateLayout(size: CGSize, insets: UIEdgeInsets, transition: ContainedViewLayoutTransition) {
         self.validLayout = (size, insets)
         // Centred in the band between the side insets when they differ (iPhone Duo's side strip); equal insets keep the
         // full width.
@@ -332,7 +332,7 @@ final class ChatListEmptyNode: ASDisplayNode {
         }
     }
     
-    func updateScrollingOffset(navigationHeight: CGFloat, offset: CGFloat, transition: ContainedViewLayoutTransition) {
+    public func updateScrollingOffset(navigationHeight: CGFloat, offset: CGFloat, transition: ContainedViewLayoutTransition) {
         self.scrollingOffset = (navigationHeight, offset)
         
         guard let (size, _) = self.validLayout else {
@@ -389,7 +389,7 @@ final class ChatListEmptyNode: ASDisplayNode {
         }
     }
     
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+    override public func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         if let buttonView = self.button.view, !buttonView.isHidden, self.buttonFrame.insetBy(dx: -10.0, dy: -10.0).contains(point) {
             return buttonView.hitTest(self.view.convert(point, to: buttonView), with: event)
         }

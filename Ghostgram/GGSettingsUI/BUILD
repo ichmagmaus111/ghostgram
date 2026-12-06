@@ -45,7 +45,6 @@ swift_library(
         "//submodules/LocalizedPeerData:LocalizedPeerData",
         "//submodules/TextFormat:TextFormat",
         # Sub-screen headers with an animated sticker.
-        "//submodules/LottieSettings:LottieSettings",
         "//submodules/AnimatedStickerNode:AnimatedStickerNode",
         "//submodules/TelegramAnimatedStickerNode:TelegramAnimatedStickerNode",
         # Toasts after export / import / reset.

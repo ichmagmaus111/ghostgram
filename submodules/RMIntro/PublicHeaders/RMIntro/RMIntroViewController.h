@@ -10,7 +10,9 @@
 
 #define GLES_SILENCE_DEPRECATION
 
+#if !TARGET_OS_MACCATALYST // Catalyst: GLKit/OpenGL ES are unavailable on Mac Catalyst; the intro shows a static logo instead of the GL animation
 #import <GLKit/GLKit.h>
+#endif
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
@@ -39,11 +41,18 @@
 
 @end
 
+#if TARGET_OS_MACCATALYST
+// Catalyst: no GLKView/GLKViewDelegate on Mac Catalyst; _glkView is a plain UIView that holds the static logo.
+@interface RMIntroViewController : UIViewController<UIScrollViewDelegate>
+{
+    UIView *_glkView;
+#else
 @interface RMIntroViewController : UIViewController<UIScrollViewDelegate, GLKViewDelegate>
 {
     EAGLContext *_context;
     
     GLKView *_glkView;
+#endif
     
     NSArray *_headlines;
     NSArray *_descriptions;
@@ -68,6 +77,11 @@
 @property (nonatomic, copy) void (^startMessagingInAlternativeLanguage)(NSString *);
 
 @property (nonatomic, copy) UIView *(^createStartButton)(CGFloat);
+
+// VoiceOver: the page indicator is an adjustable element with this label and the value this block returns for the
+// shown page (1-based) and the page count; swiping up/down on it shows the next/previous page.
+@property (nonatomic, copy) NSString *pageAccessibilityLabel;
+@property (nonatomic, copy) NSString *(^pageAccessibilityValue)(NSInteger page, NSInteger count);
 
 - (UIView *)createAnimationSnapshot;
 - (UIView *)createTextSnapshot;

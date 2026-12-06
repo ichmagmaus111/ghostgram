@@ -1,0 +1,34 @@
+#pragma once
+
+#include "Sources/Engine/Cx.h"
+#include <optional>
+#include <vector>
+
+#include "Sources/DOM/Element.h"
+
+namespace wr {
+
+/// HTML's DOMStringMap over an element's data-* attributes (`dataset`), bound through NamedExotic. Its name-value pairs
+/// come from the attributes' qualified names, in the attribute list's order.
+class DOMStringMap : public PlatformObject {
+public:
+    DOMStringMap(Cx* ctx, Element& element) : m_element(&element) { m_elementRef.set(*this, element.object(ctx)); }
+    // The NamedExotic contract.
+    std::vector<String> supportedNames(Cx* ctx);
+    std::optional<String> namedValue(Cx* ctx, const String& name);
+    void setNamed(Cx* ctx, const String& name, const String& value);
+    /// Removes the attribute of a supported name; false (and nothing removed) for any other name.
+    bool deleteNamed(Cx* ctx, const String& name);
+
+    void trace(Tracer& t) const override { m_elementRef.mark(t); }
+    void dispose() override { m_elementRef.clear(*this); }
+
+private:
+    /// The index of the attribute whose pair is named `name`, or -1.
+    int find(Cx* ctx, const String& name);
+
+    Element* m_element;
+    Held m_elementRef;
+};
+
+} // namespace wr

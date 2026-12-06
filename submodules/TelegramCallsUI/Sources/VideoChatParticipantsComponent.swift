@@ -253,10 +253,11 @@ final class VideoChatParticipantsComponent: Component {
         }
     }
     
-    private final class ItemLayout {
+    final class ItemLayout {
         struct Grid {
             let containerSize: CGSize
-            let sideInset: CGFloat
+            let leftInset: CGFloat
+            let rightInset: CGFloat
             let itemCount: Int
             let isDedicatedColumn: Bool
             let itemSize: CGSize
@@ -267,13 +268,14 @@ final class VideoChatParticipantsComponent: Component {
             let itemsPerRow: Int
             let rowCount: Int
             
-            init(containerSize: CGSize, sideInset: CGFloat, itemCount: Int, isDedicatedColumn: Bool) {
+            init(containerSize: CGSize, leftInset: CGFloat, rightInset: CGFloat, itemCount: Int, isDedicatedColumn: Bool) {
                 self.containerSize = containerSize
-                self.sideInset = sideInset
+                self.leftInset = leftInset
+                self.rightInset = rightInset
                 self.itemCount = itemCount
                 self.isDedicatedColumn = isDedicatedColumn
                 
-                let width: CGFloat = containerSize.width - sideInset * 2.0
+                let width: CGFloat = containerSize.width - leftInset - rightInset
                 
                 self.itemSpacing = 4.0
 
@@ -335,7 +337,7 @@ final class VideoChatParticipantsComponent: Component {
                     itemWidth = self.itemSize.width
                 }
                 
-                let frame = CGRect(origin: CGPoint(x: self.sideInset + CGFloat(column) * (self.itemSize.width + self.itemSpacing), y: CGFloat(row) * (self.itemSize.height + self.itemSpacing)), size: CGSize(width: itemWidth, height: itemSize.height))
+                let frame = CGRect(origin: CGPoint(x: self.leftInset + CGFloat(column) * (self.itemSize.width + self.itemSpacing), y: CGFloat(row) * (self.itemSize.height + self.itemSpacing)), size: CGSize(width: itemWidth, height: itemSize.height))
                 return frame
             }
 
@@ -398,21 +400,23 @@ final class VideoChatParticipantsComponent: Component {
         
         struct List {
             let containerSize: CGSize
-            let sideInset: CGFloat
+            let leftInset: CGFloat
+            let rightInset: CGFloat
             let itemCount: Int
             let itemHeight: CGFloat
             let trailingItemHeights: [CGFloat]
             
-            init(containerSize: CGSize, sideInset: CGFloat, itemCount: Int, itemHeight: CGFloat, trailingItemHeights: [CGFloat]) {
+            init(containerSize: CGSize, leftInset: CGFloat, rightInset: CGFloat, itemCount: Int, itemHeight: CGFloat, trailingItemHeights: [CGFloat]) {
                 self.containerSize = containerSize
-                self.sideInset = sideInset
+                self.leftInset = leftInset
+                self.rightInset = rightInset
                 self.itemCount = itemCount
                 self.itemHeight = itemHeight
                 self.trailingItemHeights = trailingItemHeights
             }
             
             func frame(at index: Int) -> CGRect {
-                let frame = CGRect(origin: CGPoint(x: self.sideInset, y: CGFloat(index) * self.itemHeight), size: CGSize(width: self.containerSize.width - self.sideInset * 2.0, height: self.itemHeight))
+                let frame = CGRect(origin: CGPoint(x: self.leftInset, y: CGFloat(index) * self.itemHeight), size: CGSize(width: self.containerSize.width - self.leftInset - self.rightInset, height: self.itemHeight))
                 return frame
             }
             
@@ -424,7 +428,7 @@ final class VideoChatParticipantsComponent: Component {
                 for i in 0 ..< index {
                     prefixHeight += self.trailingItemHeights[i]
                 }
-                return CGRect(origin: CGPoint(x: self.sideInset, y: CGFloat(self.itemCount) * self.itemHeight + prefixHeight), size: CGSize(width: self.containerSize.width - self.sideInset * 2.0, height: self.trailingItemHeights[index]))
+                return CGRect(origin: CGPoint(x: self.leftInset, y: CGFloat(self.itemCount) * self.itemHeight + prefixHeight), size: CGSize(width: self.containerSize.width - self.leftInset - self.rightInset, height: self.trailingItemHeights[index]))
             }
 
             func contentHeight() -> CGFloat {
@@ -468,6 +472,11 @@ final class VideoChatParticipantsComponent: Component {
         let listFrame: CGRect
         let separateVideoGridFrame: CGRect
         let scrollClippingFrame: CGRect
+        /// The part of `scrollClippingFrame` whose rows take touches. The list scrolls on beneath the screen's controls
+        /// (the main column's bottom inset, under the bottom shadow), where a row is a backdrop only: a tap on a control
+        /// that lets it through (a disabled one, such as the speaker button with a single audio output) or between
+        /// controls must not open a row hidden behind them. A drag there still scrolls the list.
+        let listTouchFrame: CGRect
         let separateVideoScrollClippingFrame: CGRect
 
         init(containerSize: CGSize, layout: Layout, isUIHidden: Bool, expandedInsets: UIEdgeInsets, safeInsets: UIEdgeInsets, gridItemCount: Int, listItemCount: Int, listItemHeight: CGFloat, listTrailingItemHeights: [CGFloat]) {
@@ -479,7 +488,8 @@ final class VideoChatParticipantsComponent: Component {
             
             let listWidth: CGFloat = layout.mainColumn.width
             let gridWidth: CGFloat
-            let gridSideInset: CGFloat
+            let gridLeftInset: CGFloat
+            let gridRightInset: CGFloat
             let gridContainerHeight: CGFloat
             if let videoColumn = layout.videoColumn {
                 if layout.isMainColumnHidden {
@@ -487,16 +497,19 @@ final class VideoChatParticipantsComponent: Component {
                 } else {
                     gridWidth = videoColumn.width
                 }
-                gridSideInset = videoColumn.insets.left
+                gridLeftInset = videoColumn.insets.left
+                gridRightInset = videoColumn.insets.right
                 gridContainerHeight = containerSize.height - videoColumn.insets.top - videoColumn.insets.bottom
             } else {
                 gridWidth = listWidth
-                gridSideInset = layout.mainColumn.insets.left
+                // Each side's own inset: they differ beside iPhone Duo's side strip (folded portrait).
+                gridLeftInset = layout.mainColumn.insets.left
+                gridRightInset = layout.mainColumn.insets.right
                 gridContainerHeight = containerSize.height
             }
             
-            self.grid = Grid(containerSize: CGSize(width: gridWidth, height: gridContainerHeight), sideInset: gridSideInset, itemCount: gridItemCount, isDedicatedColumn: layout.videoColumn != nil)
-            self.list = List(containerSize: CGSize(width: listWidth, height: containerSize.height), sideInset: layout.mainColumn.insets.left, itemCount: listItemCount, itemHeight: listItemHeight, trailingItemHeights: listTrailingItemHeights)
+            self.grid = Grid(containerSize: CGSize(width: gridWidth, height: gridContainerHeight), leftInset: gridLeftInset, rightInset: gridRightInset, itemCount: gridItemCount, isDedicatedColumn: layout.videoColumn != nil)
+            self.list = List(containerSize: CGSize(width: listWidth, height: containerSize.height), leftInset: layout.mainColumn.insets.left, rightInset: layout.mainColumn.insets.right, itemCount: listItemCount, itemHeight: listItemHeight, trailingItemHeights: listTrailingItemHeights)
             self.spacing = 4.0
             
             if let videoColumn = layout.videoColumn, !isUIHidden && !layout.isMainColumnHidden {
@@ -542,6 +555,10 @@ final class VideoChatParticipantsComponent: Component {
                 self.separateVideoGridFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: 0.0, height: containerSize.height))
                 self.separateVideoScrollClippingFrame = CGRect(origin: CGPoint(x: self.separateVideoGridFrame.minX, y: layout.mainColumn.insets.top), size: CGSize(width: self.separateVideoGridFrame.width, height: containerSize.height - layout.mainColumn.insets.top))
             }
+            
+            var listTouchFrame = self.scrollClippingFrame
+            listTouchFrame.size.height = max(0.0, listTouchFrame.height - layout.mainColumn.insets.bottom)
+            self.listTouchFrame = listTouchFrame
         }
 
         func contentHeight() -> CGFloat {
@@ -659,7 +676,9 @@ final class VideoChatParticipantsComponent: Component {
     final class View: UIView, UIScrollViewDelegate {
         private let scrollViewClippingContainer: SolidRoundedCornersContainer
         private let scrollView: ScrollView
-        private let scrollViewBottomShadowView: UIImageView
+        // Internal for VideoChatParticipantsContextMenuTransitionTests.
+        let scrollViewBottomShadowView: UIImageView
+        private let contextMenuTransitionContainer: UIView
         
         private let separateVideoScrollViewClippingContainer: SolidRoundedCornersContainer
         private let separateVideoScrollView: ScrollView
@@ -707,6 +726,8 @@ final class VideoChatParticipantsComponent: Component {
             self.scrollViewClippingContainer = SolidRoundedCornersContainer()
             self.scrollView = ScrollView()
             self.scrollViewBottomShadowView = UIImageView()
+            self.contextMenuTransitionContainer = UIView()
+            self.contextMenuTransitionContainer.isUserInteractionEnabled = false
             
             self.separateVideoScrollViewClippingContainer = SolidRoundedCornersContainer()
             self.separateVideoScrollView = ScrollView()
@@ -756,6 +777,7 @@ final class VideoChatParticipantsComponent: Component {
             self.scrollViewClippingContainer.addSubview(self.scrollView)
             self.addSubview(self.scrollViewClippingContainer)
             self.addSubview(self.scrollViewClippingContainer.cornersView)
+            self.addSubview(self.contextMenuTransitionContainer)
             self.addSubview(self.scrollViewBottomShadowView)
             
             self.separateVideoScrollViewClippingContainer.addSubview(self.separateVideoScrollView)
@@ -776,6 +798,27 @@ final class VideoChatParticipantsComponent: Component {
             self.stopRequestingNonCentralVideoTimer?.invalidate()
         }
         
+        /// Where a participant's context menu puts its extracted item back while dismissing: above the list and
+        /// beneath the list's bottom shadow, so an item that sits under the shadow returns under it. Without it the
+        /// item travels back above everything and drops under the shadow only once it lands, which blinks the shadow
+        /// off and on. Only items of the main list qualify: the separate video column and the expanded video sit above
+        /// the shadow.
+        func contextMenuTransitionSurface(for sourceView: UIView) -> UIView? {
+            if sourceView.isDescendant(of: self.scrollView) {
+                return self.contextMenuTransitionContainer
+            }
+            return nil
+        }
+        
+        private func listHitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+            let clippingPoint = self.convert(point, to: self.scrollViewClippingContainer)
+            if let itemLayout = self.itemLayout, !itemLayout.listTouchFrame.contains(point) {
+                // Beneath the controls the list still scrolls (and the screen's pan finds it), but no row takes the touch.
+                return self.scrollViewClippingContainer.bounds.contains(clippingPoint) ? self.scrollView : nil
+            }
+            return self.scrollViewClippingContainer.hitTest(clippingPoint, with: event)
+        }
+        
         override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
             guard let component = self.component else {
                 return nil
@@ -787,7 +830,7 @@ final class VideoChatParticipantsComponent: Component {
                 }
                 
                 if component.layout.videoColumn != nil {
-                    if let result = self.scrollViewClippingContainer.hitTest(self.convert(point, to: self.scrollViewClippingContainer), with: event) {
+                    if let result = self.listHitTest(point, with: event) {
                         return result
                     }
                 }
@@ -798,7 +841,7 @@ final class VideoChatParticipantsComponent: Component {
                 
                 return self
             } else {
-                if let result = self.scrollViewClippingContainer.hitTest(self.convert(point, to: self.scrollViewClippingContainer), with: event) {
+                if let result = self.listHitTest(point, with: event) {
                     return result
                 } else if let result = self.separateVideoScrollViewClippingContainer.hitTest(self.convert(point, to: self.separateVideoScrollViewClippingContainer), with: event) {
                     return result
@@ -1913,7 +1956,7 @@ final class VideoChatParticipantsComponent: Component {
                             }
                         )),
                         environment: {},
-                        containerSize: CGSize(width: availableSize.width - tempItemLayout.list.sideInset * 2.0, height: 1000.0)
+                        containerSize: CGSize(width: availableSize.width - tempItemLayout.list.leftInset - tempItemLayout.list.rightInset, height: 1000.0)
                     ))
                 }
             }
@@ -1971,11 +2014,11 @@ final class VideoChatParticipantsComponent: Component {
                     if let expandedVideoState = component.expandedVideoState {
                         if expandedVideoState.mainParticipant.id == participant.id, expandedVideoState.mainParticipant.isPresentation {
                             if component.maxVideoQuality == Int.max {
-                                maxVideoQuality = .full
+                                maxPresentationQuality = .full
                             } else if component.maxVideoQuality == 360 {
-                                maxVideoQuality = .medium
+                                maxPresentationQuality = .medium
                             } else {
-                                maxVideoQuality = .thumbnail
+                                maxPresentationQuality = .thumbnail
                             }
                         } else {
                             maxPresentationQuality = .thumbnail
@@ -2053,6 +2096,7 @@ final class VideoChatParticipantsComponent: Component {
             let scrollViewBottomShadowOverflow: CGFloat = 30.0
             let scrollViewBottomShadowFrame = CGRect(origin: CGPoint(x: itemLayout.scrollClippingFrame.minX, y: itemLayout.scrollClippingFrame.maxY - component.layout.mainColumn.insets.bottom - scrollViewBottomShadowOverflow), size: CGSize(width: itemLayout.scrollClippingFrame.width, height: component.layout.mainColumn.insets.bottom + scrollViewBottomShadowOverflow))
             transition.setFrame(view: self.scrollViewBottomShadowView, frame: scrollViewBottomShadowFrame)
+            self.contextMenuTransitionContainer.frame = CGRect(origin: CGPoint(), size: availableSize)
             
             transition.setPosition(view: self.separateVideoScrollViewClippingContainer, position: itemLayout.separateVideoScrollClippingFrame.center)
             transition.setBounds(view: self.separateVideoScrollViewClippingContainer, bounds: CGRect(origin: CGPoint(x: itemLayout.separateVideoScrollClippingFrame.minX - itemLayout.separateVideoGridFrame.minX, y: itemLayout.separateVideoScrollClippingFrame.minY - itemLayout.separateVideoGridFrame.minY), size: itemLayout.separateVideoScrollClippingFrame.size))

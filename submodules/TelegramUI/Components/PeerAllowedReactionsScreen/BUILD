@@ -1,4 +1,6 @@
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
+load("@build_bazel_rules_apple//apple:ios.bzl", "ios_unit_test")
+load("@build_bazel_rules_apple//apple/testing/default_runner:ios_test_runner.bzl", "ios_test_runner")
 
 swift_library(
     name = "PeerAllowedReactionsScreen",
@@ -10,6 +12,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
+        "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/Display:Display",
         "//submodules/TelegramPresentationData:TelegramPresentationData",
         "//submodules/ComponentFlow",
@@ -35,6 +38,36 @@ swift_library(
         "//submodules/TelegramUI/Components/ListSectionComponent",
         "//submodules/TelegramUI/Components/ListItemSliderSelectorComponent",
         "//submodules/TelegramUI/Components/ListSwitchItemComponent",
+        "//submodules/TextSelectionNode:TextSelectionNode",
+    ],
+    visibility = [
+        "//visibility:public",
+    ],
+)
+
+swift_library(
+    name = "PeerAllowedReactionsScreenTestsLib",
+    testonly = True,
+    srcs = glob([
+        "Tests/**/*.swift",
+    ]),
+    deps = [
+        ":PeerAllowedReactionsScreen",
+    ],
+)
+
+ios_test_runner(
+    name = "PeerAllowedReactionsScreenTestRunner",
+    device_type = "iPhone 17",
+    os_version = "26.5",
+)
+
+ios_unit_test(
+    name = "PeerAllowedReactionsScreenTests",
+    minimum_os_version = "15.0",
+    runner = ":PeerAllowedReactionsScreenTestRunner",
+    deps = [
+        ":PeerAllowedReactionsScreenTestsLib",
     ],
     visibility = [
         "//visibility:public",
