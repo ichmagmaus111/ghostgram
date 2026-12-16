@@ -180,7 +180,11 @@ private final class ShareScreenHeaderComponent: Component {
             transition.setAlpha(view: self, alpha: component.isHidden ? 0.0 : 1.0)
             transition.setBlur(layer: self.layer, radius: component.isHidden ? 8.0 : 0.0)
             // Keep the sheet's title slot independent of the subtitle's measured width.
-            let size = CGSize(width: availableSize.width, height: 38.0)
+            let titleFont = UIFontMetrics(forTextStyle: .headline).scaledFont(for: Font.semibold(17.0), maximumPointSize: 22.0)
+            let subtitleFont = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: Font.regular(12.0), maximumPointSize: 16.0)
+            let titleHeight = ceil(titleFont.lineHeight)
+            let subtitleHeight = ceil(subtitleFont.lineHeight)
+            let size = CGSize(width: availableSize.width, height: titleHeight + 2.0 + subtitleHeight)
             var replacedTitle = false
             if !transition.animation.isImmediate, let previousText = self.titleText, previousText != component.title, let previousView = self.title.view {
                 transition.setAlpha(view: previousView, alpha: 0.0, completion: { [weak previousView] _ in
@@ -192,8 +196,8 @@ private final class ShareScreenHeaderComponent: Component {
             }
             self.titleText = component.title
             let titleSize = self.title.update(transition: .immediate, component: AnyComponent(Text(
-                text: component.title, font: Font.semibold(17.0), color: component.theme.list.itemPrimaryTextColor
-            )), environment: {}, containerSize: CGSize(width: size.width, height: 22.0))
+                text: component.title, font: titleFont, color: component.theme.list.itemPrimaryTextColor
+            )), environment: {}, containerSize: CGSize(width: size.width, height: titleHeight))
             if let view = self.title.view {
                 if view.superview == nil {
                     self.addSubview(view)
@@ -207,7 +211,6 @@ private final class ShareScreenHeaderComponent: Component {
                 // The sheet's title ("Share with", or the opened forum/community) is its heading.
                 view.accessibilityTraits = [.staticText, .header]
             }
-            let subtitleFont = Font.regular(12.0)
             var subtitleItems: [AnimatedTextComponent.Item] = []
             var remainingWidth = size.width
             for (index, item) in component.subtitle.enumerated() {
@@ -248,10 +251,10 @@ private final class ShareScreenHeaderComponent: Component {
                 animateScale: false,
                 animateSlide: true,
                 useTransitionAnimation: true
-            )), environment: {}, containerSize: CGSize(width: size.width, height: 16.0))
+            )), environment: {}, containerSize: CGSize(width: size.width, height: subtitleHeight))
             // Clip vertically without shortening the outgoing text to the new
             // subtitle width while AnimatedTextComponent is removing it.
-            self.subtitleContainer.frame = CGRect(x: 0.0, y: 23.0, width: size.width, height: 16.0)
+            self.subtitleContainer.frame = CGRect(x: 0.0, y: titleHeight + 2.0, width: size.width, height: subtitleHeight)
             if let view = self.subtitle.view {
                 let isNew = view.superview == nil
                 let frameTransition: ComponentTransition = isNew ? .immediate : subtitleTransition

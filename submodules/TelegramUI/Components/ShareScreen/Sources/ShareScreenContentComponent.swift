@@ -133,7 +133,7 @@ final class ShareScreenContentComponent: Component {
                 view.layer.removeAllAnimations()
                 container.addSubview(view)
                 view.frame = frame
-                let row = max(0.0, floor((frame.minY - topY + 1.0) / 100.0))
+                let row = max(0.0, floor((frame.minY - topY + 1.0) / max(1.0, frame.height)))
                 let delay = row * 0.04
                 view.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, delay: delay, removeOnCompletion: false, completion: { [weak view] _ in
                     view?.removeFromSuperview()
