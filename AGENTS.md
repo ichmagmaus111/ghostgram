@@ -3,6 +3,19 @@
 Guidance for coding agents working in this repository. The project guide is [`CLAUDE.md`](CLAUDE.md): how to build,
 which simulators to use, how to drive them (XcodeBuildMCP) and the invariants of each subsystem. Read it first.
 
+## Keep Ghostgram changes portable across Telegram-iOS releases
+
+- Look for an existing hook or extension point in `Ghostgram/` first. Keep feature logic, helpers and state there
+  whenever possible. Check `Ghostgram/GGHooks/BUILD` for source groups that already compile into the target module.
+- When a Telegram-owned file must change, keep the edit small. Mark each separate change with a nearby
+  `// GHOST:` comment explaining why it is needed and what must survive an upstream update. Use the file's
+  comment syntax, e.g. `# GHOST:` in Bazel files. For a move or deletion, mark the affected location as well.
+  Preserve existing markers and avoid unrelated formatting changes.
+- Before submitting or updating a PR, inspect the full diff against its actual base, including build files.
+  Check every Telegram hunk for a relevant marker and move any separable logic into Ghostgram. During an
+  upstream port, search the previous tree for `GHOST:`, verify each integration point against the new code,
+  and drop patches that Telegram now handles. Build and test the affected paths.
+
 ## Visual features and animations: judge them from recorded frames
 
 A green build and passing unit tests say nothing about how a change looks or moves. For any visual change, and always
