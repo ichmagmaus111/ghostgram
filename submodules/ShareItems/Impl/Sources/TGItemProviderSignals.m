@@ -10,63 +10,6 @@
 
 #import <MimeTypes/MimeTypes.h>
 
-// Decodes an image source scaled to maxSize and puts it as the item: JPEG data, or the decoded image when Ghostgram's
-// outgoing photo settings apply. Takes ownership of src, which may be NULL.
-static void TGItemProviderPutScaledImage(CGImageSourceRef src, CGSize maxSize, CGFloat ggMaxPixelSize, MTSubscriber *subscriber)
-{
-    if (src == NULL) {
-        [subscriber putError:nil];
-        return;
-    }
-
-    CFDictionaryRef options = (__bridge CFDictionaryRef) @{
-        (id) kCGImageSourceCreateThumbnailWithTransform : @YES,
-        (id) kCGImageSourceCreateThumbnailFromImageAlways : @YES,
-        (id) kCGImageSourceThumbnailMaxPixelSize : @(maxSize.width)
-    };
-
-    CGImageRef image = CGImageSourceCreateThumbnailAtIndex(src, 0, options);
-    CFRelease(src);
-
-    if (image == nil) {
-        [subscriber putError:nil];
-        return;
-    }
-
-    // GHOST: Ghostgram's outgoing photo settings: ShareItems scales, marks and compresses the decoded picture
-    if (ggMaxPixelSize > 0.0) {
-        UIImage *decoded = [UIImage imageWithCGImage:image];
-        CGImageRelease(image);
-        [subscriber putNext:@{@"image": decoded}];
-        [subscriber putCompletion];
-        return;
-    }
-
-    NSString *tempPath = [NSTemporaryDirectory() stringByAppendingPathComponent:[[NSString alloc] initWithFormat:@"img%d", (int)arc4random()]];
-    CFURLRef tempUrl = (__bridge CFURLRef)[NSURL fileURLWithPath:tempPath];
-    CGImageDestinationRef destination = CGImageDestinationCreateWithURL(tempUrl, (__bridge CFStringRef)UTTypeJPEG.identifier, 1, NULL);
-    NSDictionary *properties = @{ (__bridge NSString *)kCGImageDestinationLossyCompressionQuality: @(0.52)};
-
-    CGImageDestinationSetProperties(destination, (__bridge CFDictionaryRef)properties);
-    CGImageDestinationAddImage(destination, image, nil);
-
-    if (!CGImageDestinationFinalize(destination)) {
-        CFRelease(destination);
-
-        [subscriber putError:nil];
-        return;
-    }
-
-    CFRelease(destination);
-    NSData *resultData = [[NSData alloc] initWithContentsOfFile:tempPath options:NSDataReadingMappedIfSafe error:nil];
-    if (resultData != nil) {
-        [subscriber putNext:@{@"scaledImageData": resultData, @"scaledImageDimensions": [NSValue valueWithCGSize:CGSizeMake(CGImageGetWidth(image), CGImageGetHeight(image))]}];
-        [subscriber putCompletion];
-    } else {
-        [subscriber putError:nil];
-    }
-}
-
 @implementation TGItemProviderSignals
 
 // GHOST: see setGGPhotoMaxPixelSize: (set on the main thread before the items are read)
@@ -263,10 +206,12 @@ __unused static CGSize TGFitSize(CGSize size, CGSize maxSize) {
                          }
                      }];
                 } else {
-                    if ([(NSObject *)item respondsToSelector:@selector(absoluteString)]) {
-                        NSURL *url = (NSURL *)item;
-                        
-                        if (preferAsFile) {
+                    // GHOST: markup screenshots arrive as encoded data. Reuse the URL image pipeline below.
+                    NSData *ggImageData = [(NSObject *)item isKindOfClass:[NSData class]] ? (NSData *)item : nil;
+                    if (ggImageData != nil || [(NSObject *)item respondsToSelector:@selector(absoluteString)]) {
+                        NSURL *url = ggImageData == nil ? (NSURL *)item : nil;
+
+                        if (preferAsFile && url != nil) {
                             NSData *data = [[NSData alloc] initWithContentsOfURL:url options:NSDataReadingMappedIfSafe error:nil];
                             if (data == nil) {
                                 [subscriber putError:nil];
@@ -284,14 +229,62 @@ __unused static CGSize TGFitSize(CGSize size, CGSize maxSize) {
                             [subscriber putNext:@{@"data": data, @"fileName": fileName, @"mimeType": mimeType, @"treatAsFile": @true}];
                             [subscriber putCompletion];
                         } else {
-                            CGImageSourceRef src = CGImageSourceCreateWithURL((__bridge CFURLRef) url, NULL);
-                            TGItemProviderPutScaledImage(src, maxSize, ggMaxPixelSize, subscriber);
+                            // GHOST: decode both representations with the same scaling and outgoing photo settings.
+                            CGImageSourceRef src = ggImageData != nil
+                                ? CGImageSourceCreateWithData((__bridge CFDataRef)ggImageData, NULL)
+                                : CGImageSourceCreateWithURL((__bridge CFURLRef)url, NULL);
+                            if (src == NULL) {
+                                [subscriber putError:nil];
+                                return;
+                            }
+
+                            CFDictionaryRef options = (__bridge CFDictionaryRef) @{
+                                (id) kCGImageSourceCreateThumbnailWithTransform : @YES,
+                                (id) kCGImageSourceCreateThumbnailFromImageAlways : @YES,
+                                (id) kCGImageSourceThumbnailMaxPixelSize : @(maxSize.width)
+                            };
+                            
+                            CGImageRef image = CGImageSourceCreateThumbnailAtIndex(src, 0, options);
+                            CFRelease(src);
+                            
+                            if (image == nil) {
+                                [subscriber putError:nil];
+                                return;
+                            }
+                            
+                            // GHOST: Ghostgram's outgoing photo settings: ShareItems scales, marks and compresses the decoded picture
+                            if (ggMaxPixelSize > 0.0) {
+                                UIImage *decoded = [UIImage imageWithCGImage:image];
+                                CGImageRelease(image);
+                                [subscriber putNext:@{@"image": decoded}];
+                                [subscriber putCompletion];
+                                return;
+                            }
+                            
+                            NSString *tempPath = [NSTemporaryDirectory() stringByAppendingPathComponent:[[NSString alloc] initWithFormat:@"img%d", (int)arc4random()]];
+                            CFURLRef tempUrl = (__bridge CFURLRef)[NSURL fileURLWithPath:tempPath];
+                            CGImageDestinationRef destination = CGImageDestinationCreateWithURL(tempUrl, (__bridge CFStringRef)UTTypeJPEG.identifier, 1, NULL);
+                            NSDictionary *properties = @{ (__bridge NSString *)kCGImageDestinationLossyCompressionQuality: @(0.52)};
+
+                            CGImageDestinationSetProperties(destination, (__bridge CFDictionaryRef)properties);
+                            CGImageDestinationAddImage(destination, image, nil);
+                            
+                            if (!CGImageDestinationFinalize(destination)) {
+                                CFRelease(destination);
+                                
+                                [subscriber putError:nil];
+                                return;
+                            }
+                            
+                            CFRelease(destination);
+                            NSData *resultData = [[NSData alloc] initWithContentsOfFile:tempPath options:NSDataReadingMappedIfSafe error:nil];
+                            if (resultData != nil) {
+                                [subscriber putNext:@{@"scaledImageData": resultData, @"scaledImageDimensions": [NSValue valueWithCGSize:CGSizeMake(CGImageGetWidth(image), CGImageGetHeight(image))]}];
+                                [subscriber putCompletion];
+                            } else {
+                                [subscriber putError:nil];
+                            }
                         }
-                    } else if ([(NSObject *)item isKindOfClass:[NSData class]]) {
-                        // GHOST: a screenshot shared from the markup editor arrives as encoded PNG data, for which ShareItems
-                        // has no case (its signal never ends, so nothing is sent). Decode it as a file's contents are.
-                        CGImageSourceRef src = CGImageSourceCreateWithData((__bridge CFDataRef)item, NULL);
-                        TGItemProviderPutScaledImage(src, maxSize, ggMaxPixelSize, subscriber);
                     } else {
                         [subscriber putNext:@{@"image": item}];
                         [subscriber putCompletion];
