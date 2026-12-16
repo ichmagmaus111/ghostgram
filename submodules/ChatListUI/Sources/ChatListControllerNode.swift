@@ -83,7 +83,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     // GHOST: completions of `switchToFilter` calls that arrived while another switch was pending. They run when that
     // switch lands rather than being dropped: the controller's cold start sets `mainReady` in such a completion, and a
     // dropped one left the root black (see `switchToFilter`).
-    private var pendingItemNodeCompletions: [() -> Void] = []
+    private let pendingItemNodeCompletions = GGFolderSwitchCompletions()
     private(set) var availableFilters: [ChatListContainerNodeFilter] = [.all] {
         didSet {
             self.availableFiltersPromise.set(self.availableFilters)
@@ -1096,12 +1096,8 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
                     
                     strongSelf.pendingItemNode?.2.dispose()
                     strongSelf.pendingItemNode = nil
-                    let queuedCompletions = strongSelf.pendingItemNodeCompletions
-                    strongSelf.pendingItemNodeCompletions = []
-                    let finish = {
-                        completion?()
-                        queuedCompletions.forEach { $0() }
-                    }
+                    // GHOST: drain pending folder switches before either layout path can finish.
+                    let completion = strongSelf.pendingItemNodeCompletions.take(including: completion)
                     itemNode.listNode.tempTopInset = strongSelf.tempTopInset
                     
                     strongSelf.scrollToNavigationBarOffset(itemNode: itemNode)
@@ -1115,7 +1111,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
                         strongSelf.currentItemFilterUpdated?(strongSelf.currentItemFilter, strongSelf.transitionFraction, .immediate, false)
                         strongSelf.pinnedHeaderDisplayFractionUpdated?(.immediate)
                         
-                        finish()
+                        completion?()
                         return
                     }
                     
@@ -1173,7 +1169,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
                         strongSelf.pinnedHeaderDisplayFractionUpdated?(transition)
                     }
                     
-                    finish()
+                    completion?()
                 }))
                 
                 if let (layout, _, visualNavigationHeight, originalNavigationHeight, _, insets, _, _, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset) = self.validLayout {
