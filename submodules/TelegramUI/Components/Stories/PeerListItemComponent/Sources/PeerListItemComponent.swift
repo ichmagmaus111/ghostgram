@@ -48,12 +48,6 @@ private func generateDisclosureImage() -> UIImage? {
 private let disclosureImage: UIImage? = generateDisclosureImage()
 
 public final class PeerListItemComponent: Component {
-    public static var shareRowHeight: CGFloat {
-        let title = UIFont.preferredFont(forTextStyle: .body)
-        let subtitle = UIFont.preferredFont(forTextStyle: .subheadline)
-        return max(60.0, ceil(title.lineHeight) + ceil(subtitle.lineHeight) + 18.0)
-    }
-
     public final class TransitionHint {
         public let synchronousLoad: Bool
         
@@ -908,9 +902,10 @@ public final class PeerListItemComponent: Component {
             let subtitleFont: UIFont
             switch component.style {
             case .share:
+                // GHOST: share the row metrics used for list virtualization.
                 titleFont = UIFont.preferredFont(forTextStyle: .body)
                 subtitleFont = UIFont.preferredFont(forTextStyle: .subheadline)
-                height = PeerListItemComponent.shareRowHeight
+                height = GGShareMetrics.listRowHeight
             case .generic:
                 titleFont = Font.semibold(17.0)
                 subtitleFont = Font.regular(15.0)

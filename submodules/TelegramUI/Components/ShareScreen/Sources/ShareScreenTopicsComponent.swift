@@ -74,7 +74,8 @@ final class ShareScreenTopicsComponent: Component {
             if self.visibleBounds.isEmpty { self.visibleBounds = CGRect(origin: .zero, size: availableSize) }
             let environment = environment[EnvironmentType.self].value
             let model = component.model
-            let grid = ShareScreenGridMetrics()
+            // GHOST: use the recipient grid for topic visibility and layout.
+            let grid = GGShareMetrics()
             let columns = grid.columns(for: availableSize.width)
             let width = (availableSize.width - 20.0) / CGFloat(columns)
             var validIds = Set<Int64>()
@@ -92,6 +93,7 @@ final class ShareScreenTopicsComponent: Component {
                     self.visibleItems[topic.id] = button
                     self.addSubview(button)
                 }
+                // GHOST: place topics at the scaled row stride.
                 button.frame = CGRect(x: 10.0 + CGFloat(index % columns) * width, y: 84.0 + CGFloat(index / columns) * grid.rowHeight, width: width, height: grid.rowHeight)
                 button.action = { [weak model] in model?.selectTopic(topic) }
                 button.accessibilityLabel = topic.title
@@ -111,6 +113,7 @@ final class ShareScreenTopicsComponent: Component {
                     let titleSize = button.title.update(
                         transition: .immediate,
                         component: AnyComponent(MultilineTextComponent(
+                            // GHOST: match recipient text size and available label height.
                             text: .plain(NSAttributedString(string: topic.title, font: Font.regular(grid.titleFont.pointSize), textColor: environment.theme.list.itemPrimaryTextColor)),
                             horizontalAlignment: .center,
                             truncationType: .end,
@@ -140,6 +143,7 @@ final class ShareScreenTopicsComponent: Component {
             for id in Array(self.visibleItems.keys) where !validIds.contains(id) {
                 self.visibleItems.removeValue(forKey: id)?.removeFromSuperview()
             }
+            // GHOST: include scaled rows in the scroll extent and scale the empty state.
             let height = 84.0 + CGFloat((model.forumTopics.count + columns - 1) / columns) * grid.rowHeight
             self.activity.center = CGPoint(x: availableSize.width / 2.0, y: shareScreenActivityCenterY(contentBottom: height, visibleBounds: self.visibleBounds, bottomInset: component.bottomInset))
             if model.topicsLoading { self.activity.startAnimating() } else { self.activity.stopAnimating() }

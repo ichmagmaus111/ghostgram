@@ -421,7 +421,8 @@ final class BottomPanelComponent: Component {
             } else {
                 buttonTitle = AnyComponentWithIdentity(id: component.actionTitle ?? "", component: AnyComponent(Text(
                     text: component.actionTitle ?? "",
-                    font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: Font.semibold(17.0), maximumPointSize: 24.0),
+                    // GHOST: cap the scaled action label to fit the button.
+                    font: GGShareMetrics.action,
                     color: component.theme.list.itemCheckColors.foregroundColor
                 )))
             }
@@ -813,7 +814,8 @@ final class SearchInputPanelComponent: Component {
                 self.textField.text = ""
             }
 
-            let searchFont = UIFontMetrics(forTextStyle: .body).scaledFont(for: Font.regular(17.0), maximumPointSize: 24.0)
+            // GHOST: refresh the search font on every update.
+            let searchFont = GGShareMetrics.search
             self.textField.font = searchFont
             let themeUpdated = component.theme !== previousComponent?.theme
 
@@ -951,6 +953,7 @@ final class SearchInputPanelComponent: Component {
             let placeholderSize = self.placeholder.update(
                 transition: .immediate,
                 component: AnyComponent(MultilineTextComponent(
+                    // GHOST: match the placeholder to the search field.
                     text: .plain(NSAttributedString(string: component.placeholder ?? component.strings.Common_Search, font: searchFont, textColor: component.theme.list.itemPrimaryTextColor.withMultipliedAlpha(0.6)))
                 )),
                 environment: {},
@@ -1330,7 +1333,8 @@ final class ShareScreenCheckOptionComponent: Component {
             let titleSize = self.titleLabel.update(
                 transition: .immediate,
                 component: AnyComponent(MultilineTextComponent(
-                    text: .plain(NSAttributedString(string: component.title, font: UIFontMetrics(forTextStyle: .footnote).scaledFont(for: Font.regular(13.0), maximumPointSize: 18.0), textColor: component.theme.list.itemSecondaryTextColor)),
+                    // GHOST: cap the scaled option label to fit the panel.
+                    text: .plain(NSAttributedString(string: component.title, font: GGShareMetrics.option, textColor: component.theme.list.itemSecondaryTextColor)),
                     truncationType: .end
                 )),
                 environment: {},

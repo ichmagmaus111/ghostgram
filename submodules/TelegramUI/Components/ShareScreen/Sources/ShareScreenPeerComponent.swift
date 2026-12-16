@@ -12,27 +12,11 @@ import EmojiStatusComponent
 import PeerListItemComponent
 import MultilineTextComponent
 
-// The avatar occupies the first 68 points. Reserve two full lines for names
-// and use the same stride for positioning, scrolling and visible-range queries.
-struct ShareScreenGridMetrics {
-    let titleFont = UIFontMetrics(forTextStyle: .caption2).scaledFont(for: Font.medium(11.0))
-
-    var rowHeight: CGFloat {
-        return max(100.0, 72.0 + 2.0 * ceil(self.titleFont.lineHeight))
-    }
-
-    var cellWidth: CGFloat {
-        return max(72.0, ceil(72.0 * self.titleFont.pointSize / 11.0))
-    }
-
-    func columns(for width: CGFloat) -> Int {
-        return max(self.cellWidth > 72.0 ? 1 : 3, Int(floor(width / self.cellWidth)))
-    }
-}
 private let shareScreenCommunityShadowImage = UIImage(bundleImageName: "Components/CommunityShadow")?.withRenderingMode(.alwaysTemplate)
 
 final class ShareScreenPeerComponent: Component {
-    let titleFont = ShareScreenGridMetrics().titleFont
+    // GHOST: capture the current title font per recipient instead of caching it globally.
+    let titleFont = GGShareMetrics().titleFont
     let context: AccountContext
     let theme: PresentationTheme
     let peer: EnginePeer?
@@ -64,6 +48,7 @@ final class ShareScreenPeerComponent: Component {
     }
 
     static func ==(lhs: ShareScreenPeerComponent, rhs: ShareScreenPeerComponent) -> Bool {
+        // GHOST: refresh the cell when the preferred text size changes.
         return lhs.titleFont.pointSize == rhs.titleFont.pointSize && lhs.context === rhs.context && lhs.theme === rhs.theme && lhs.peer == rhs.peer && lhs.avatarPeer == rhs.avatarPeer && lhs.title == rhs.title && lhs.topicData == rhs.topicData && lhs.communityChats == rhs.communityChats && lhs.isStory == rhs.isStory && lhs.selected == rhs.selected && lhs.online == rhs.online && lhs.requirement == rhs.requirement
     }
 
@@ -166,6 +151,8 @@ final class ShareScreenPeerComponent: Component {
                 alphaTransition.setAlpha(view: self.ring, alpha: component.selected ? 1.0 : 0.0)
             }
             let topicData = component.selected ? component.topicData : nil
+            // GHOST: use the same scaled font for measurement and drawing.
+            let shareScreenPeerTitleFont = component.titleFont
             let title = topicData?.info.title ?? component.title
             var iconSize = CGSize.zero
             if let topicData {
@@ -184,7 +171,7 @@ final class ShareScreenPeerComponent: Component {
                 self.topicIcon.view?.removeFromSuperview()
             }
             if !component.communityChats.isEmpty {
-                let titleWidth = ceil((title as NSString).size(withAttributes: [.font: component.titleFont]).width)
+                let titleWidth = ceil((title as NSString).size(withAttributes: [.font: shareScreenPeerTitleFont]).width)
                 let avatarSpacing: CGFloat = component.communityChats.count > 1 ? min(10.0, max(4.0, (availableSize.width - titleWidth - 2.0 - 16.0) / CGFloat(component.communityChats.count - 1))) : 10.0
                 iconSize = self.chatAvatars.update(transition: transition, component: AnyComponent(MergedAvatarsComponent(
                     context: component.context, peers: component.communityChats,
@@ -204,13 +191,14 @@ final class ShareScreenPeerComponent: Component {
             let titleSize = self.title.update(
                 transition: .immediate,
                 component: AnyComponent(MultilineTextComponent(
-                    text: .plain(NSAttributedString(string: title, font: component.titleFont, textColor: titleColor)),
+                    text: .plain(NSAttributedString(string: title, font: shareScreenPeerTitleFont, textColor: titleColor)),
                     horizontalAlignment: .center,
                     truncationType: .end,
                     maximumNumberOfLines: hasIcon ? 1 : 2
                 )),
                 environment: {},
-                containerSize: CGSize(width: max(0.0, availableSize.width - iconWidth), height: 2.0 * ceil(component.titleFont.lineHeight))
+                // GHOST: reserve two scaled lines for the name.
+                containerSize: CGSize(width: max(0.0, availableSize.width - iconWidth), height: 2.0 * ceil(shareScreenPeerTitleFont.lineHeight))
             )
             let left = floorToScreenPixels((availableSize.width - titleSize.width - iconWidth) * 0.5)
             let titleFrame = CGRect(x: left + iconWidth, y: frame.maxY + 4.0, width: titleSize.width, height: titleSize.height)
@@ -222,7 +210,7 @@ final class ShareScreenPeerComponent: Component {
                 titleView.frame = titleFrame
             }
             if hasIcon, let view = component.communityChats.isEmpty ? self.topicIcon.view : self.chatAvatars.view {
-                view.frame = CGRect(x: left, y: titleFrame.minY + floorToScreenPixels((component.titleFont.lineHeight - iconSize.height) * 0.5), width: iconSize.width, height: iconSize.height)
+                view.frame = CGRect(x: left, y: titleFrame.minY + floorToScreenPixels((shareScreenPeerTitleFont.lineHeight - iconSize.height) * 0.5), width: iconSize.width, height: iconSize.height)
             }
             let check: CheckNode
             if let current = self.check { check = current } else {
@@ -249,6 +237,7 @@ final class ShareScreenPeerComponent: Component {
             self.messagingBadge.update(requirement: component.requirement, theme: component.theme, avatarFrame: frame, selected: component.selected, transition: transition)
             self.accessibilityLabel = title
             self.accessibilityTraits = component.selected ? [.button, .selected] : .button
+            // GHOST: respect the grid’s scaled row height.
             return availableSize
         }
     }

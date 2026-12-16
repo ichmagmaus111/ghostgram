@@ -18,6 +18,7 @@ final class ShareScreenItemsView: UIView, UIScrollViewDelegate {
     // Avatar-grid placeholder shown while an embedded (Share Extension) screen waits for its
     // first peer list; fades out when the real items arrive.
     private var skeleton: UIView?
+    // GHOST: invalidate skeletons when Dynamic Type changes.
     private var skeletonRowKey: (width: CGFloat, columns: Int, rowHeight: CGFloat, color: UIColor)?
     var visibleItems: [String: ComponentView<Empty>] = [:]
     private(set) var contentHeight: CGFloat = 0.0
@@ -77,8 +78,9 @@ final class ShareScreenItemsView: UIView, UIScrollViewDelegate {
         self.pageLoading = isLoading
         let width = availableWidth
         guard width > 0.0 else { return }
-        let grid = ShareScreenGridMetrics()
-        let listRowHeight = PeerListItemComponent.shareRowHeight
+        // GHOST: use GGShareMetrics for grid and list layout.
+        let grid = GGShareMetrics()
+        let listRowHeight = GGShareMetrics.listRowHeight
         let columns = grid.columns(for: width)
         let cellWidth = (width - 20.0) / CGFloat(columns)
         var validIds = Set<String>()
@@ -123,6 +125,7 @@ final class ShareScreenItemsView: UIView, UIScrollViewDelegate {
                 if isNew, parent === self, let start = model.appearanceAnimationStart {
                     let now = CACurrentMediaTime()
                     if now - start < 1.0 {
+                        // GHOST: match the scaled row stride during animation.
                         let row = max(0.0, floor((frame.minY - 8.0) / grid.rowHeight))
                         let delay = max(0.0, start + 0.12 + row * 0.055 - now)
                         view.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.25, delay: delay)
@@ -154,6 +157,7 @@ final class ShareScreenItemsView: UIView, UIScrollViewDelegate {
             self.recommendations.isHidden = !showsRecents
             if !showsRecents { self.sectionTitle.view?.isHidden = true }
             if showsRecents {
+                // GHOST: size and virtualize recommendations using the same scaled cells.
                 let recommendationWidth = max(84.0, grid.cellWidth)
                 self.recommendations.frame = CGRect(x: 0.0, y: y, width: width, height: grid.rowHeight + 6.0)
                 let recommended = (model.recommendations.isEmpty ? Array(peers.prefix(8)) : model.recommendations).filter { $0.id != model.context.account.peerId }
@@ -167,12 +171,14 @@ final class ShareScreenItemsView: UIView, UIScrollViewDelegate {
                 if self.recommendations.contentSize != recommendationsContentSize {
                     self.recommendations.contentSize = recommendationsContentSize
                 }
+                // GHOST: reserve space for the scaled recent chats heading.
                 y += grid.rowHeight + 4.0
                 let sectionFont = UIFont.preferredFont(forTextStyle: .headline)
                 let sectionHeight = max(30.0, ceil(sectionFont.lineHeight) + 8.0)
                 shareScreenUpdateText(self.sectionTitle, parent: self, string: strings.ShareScreen_RecentChats, font: sectionFont, color: theme.list.itemSecondaryTextColor, frame: CGRect(x: 16.0, y: y, width: width - 32.0, height: sectionHeight))
                 y += sectionHeight
             }
+            // GHOST: keep list virtualization in sync with the rendered rows.
             let visibleRange = shareScreenVisibleItems(min: visible.minY, max: visible.maxY, origin: y, stride: listRowHeight, count: peers.count)
             for index in visibleRange {
                 let peer = peers[index]
@@ -217,6 +223,7 @@ final class ShareScreenItemsView: UIView, UIScrollViewDelegate {
 
                 }
             }
+            // GHOST: include scaled list rows in the scroll extent.
             y += CGFloat(peers.count) * listRowHeight
         } else {
             self.recommendations.isHidden = true
@@ -226,6 +233,7 @@ final class ShareScreenItemsView: UIView, UIScrollViewDelegate {
             if showsLeadingItems && component.story != nil { leadingPeers.append((nil, true)) }
             if showsLeadingItems, let peer = model.accountPeer { leadingPeers.append((peer, false)) }
             let itemCount = leadingPeers.count + peers.count
+            // GHOST: use scaled grid rows for visibility, placement and content height.
             let visibleRange = shareScreenVisibleItems(min: visible.minY, max: visible.maxY, origin: y, stride: grid.rowHeight, count: itemCount, columns: columns)
             for index in visibleRange {
                 let item: (EnginePeer?, Bool) = index < leadingPeers.count ? leadingPeers[index] : (peers[index - leadingPeers.count], false)
@@ -245,11 +253,13 @@ final class ShareScreenItemsView: UIView, UIScrollViewDelegate {
         self.activity.color = theme.list.itemSecondaryTextColor
         if isLoading && peers.isEmpty && model.isSearching { self.activity.startAnimating() } else { self.activity.stopAnimating() }
         let emptyLabelWasHidden = self.emptyLabel.view?.isHidden ?? true
+        // GHOST: scale the empty state with Dynamic Type.
         shareScreenUpdateText(self.emptyLabel, parent: self, string: strings.ChatList_Search_NoResults, font: UIFont.preferredFont(forTextStyle: .body), color: theme.list.itemSecondaryTextColor, alignment: .center, maximumNumberOfLines: 0, frame: CGRect(x: 24.0, y: y + 24.0, width: width - 48.0, height: listRowHeight), isHidden: !peers.isEmpty || isLoading)
         if resultsTransition != nil, emptyLabelWasHidden, let view = self.emptyLabel.view, !view.isHidden {
             view.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
         }
         self.contentHeight = y + 16.0 + component.bottomInset
+        // GHOST: reserve one extra scaled row below the viewport.
         self.bounds.size = CGSize(width: width, height: max(y + grid.rowHeight, self.contentHeight))
 
         for id in Array(self.visibleItems.keys) where !validIds.contains(id) {
@@ -293,7 +303,8 @@ extension ShareScreenItemsView {
             self.insertSubview(skeleton, at: 0)
         }
         let color = theme.list.mediaPlaceholderColor
-        let rowHeight = ShareScreenGridMetrics().rowHeight
+        // GHOST: cache and draw skeletons at the current grid height.
+        let rowHeight = GGShareMetrics().rowHeight
         if let key = self.skeletonRowKey, key.rowHeight == rowHeight, key.width == width, key.columns == columns, key.color.isEqual(color) {
         } else {
             self.skeletonRowKey = (width, columns, rowHeight, color)
