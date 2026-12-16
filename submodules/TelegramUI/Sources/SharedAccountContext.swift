@@ -2083,11 +2083,11 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
     
     public func switchToAccount(id: AccountRecordId, fromSettingsController settingsController: ViewController? = nil, withChatListController chatListController: ViewController? = nil) {
-        // GHOST: features may authenticate before switching (GGAccountsHooks.switchGate)
-        if GGAccountsHooks.interceptSwitch(to: id, proceed: { [weak self, weak settingsController, weak chatListController] in self?.switchToAccount(id: id, fromSettingsController: settingsController, withChatListController: chatListController) }) { return }
+        // Notification opens also request the current account. Only authenticate a real switch.
         if self.activeAccountsValue?.primary?.account.id == id {
             return
         }
+        if GGAccountsHooks.interceptSwitch(to: id, proceed: { [weak self, weak settingsController, weak chatListController] in self?.switchToAccount(id: id, fromSettingsController: settingsController, withChatListController: chatListController) }) { return }
         
         assert(Queue.mainQueue().isCurrent())
         var chatsBadge: String?
