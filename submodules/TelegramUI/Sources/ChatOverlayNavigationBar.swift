@@ -168,7 +168,7 @@ final class ChatOverlayNavigationBar: ASDisplayNode {
         if !self.titleBackgroundView.isHidden, self.titleBackgroundView.frame.contains(point) {
             return self.titleBackgroundView.hitTest(self.view.convert(point, to: self.titleBackgroundView), with: event)
         }
-        // Keep drags between the glass controls out of the scrolling message history.
+        // GHOST: keep drags between the glass controls out of the scrolling message history.
         return self.bounds.contains(point) ? self.view : nil
     }
     

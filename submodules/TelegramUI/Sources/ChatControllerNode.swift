@@ -133,7 +133,7 @@ private final class PendingLoadingPlaceholderHandOff {
 }
 
 private final class ScrollContainerNode: ASScrollNode {
-    // Keep backdrop taps separate from chat taps, but inside the dismissal pan's hierarchy.
+    // GHOST: keep backdrop taps separate from chat taps, but inside the dismissal pan's hierarchy.
     let backdropTapNode = ASDisplayNode()
 }
 
@@ -1672,6 +1672,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             }
             if self.scrollContainerNode == nil {
                 let scrollContainerNode = ScrollContainerNode()
+                // GHOST: attach the backdrop tap here instead of on backgroundEffectNode so drags reach the pan.
                 scrollContainerNode.addSubnode(scrollContainerNode.backdropTapNode)
                 scrollContainerNode.backdropTapNode.view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.backgroundEffectTap(_:))))
                 // A swipe starting on the title button should cancel its tap.
@@ -2923,6 +2924,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         
         if let scrollContainerNode = self.scrollContainerNode {
             transition.updateFrame(node: scrollContainerNode, frame: CGRect(origin: CGPoint(), size: layout.size))
+            // GHOST: cover the dismissal area behind the chat.
             transition.updateFrame(node: scrollContainerNode.backdropTapNode, frame: CGRect(origin: CGPoint(), size: layout.size))
         }
         
