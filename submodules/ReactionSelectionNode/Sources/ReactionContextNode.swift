@@ -2704,18 +2704,6 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
         }
     }
     
-    // The bounds AsyncDisplayKit accepts in `-[ASDisplayNode setFrame:]` (ASIsCGRectValidForLayout): finite, under
-    // 1e7 points, non-negative size. The effect frames grow the target by a few multiples of its size, so the margin
-    // keeps them inside that range too.
-    private static func isRectValidForAnimation(_ rect: CGRect) -> Bool {
-        let limit: CGFloat = 1_000_000.0
-        let values = [rect.origin.x, rect.origin.y, rect.size.width, rect.size.height]
-        if !values.allSatisfy({ $0.isFinite && abs($0) < limit }) {
-            return false
-        }
-        return rect.size.width >= 0.0 && rect.size.height >= 0.0
-    }
-
     public func animateOutToReaction(value: MessageReaction.Reaction, targetView: UIView, hideNode: Bool, forceSwitchToInlineImmediately: Bool = false, animateTargetContainer: UIView?, addStandaloneReactionAnimation: ((StandaloneReactionAnimation) -> Void)?, onHit: (() -> Void)?, completion: @escaping () -> Void) {
         self.isAnimatingOutToReaction = true
         
@@ -2746,6 +2734,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
             return
         }
 
+        // GHOST: compute the destination before hiding the target so a skipped fly-in leaves it visible.
         var selfTargetBounds = targetView.bounds
         if case .builtin = itemNode.item.reaction.rawValue {
             selfTargetBounds = selfTargetBounds.insetBy(dx: -selfTargetBounds.width * 0.5, dy: -selfTargetBounds.height * 0.5)
@@ -2755,12 +2744,8 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
 
         let selfTargetRect = self.view.convert(selfTargetBounds, from: targetView)
 
-        // The target is sampled while the chat row is being laid out (`awaitingAppliedReaction` runs inside the row's
-        // apply), so its geometry can be transiently unusable: CGRect.null, NaN through a degenerate transform, or far
-        // out of range. Every frame below is derived from it, and AsyncDisplayKit asserts on an invalid one (an abort in
-        // debug builds). Skip the fly-in then, exactly as when the reaction has no item node, and leave the target
-        // visible since it is not hidden yet.
-        if !ReactionContextNode.isRectValidForAnimation(selfTargetRect) {
+        // GHOST: a row mid-layout can produce invalid frames that crash AsyncDisplayKit.
+        if !GGReactionGeometry.isValidTarget(selfTargetRect) {
             completion()
             return
         }
@@ -2795,6 +2780,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
         itemNode.isExtracted = true
         let selfSourceRect = itemNode.view.convert(itemNode.view.bounds, to: self.view)
         
+        // GHOST: selfTargetRect was validated before the target was hidden.
         var expandedSize: CGSize = selfTargetRect.size
         if self.didTriggerExpandedReaction {
             if itemNode.item.listAnimation.isVideoEmoji || itemNode.item.listAnimation.isVideoSticker || itemNode.item.listAnimation.isStaticEmoji {
