@@ -133,13 +133,8 @@ private final class PendingLoadingPlaceholderHandOff {
 }
 
 private final class ScrollContainerNode: ASScrollNode {
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        if super.hitTest(point, with: event) == self.view {
-            return nil
-        }
-        
-        return super.hitTest(point, with: event)
-    }
+    // Keep backdrop taps separate from chat taps, but inside the dismissal pan's hierarchy.
+    let backdropTapNode = ASDisplayNode()
 }
 
 private struct ChatControllerNodeDerivedLayoutState {
@@ -1674,10 +1669,13 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 backgroundEffectNode.backgroundColor = self.chatPresentationInterfaceState.theme.chatList.backgroundColor.withAlphaComponent(0.8)
                 self.wrappingNode.contentNode.insertSubnode(backgroundEffectNode, at: 0)
                 self.backgroundEffectNode = backgroundEffectNode
-                backgroundEffectNode.view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.backgroundEffectTap(_:))))
             }
             if self.scrollContainerNode == nil {
                 let scrollContainerNode = ScrollContainerNode()
+                scrollContainerNode.addSubnode(scrollContainerNode.backdropTapNode)
+                scrollContainerNode.backdropTapNode.view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.backgroundEffectTap(_:))))
+                // A swipe starting on the title button should cancel its tap.
+                scrollContainerNode.canCancelAllTouchesInViews = true
                 scrollContainerNode.view.delaysContentTouches = false
                 scrollContainerNode.view.delegate = self.wrappedScrollViewDelegate
                 scrollContainerNode.view.alwaysBounceVertical = true
@@ -2925,6 +2923,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         
         if let scrollContainerNode = self.scrollContainerNode {
             transition.updateFrame(node: scrollContainerNode, frame: CGRect(origin: CGPoint(), size: layout.size))
+            transition.updateFrame(node: scrollContainerNode.backdropTapNode, frame: CGRect(origin: CGPoint(), size: layout.size))
         }
         
         let visibleAreaInset = UIEdgeInsets(top: containerInsets.top, left: 0.0, bottom: containerInsets.bottom + inputPanelsHeight + 8.0 + 8.0, right: 0.0)
