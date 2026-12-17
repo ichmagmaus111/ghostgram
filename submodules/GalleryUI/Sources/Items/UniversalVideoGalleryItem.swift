@@ -1407,7 +1407,11 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                 
                 strongSelf.isInteractingPromise.set(timecode != nil)
                 
-                if let videoFramePreview = strongSelf.videoFramePreview {
+                if let content = strongSelf.item?.content as? NativeVideoContent, content.fileReference.media.isAnimated { // GHOST: GIFs show the scrubbed frame in place instead of a preview thumbnail
+                    if let timecode = timecode {
+                        strongSelf.videoNode?.seek(timecode)
+                    }
+                } else if let videoFramePreview = strongSelf.videoFramePreview {
                     if let timecode = timecode {
                         if !strongSelf.scrubbingFrames {
                             strongSelf.scrubbingFrames = true
