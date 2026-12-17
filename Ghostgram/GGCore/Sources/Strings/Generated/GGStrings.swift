@@ -6609,6 +6609,16 @@ public enum GGStrings {
                 return GGLocalization.shared.string("gallery.menu.airPlayInfo")
             }
 
+            /// Classic video controls
+            public static var classicPlayer: Swift.String {
+                return GGLocalization.shared.string("gallery.menu.classicPlayer")
+            }
+
+            /// Play / pause beside the progress bar instead of large buttons in the middle
+            public static var classicPlayerInfo: Swift.String {
+                return GGLocalization.shared.string("gallery.menu.classicPlayerInfo")
+            }
+
             /// “Copy Photo” item
             public static var copyPhoto: Swift.String {
                 return GGLocalization.shared.string("gallery.menu.copyPhoto")
