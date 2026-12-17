@@ -4,6 +4,8 @@
   "gallery.menu.airPlay": "Пункт «AirPlay»",
   "gallery.menu.airPlayInfo": "Відкриває завантажене відео в системному плеєрі з кнопкою AirPlay",
   "gallery.menu.copyPhoto": "Пункт «Скопіювати фото»",
+  "gallery.menu.gifControls": "Керування відтворенням GIF",
+  "gallery.menu.gifControlsInfo": "Повзунок і пауза в переглядачі; GIF і далі повторюються",
   "gallery.photoCopied": "Фото скопійовано",
   "gallery.photoNotLoaded": "Фото ще не завантажено",
   "gallery.videoNotLoaded": "Відео ще не завантажено повністю"

@@ -1532,7 +1532,8 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                 videoNode.removeFromSupernode()
             }
             
-            if isAnimated || disablePlayerControls {
+            let ggHidesAnimatedControls = !GGGalleryHooks.showsAnimatedPlayerControls(context: item.context) // GHOST: GIFs may keep the player controls (GGGalleryHooks.animatedPlayerControls)
+            if (isAnimated && ggHidesAnimatedControls) || disablePlayerControls { // GHOST: the same policy
                 self.footerContentNode.scrubberView = nil
             }
             
@@ -1870,7 +1871,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                     }
                     
                     let footerContent: ChatItemGalleryFooterContent
-                    if isAnimated || disablePlayerControls {
+                    if (isAnimated && ggHidesAnimatedControls) || disablePlayerControls { // GHOST: GIFs may keep the playback footer (GGGalleryHooks.animatedPlayerControls)
                         footerContent = .info
                     } else if isPaused && !strongSelf.ignorePauseStatus && strongSelf.isCentral == true {
                         if hasStarted || strongSelf.didPause {
