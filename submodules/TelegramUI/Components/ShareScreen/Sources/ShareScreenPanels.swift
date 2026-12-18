@@ -421,7 +421,8 @@ final class BottomPanelComponent: Component {
             } else {
                 buttonTitle = AnyComponentWithIdentity(id: component.actionTitle ?? "", component: AnyComponent(Text(
                     text: component.actionTitle ?? "",
-                    font: Font.semibold(17.0),
+                    // GHOST: cap the scaled action label to fit the button.
+                    font: GGShareMetrics.action,
                     color: component.theme.list.itemCheckColors.foregroundColor
                 )))
             }
@@ -813,11 +814,13 @@ final class SearchInputPanelComponent: Component {
                 self.textField.text = ""
             }
 
+            // GHOST: refresh the search font on every update.
+            let searchFont = GGShareMetrics.search
+            self.textField.font = searchFont
             let themeUpdated = component.theme !== previousComponent?.theme
 
             if themeUpdated {
                 self.textField.accessibilityLabel = component.placeholder ?? component.strings.Common_Search
-                self.textField.font = Font.regular(17.0)
                 self.textField.textColor = component.theme.list.itemPrimaryTextColor
                 self.textField.keyboardAppearance = component.theme.overallDarkAppearance ? .dark : .light
             }
@@ -950,7 +953,8 @@ final class SearchInputPanelComponent: Component {
             let placeholderSize = self.placeholder.update(
                 transition: .immediate,
                 component: AnyComponent(MultilineTextComponent(
-                    text: .plain(NSAttributedString(string: component.placeholder ?? component.strings.Common_Search, font: Font.regular(17.0), textColor: component.theme.list.itemPrimaryTextColor.withMultipliedAlpha(0.6)))
+                    // GHOST: match the placeholder to the search field.
+                    text: .plain(NSAttributedString(string: component.placeholder ?? component.strings.Common_Search, font: searchFont, textColor: component.theme.list.itemPrimaryTextColor.withMultipliedAlpha(0.6)))
                 )),
                 environment: {},
                 containerSize: CGSize(width: fieldContentWidth, height: 100.0)
@@ -1329,7 +1333,8 @@ final class ShareScreenCheckOptionComponent: Component {
             let titleSize = self.titleLabel.update(
                 transition: .immediate,
                 component: AnyComponent(MultilineTextComponent(
-                    text: .plain(NSAttributedString(string: component.title, font: Font.regular(13.0), textColor: component.theme.list.itemSecondaryTextColor)),
+                    // GHOST: cap the scaled option label to fit the panel.
+                    text: .plain(NSAttributedString(string: component.title, font: GGShareMetrics.option, textColor: component.theme.list.itemSecondaryTextColor)),
                     truncationType: .end
                 )),
                 environment: {},

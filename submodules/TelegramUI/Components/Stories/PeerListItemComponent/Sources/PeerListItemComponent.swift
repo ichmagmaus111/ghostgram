@@ -902,9 +902,10 @@ public final class PeerListItemComponent: Component {
             let subtitleFont: UIFont
             switch component.style {
             case .share:
-                titleFont = Font.regular(17.0)
-                subtitleFont = Font.regular(15.0)
-                height = 60.0
+                // GHOST: share the row metrics used for list virtualization.
+                titleFont = UIFont.preferredFont(forTextStyle: .body)
+                subtitleFont = UIFont.preferredFont(forTextStyle: .subheadline)
+                height = GGShareMetrics.listRowHeight
             case .generic:
                 titleFont = Font.semibold(17.0)
                 subtitleFont = Font.regular(15.0)
