@@ -64,7 +64,7 @@ public enum ChatInfoData: Equatable {
 public enum ChatHistoryEntry: Identifiable, Comparable {
     case MessageEntry(EngineRawMessage, ChatPresentationData, Bool, EngineMessageHistoryEntryLocation?, ChatHistoryMessageSelection, ChatMessageEntryAttributes)
     case MessageGroupEntry(Int64, [(EngineRawMessage, Bool, ChatHistoryMessageSelection, ChatMessageEntryAttributes, EngineMessageHistoryEntryLocation?)], ChatPresentationData)
-    case UnreadEntry(EngineMessage.Index, ChatPresentationData)
+    case UnreadEntry(EngineMessage.Index, ChatPresentationData, (title: String, perform: () -> Void)? = nil) // GHOST: an optional inline read action for held chats.
     case ReplyCountEntry(EngineMessage.Index, Bool, Int, ChatPresentationData)
     case ChatInfoEntry(ChatInfoData, ChatPresentationData)
     
@@ -106,7 +106,7 @@ public enum ChatHistoryEntry: Identifiable, Comparable {
             return message.index
         case let .MessageGroupEntry(_, messages, _):
             return messages[messages.count - 1].0.index
-        case let .UnreadEntry(index, _):
+        case let .UnreadEntry(index, _, _): // GHOST: the action does not affect ordering.
             return index
         case let .ReplyCountEntry(index, _, _, _):
             return index
@@ -126,7 +126,7 @@ public enum ChatHistoryEntry: Identifiable, Comparable {
                 return message.index
             case let .MessageGroupEntry(_, messages, _):
                 return messages[0].0.index
-            case let .UnreadEntry(index, _):
+            case let .UnreadEntry(index, _, _): // GHOST: the action does not affect ordering.
                 return index
             case let .ReplyCountEntry(index, _, _, _):
                 return index
@@ -291,8 +291,8 @@ public enum ChatHistoryEntry: Identifiable, Comparable {
                 } else {
                     return false
                 }
-            case let .UnreadEntry(lhsIndex, lhsPresentationData):
-                if case let .UnreadEntry(rhsIndex, rhsPresentationData) = rhs, lhsIndex == rhsIndex, lhsPresentationData === rhsPresentationData {
+            case let .UnreadEntry(lhsIndex, lhsPresentationData, lhsAction): // GHOST: refresh a mounted separator when its action changes.
+                if case let .UnreadEntry(rhsIndex, rhsPresentationData, rhsAction) = rhs, lhsAction?.title == rhsAction?.title, lhsIndex == rhsIndex, lhsPresentationData === rhsPresentationData {
                     return true
                 } else {
                     return false

@@ -14,6 +14,7 @@ import ChatMessageItemCommon
 private let titleFont = UIFont.systemFont(ofSize: 13.0)
 
 public class ChatUnreadItem: ListViewItem, ChatHistoryItemWithHeaders {
+    fileprivate let ggReadAction: (title: String, perform: () -> Void)? // GHOST: held histories use the whole unread bar as a button.
     public let index: EngineMessage.Index
     public let presentationData: ChatPresentationData
     public let controllerInteraction: ChatControllerInteraction
@@ -29,7 +30,8 @@ public class ChatUnreadItem: ListViewItem, ChatHistoryItemWithHeaders {
         return AnyEquatable(ChatHistoryItemNeighbor.unread(dateHeaderId: self.header.id))
     }
 
-    public init(index: EngineMessage.Index, presentationData: ChatPresentationData, controllerInteraction: ChatControllerInteraction, context: AccountContext) {
+    public init(ggReadAction: (title: String, perform: () -> Void)? = nil, index: EngineMessage.Index, presentationData: ChatPresentationData, controllerInteraction: ChatControllerInteraction, context: AccountContext) {
+        self.ggReadAction = ggReadAction // GHOST: preserve the action through layout.
         self.index = index
         self.presentationData = presentationData
         self.controllerInteraction = controllerInteraction
@@ -85,6 +87,13 @@ public class ChatUnreadItemNode: ListViewItemNode {
     
     public let activateArea: AccessibilityAreaNode
     
+    // GHOST: keep the tap target inside the scrolling row.
+    private var ggReadButton: UIButton?
+
+    @objc private func ggReadTapped() {
+        self.item?.ggReadAction?.perform()
+    }
+
     private var wallpaperBackgroundNode: WallpaperBackgroundNode?
     private var backgroundContent: WallpaperBubbleBackgroundNode?
     
@@ -156,12 +165,27 @@ public class ChatUnreadItemNode: ListViewItemNode {
             let isBubbleless = !item.presentationData.chatBubbleCorners.bubbleMode
             let textColor = isBubbleless ? item.presentationData.theme.theme.chat.serviceMessage.dateTextColor.withoutWallpaper : item.presentationData.theme.theme.chat.serviceMessage.unreadBarTextColor
             
-            let string = item.presentationData.strings.Conversation_UnreadMessages
-            let (size, apply) = labelLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: string, font: titleFont, textColor: textColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: params.width - params.leftInset - params.rightInset, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+            // GHOST: the localized newline is the only break point for the held read action.
+            let string = item.ggReadAction?.title ?? item.presentationData.strings.Conversation_UnreadMessages
+            let label = NSMutableAttributedString(attributedString: NSAttributedString(string: string, font: titleFont, textColor: textColor))
+            let availableWidth = params.width - params.leftInset - params.rightInset
+            var lines = 1
+            if item.ggReadAction != nil, let split = string.firstIndex(of: "\n") {
+                let actionRange = NSRange(string.index(after: split)..., in: string)
+                label.addAttribute(.foregroundColor, value: item.presentationData.theme.theme.list.itemAccentColor, range: actionRange)
+                let separator = NSRange(split...split, in: string)
+                label.replaceCharacters(in: separator, with: " ")
+                let decorations = isBubbleless ? 2.0 * (chatBubblelessSeparatorSize.width + chatBubblelessSeparatorSpacing) : 0.0
+                if ceil(label.size().width) > availableWidth - decorations {
+                    label.replaceCharacters(in: separator, with: "\n")
+                    lines = 2
+                }
+            }
+            let (size, apply) = labelLayout(TextNodeLayoutArguments(attributedString: label, backgroundColor: nil, maximumNumberOfLines: lines, truncationType: .end, constrainedSize: CGSize(width: availableWidth, height: CGFloat.greatestFiniteMagnitude), alignment: item.ggReadAction == nil ? .natural : .center, cutout: nil, insets: UIEdgeInsets()))
+
+            let backgroundSize = CGSize(width: params.width, height: lines == 1 ? 25.0 : max(44.0, size.size.height + 10.0))
             
-            let backgroundSize = CGSize(width: params.width, height: 25.0)
-            
-            return (ListViewItemNodeLayout(contentSize: CGSize(width: params.width, height: 25.0), insets: UIEdgeInsets(top: 6.0 + (dateAtBottom ? layoutConstants.timestampHeaderHeight : 0.0), left: 0.0, bottom: 5.0, right: 0.0)), { animation in
+            return (ListViewItemNodeLayout(contentSize: backgroundSize, insets: UIEdgeInsets(top: 6.0 + (dateAtBottom ? layoutConstants.timestampHeaderHeight : 0.0), left: 0.0, bottom: 5.0, right: 0.0)), { animation in
                 if let strongSelf = self {
                     strongSelf.item = item
                     strongSelf.theme = item.presentationData.theme
@@ -174,6 +198,21 @@ public class ChatUnreadItemNode: ListViewItemNode {
                     
                     strongSelf.activateArea.frame = CGRect(origin: CGPoint(x: params.leftInset, y: 0.0), size: backgroundSize)
                     strongSelf.activateArea.accessibilityLabel = string
+                    // GHOST: use the native button for touch and VoiceOver, removing it on reuse.
+                    strongSelf.activateArea.isAccessibilityElement = item.ggReadAction == nil
+                    if item.ggReadAction != nil {
+                        let button = strongSelf.ggReadButton ?? UIButton(type: .custom)
+                        if strongSelf.ggReadButton == nil {
+                            strongSelf.ggReadButton = button
+                            button.addTarget(strongSelf, action: #selector(ChatUnreadItemNode.ggReadTapped), for: .touchUpInside)
+                            strongSelf.view.addSubview(button)
+                        }
+                        button.frame = CGRect(origin: .zero, size: backgroundSize)
+                        button.accessibilityLabel = string
+                    } else {
+                        strongSelf.ggReadButton?.removeFromSuperview()
+                        strongSelf.ggReadButton = nil
+                    }
                     
                     strongSelf.backgroundNode.frame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: backgroundSize)
                     
