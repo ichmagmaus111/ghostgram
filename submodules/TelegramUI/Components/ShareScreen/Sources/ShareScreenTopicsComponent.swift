@@ -74,11 +74,13 @@ final class ShareScreenTopicsComponent: Component {
             if self.visibleBounds.isEmpty { self.visibleBounds = CGRect(origin: .zero, size: availableSize) }
             let environment = environment[EnvironmentType.self].value
             let model = component.model
-            let columns = max(3, Int(floor(availableSize.width / 72.0)))
+            // GHOST: use the recipient grid for topic visibility and layout.
+            let grid = GGShareMetrics()
+            let columns = grid.columns(for: availableSize.width)
             let width = (availableSize.width - 20.0) / CGFloat(columns)
             var validIds = Set<Int64>()
             let visibleBounds = self.visibleBounds.insetBy(dx: 0.0, dy: -120.0)
-            let visibleRange = shareScreenVisibleItems(min: visibleBounds.minY, max: visibleBounds.maxY, origin: 84.0, stride: 100.0, count: model.forumTopics.count, columns: columns)
+            let visibleRange = shareScreenVisibleItems(min: visibleBounds.minY, max: visibleBounds.maxY, origin: 84.0, stride: grid.rowHeight, count: model.forumTopics.count, columns: columns)
             for index in visibleRange {
                 let topic = model.forumTopics[index]
                 validIds.insert(topic.id)
@@ -91,7 +93,8 @@ final class ShareScreenTopicsComponent: Component {
                     self.visibleItems[topic.id] = button
                     self.addSubview(button)
                 }
-                button.frame = CGRect(x: 10.0 + CGFloat(index % columns) * width, y: 84.0 + CGFloat(index / columns) * 100.0, width: width, height: 100.0)
+                // GHOST: place topics at the scaled row stride.
+                button.frame = CGRect(x: 10.0 + CGFloat(index % columns) * width, y: 84.0 + CGFloat(index / columns) * grid.rowHeight, width: width, height: grid.rowHeight)
                 button.action = { [weak model] in model?.selectTopic(topic) }
                 button.accessibilityLabel = topic.title
                 if let data = topic.data {
@@ -110,13 +113,14 @@ final class ShareScreenTopicsComponent: Component {
                     let titleSize = button.title.update(
                         transition: .immediate,
                         component: AnyComponent(MultilineTextComponent(
-                            text: .plain(NSAttributedString(string: topic.title, font: Font.regular(11.0), textColor: environment.theme.list.itemPrimaryTextColor)),
+                            // GHOST: match recipient text size and available label height.
+                            text: .plain(NSAttributedString(string: topic.title, font: Font.regular(grid.titleFont.pointSize), textColor: environment.theme.list.itemPrimaryTextColor)),
                             horizontalAlignment: .center,
                             truncationType: .end,
                             maximumNumberOfLines: 2
                         )),
                         environment: {},
-                        containerSize: CGSize(width: width - 4.0, height: 28.0)
+                        containerSize: CGSize(width: width - 4.0, height: grid.rowHeight - 72.0)
                     )
                     if let titleView = button.title.view {
                         if titleView.superview == nil {
@@ -139,10 +143,11 @@ final class ShareScreenTopicsComponent: Component {
             for id in Array(self.visibleItems.keys) where !validIds.contains(id) {
                 self.visibleItems.removeValue(forKey: id)?.removeFromSuperview()
             }
-            let height = 84.0 + CGFloat((model.forumTopics.count + columns - 1) / columns) * 100.0
+            // GHOST: include scaled rows in the scroll extent and scale the empty state.
+            let height = 84.0 + CGFloat((model.forumTopics.count + columns - 1) / columns) * grid.rowHeight
             self.activity.center = CGPoint(x: availableSize.width / 2.0, y: shareScreenActivityCenterY(contentBottom: height, visibleBounds: self.visibleBounds, bottomInset: component.bottomInset))
             if model.topicsLoading { self.activity.startAnimating() } else { self.activity.stopAnimating() }
-            shareScreenUpdateText(self.emptyLabel, parent: self, string: environment.strings.ChatList_Search_NoResults, font: Font.regular(17.0), color: environment.theme.list.itemSecondaryTextColor, alignment: .center, frame: CGRect(x: 16.0, y: 114.0, width: availableSize.width - 32.0, height: 44.0), isHidden: model.topicsLoading || !model.forumTopics.isEmpty)
+            shareScreenUpdateText(self.emptyLabel, parent: self, string: environment.strings.ChatList_Search_NoResults, font: UIFont.preferredFont(forTextStyle: .body), color: environment.theme.list.itemSecondaryTextColor, alignment: .center, frame: CGRect(x: 16.0, y: 114.0, width: availableSize.width - 32.0, height: 44.0), isHidden: model.topicsLoading || !model.forumTopics.isEmpty)
             return CGSize(width: availableSize.width, height: max(540.0, height + (model.forumTopics.isEmpty ? 100.0 : 0.0) + component.bottomInset))
         }
     }

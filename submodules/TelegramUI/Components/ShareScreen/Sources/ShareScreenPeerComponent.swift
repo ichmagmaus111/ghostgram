@@ -12,10 +12,11 @@ import EmojiStatusComponent
 import PeerListItemComponent
 import MultilineTextComponent
 
-private let shareScreenPeerTitleFont = Font.medium(11.0)
 private let shareScreenCommunityShadowImage = UIImage(bundleImageName: "Components/CommunityShadow")?.withRenderingMode(.alwaysTemplate)
 
 final class ShareScreenPeerComponent: Component {
+    // GHOST: capture the current title font per recipient instead of caching it globally.
+    let titleFont = GGShareMetrics().titleFont
     let context: AccountContext
     let theme: PresentationTheme
     let peer: EnginePeer?
@@ -47,7 +48,8 @@ final class ShareScreenPeerComponent: Component {
     }
 
     static func ==(lhs: ShareScreenPeerComponent, rhs: ShareScreenPeerComponent) -> Bool {
-        return lhs.context === rhs.context && lhs.theme === rhs.theme && lhs.peer == rhs.peer && lhs.avatarPeer == rhs.avatarPeer && lhs.title == rhs.title && lhs.topicData == rhs.topicData && lhs.communityChats == rhs.communityChats && lhs.isStory == rhs.isStory && lhs.selected == rhs.selected && lhs.online == rhs.online && lhs.requirement == rhs.requirement
+        // GHOST: refresh the cell when the preferred text size changes.
+        return lhs.titleFont.pointSize == rhs.titleFont.pointSize && lhs.context === rhs.context && lhs.theme === rhs.theme && lhs.peer == rhs.peer && lhs.avatarPeer == rhs.avatarPeer && lhs.title == rhs.title && lhs.topicData == rhs.topicData && lhs.communityChats == rhs.communityChats && lhs.isStory == rhs.isStory && lhs.selected == rhs.selected && lhs.online == rhs.online && lhs.requirement == rhs.requirement
     }
 
     final class View: UIControl {
@@ -149,6 +151,8 @@ final class ShareScreenPeerComponent: Component {
                 alphaTransition.setAlpha(view: self.ring, alpha: component.selected ? 1.0 : 0.0)
             }
             let topicData = component.selected ? component.topicData : nil
+            // GHOST: use the same scaled font for measurement and drawing.
+            let shareScreenPeerTitleFont = component.titleFont
             let title = topicData?.info.title ?? component.title
             var iconSize = CGSize.zero
             if let topicData {
@@ -193,7 +197,8 @@ final class ShareScreenPeerComponent: Component {
                     maximumNumberOfLines: hasIcon ? 1 : 2
                 )),
                 environment: {},
-                containerSize: CGSize(width: max(0.0, availableSize.width - iconWidth), height: 30.0)
+                // GHOST: reserve two scaled lines for the name.
+                containerSize: CGSize(width: max(0.0, availableSize.width - iconWidth), height: 2.0 * ceil(shareScreenPeerTitleFont.lineHeight))
             )
             let left = floorToScreenPixels((availableSize.width - titleSize.width - iconWidth) * 0.5)
             let titleFrame = CGRect(x: left + iconWidth, y: frame.maxY + 4.0, width: titleSize.width, height: titleSize.height)
@@ -232,7 +237,8 @@ final class ShareScreenPeerComponent: Component {
             self.messagingBadge.update(requirement: component.requirement, theme: component.theme, avatarFrame: frame, selected: component.selected, transition: transition)
             self.accessibilityLabel = title
             self.accessibilityTraits = component.selected ? [.button, .selected] : .button
-            return CGSize(width: availableSize.width, height: 100.0)
+            // GHOST: respect the grid’s scaled row height.
+            return availableSize
         }
     }
     func makeView() -> View { return View(frame: .zero) }
