@@ -1550,6 +1550,9 @@ public final class ChatListNode: ListViewImpl {
         return self.appliedChatListFilterValue.get()
     }
     private let chatListLocation = ValuePromise<ChatListNodeLocationRequest>()
+    /// GHOST: chats this folder keeps after they are read (a folder that hides read chats), until the user leaves it.
+    private let keptReadPeers = GGChatListKeptReadPeers()
+    private var keptReadGeneration: Int = 0
     /// The temporary "Show Unread" mode: only the chats of the current filter that have something unread.
     public private(set) var isUnreadOnly: Bool = false
     private let chatListDisposable = MetaDisposable()
@@ -2222,11 +2225,12 @@ public final class ChatListNode: ListViewImpl {
             shouldLoadCanMessagePeer = false
         }
         
+        let keptReadPeers = self.keptReadPeers
         let chatListViewUpdate = self.chatListLocation.get()
         |> distinctUntilChanged
         |> mapToSignal { request -> Signal<(ChatListNodeViewUpdate, ChatListFilter?), NoError> in
             let listLocation = request.location
-            return chatListViewForLocation(chatListLocation: location, location: listLocation, account: context.account, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer, unreadOnly: request.unreadOnly)
+            return chatListViewForLocation(chatListLocation: location, location: listLocation, account: context.account, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer, unreadOnly: request.unreadOnly, keptReadPeers: keptReadPeers)
             |> map { update in
                 return (update, listLocation.filter)
             }
@@ -4055,7 +4059,16 @@ public final class ChatListNode: ListViewImpl {
     
     private func setChatListLocation(_ location: ChatListNodeLocation) {
         self.currentLocation = location
-        self.chatListLocation.set(ChatListNodeLocationRequest(location: location, unreadOnly: self.isUnreadOnly))
+        self.chatListLocation.set(ChatListNodeLocationRequest(location: location, unreadOnly: self.isUnreadOnly, keptReadGeneration: self.keptReadGeneration))
+    }
+    
+    /// GHOST: drops the read chats this folder kept since it was opened, reloading the list from its top when it held one.
+    public func resetKeptReadChats() {
+        if !self.keptReadPeers.removeAll() {
+            return
+        }
+        self.keptReadGeneration += 1
+        self.setChatListLocation(.initial(count: 50, filter: self.chatListFilter))
     }
     
     /// Turns the "Show Unread" mode on or off, reloading the list from its top.
@@ -4648,6 +4661,8 @@ func chatListItemTags(location: ChatListControllerLocation, accountPeerId: Engin
 private struct ChatListNodeLocationRequest: Equatable {
     let location: ChatListNodeLocation
     let unreadOnly: Bool
+    /// GHOST: changes when the folder forgets its kept read chats, so the same location reads a new view.
+    let keptReadGeneration: Int
 }
 
 private struct ChatListNodeAccountPeerState: Equatable {

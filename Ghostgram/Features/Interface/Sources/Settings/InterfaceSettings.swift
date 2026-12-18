@@ -126,6 +126,8 @@ enum InterfaceSettings {
     /// "default" (Telegram's «Все») or "long" («Все чаты»).
     static let allChatsTitle = GGSetting<String>("interface.folders.allChatsTitle", default: "default")
     static let rememberLastFolder = GGSetting<Bool>("interface.folders.rememberLast", default: false)
+    /// A folder that hides read chats keeps a chat read in it until the user switches folders.
+    static let keepReadChats = GGSetting<Bool>("interface.folders.keepReadChats", default: false)
     /// The folder the list showed last, per account: 0 = «Все чаты», otherwise the filter id.
     static let lastFolder = GGAccountSetting<Int32>("interface.folders.lastFolder", default: 0, flags: [.noExport])
     /// Extra height of the folder tab strip, pt (0…24).
@@ -245,6 +247,7 @@ enum InterfaceSettings {
         let _ = InterfaceSettings.compactFolderTabs
         let _ = InterfaceSettings.allChatsTitle
         let _ = InterfaceSettings.rememberLastFolder
+        let _ = InterfaceSettings.keepReadChats
         let _ = InterfaceSettings.lastFolder
         let _ = InterfaceSettings.folderBarHeightOffset
 

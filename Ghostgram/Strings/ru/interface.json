@@ -208,6 +208,8 @@
   "interface.menu.inputEditorInfo": "Открывает «Избранное» и даёт двигать поле и кнопки пальцем",
   "interface.menu.inputHeader": "Поле ввода",
   "interface.menu.islandBadge": "Бейдж под островом",
+  "interface.menu.keepReadChats": "Не скрывать прочитанные сразу",
+  "interface.menu.keepReadChatsInfo": "В папке без прочитанных чатов прочитанный чат остаётся до смены папки",
   "interface.menu.number": "{value}",
   "interface.menu.offLabel": "Выкл.",
   "interface.menu.ownBadgeLabel": "Свой",

@@ -75,6 +75,10 @@ public enum GGChatListHooks {
     /// the list. `isProxy` = the promotion comes from the MTProxy sponsor.
     public static let hidesPromoChat = GGHookPoint<(AccountContext, Bool) -> Bool>("chatList.hidesPromoChat")
 
+    /// Policy (any `true`): a folder that hides read chats keeps a chat read in it until the user switches folders
+    /// (GGChatListKeptReadPeers). Asked when a folder's list is read, on the main thread or Postbox's queue.
+    public static let keepsReadChatsInFolders = GGHookPoint<() -> Bool>("chatList.keepsReadChatsInFolders")
+
     /// Transformer of the folder tabs shown above the list (hide «All chats», reorder). The list's
     /// own filters are not changed: a hidden tab only disappears from the tab strip.
     public static let filterTabs = GGHookPoint<([ChatListFilterTabEntry], AccountContext) -> [ChatListFilterTabEntry]>("chatList.filterTabs")

@@ -212,6 +212,8 @@
   "interface.menu.inputEditorInfo": "يفتح «الرسائل المحفوظة» ويتيح لك تحريك الحقل والأزرار بإصبعك",
   "interface.menu.inputHeader": "حقل الإدخال",
   "interface.menu.islandBadge": "شارة تحت الجزيرة",
+  "interface.menu.keepReadChats": "إبقاء المحادثات المقروءة",
+  "interface.menu.keepReadChatsInfo": "في مجلد يخفي المحادثات المقروءة، تبقى المحادثة التي قرأتها حتى تنتقل إلى مجلد آخر",
   "interface.menu.number": "{value}",
   "interface.menu.offLabel": "متوقف",
   "interface.menu.ownBadgeLabel": "خاصة",

@@ -58,6 +58,12 @@ enum GGFoldersFeature {
             return strip == .upstream ? nil : strip
         })
 
+        // A folder that hides read chats keeps the ones read in it until the user leaves it
+        // (GGChatListKeptReadPeers). Asked when a folder's list is read.
+        GGChatListHooks.keepsReadChatsInFolders.register({
+            return InterfaceSettings.keepReadChats.value
+        })
+
         // SG-A9: remember the folder per account.
         GGLifecycleHooks.applicationWillResignActive.register({
             GGFoldersFeature.saveCurrentFolders()
