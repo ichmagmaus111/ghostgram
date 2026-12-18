@@ -152,6 +152,7 @@ enum GGMessagesMenu {
         GGMenuRegistry.register(toggle("chats.hideChannelButton", section: section, order: 600, setting: GGMessagesSettings.hideChannelBottomButton, title: { GGStrings.Chats.Menu.hideChannelButton }, subtitle: { GGStrings.Chats.Menu.hideChannelButtonInfo }))
         // One switch for channels and forum topics (2026-10-27).
         GGMenuRegistry.register(toggle("chats.noNext", section: section, order: 700, setting: GGMessagesSettings.disableScrollToNext, title: { GGStrings.Chats.Menu.noNext }, subtitle: { GGStrings.Chats.Menu.noNextInfo }))
+        GGMenuRegistry.register(toggle("chats.holdReadsOnReturn", section: section, order: 800, setting: GGMessagesSettings.holdReadsOnReturn, title: { GGStrings.Chats.Menu.holdReadsOnReturn }, subtitle: { GGStrings.Chats.Menu.holdReadsOnReturnInfo }))
         GGMenuRegistry.register(toggle("chats.noDeleteEffect", section: section, order: 900, setting: GGMessagesSettings.disableDeleteEffect, title: { GGStrings.Chats.Menu.noDeleteEffect }, subtitle: { GGStrings.Chats.Menu.noDeleteEffectInfo }))
         GGMenuRegistry.register(toggle("chats.hideRecordButton", section: section, order: 1000, setting: GGMessagesSettings.hideRecordButton, title: { GGStrings.Chats.Menu.hideRecordButton }, subtitle: { GGStrings.Chats.Menu.hideRecordButtonInfo }))
         GGMenuRegistry.register(tab: GGMenuTabDescriptor(id: GGMessagesMenu.localCreatorTab, parent: .category(.messages), title: { GGStrings.Chats.LocalCreator.title }, makeScreen: { context in

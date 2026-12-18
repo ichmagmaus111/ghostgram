@@ -78,6 +78,8 @@ public enum GGMessagesSettings {
     public static let keywordFilter = GGSetting<Bool>("chats.keywordFilter", default: false)
     public static let keywords = GGSetting<[String]>("chats.keywords", default: [])
     public static let hideChannelBottomButton = GGSetting<Bool>("chats.hideChannelBottomButton", default: false)
+    /// A chat on screen when the app went to the background reads nothing on return until «Mark as read».
+    public static let holdReadsOnReturn = GGSetting<Bool>("chats.holdReadsOnReturn", default: true)
     /// «Без перехода к следующему каналу и теме»: one switch since 2026-10-27 (was one per channel / topic).
     public static let disableScrollToNext = GGSetting<Bool>("chats.disableScrollToNext", default: false)
     public static let disableDeleteEffect = GGSetting<Bool>("chats.disableDeleteEffect", default: false)
@@ -131,6 +133,7 @@ public enum GGMessagesSettings {
         let _ = GGMessagesSettings.keywordFilter
         let _ = GGMessagesSettings.keywords
         let _ = GGMessagesSettings.hideChannelBottomButton
+        let _ = GGMessagesSettings.holdReadsOnReturn
         let _ = GGMessagesSettings.disableScrollToNext
         let _ = GGMessagesSettings.disableDeleteEffect
         let _ = GGMessagesSettings.hideRecordButton

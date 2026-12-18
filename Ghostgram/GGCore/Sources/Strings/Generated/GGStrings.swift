@@ -5460,6 +5460,16 @@ public enum GGStrings {
                 return GGLocalization.shared.string("chats.menu.hideRecordButtonInfo")
             }
 
+            /// Hold reads on return
+            public static var holdReadsOnReturn: Swift.String {
+                return GGLocalization.shared.string("chats.menu.holdReadsOnReturn")
+            }
+
+            /// A chat left open when you leave the app stays unread when you come back, until you tap the unread messages bar
+            public static var holdReadsOnReturnInfo: Swift.String {
+                return GGLocalization.shared.string("chats.menu.holdReadsOnReturnInfo")
+            }
+
             /// Keyword filter
             public static var keywordFilter: Swift.String {
                 return GGLocalization.shared.string("chats.menu.keywordFilter")
@@ -5538,6 +5548,13 @@ public enum GGStrings {
             /// Up to 200 recent chats in search instead of 20
             public static var unlimitedSearchInfo: Swift.String {
                 return GGLocalization.shared.string("chats.menu.unlimitedSearchInfo")
+            }
+        }
+
+        public enum ReadHold {
+            /// Unread messages.⏎Tap to read
+            public static var tapToRead: Swift.String {
+                return GGLocalization.shared.string("chats.readHold.tapToRead")
             }
         }
     }

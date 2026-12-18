@@ -18,6 +18,8 @@
   "chats.menu.hideGreetingInfo": "محادثة خاصة فارغة دون ملصق «قل مرحبًا»",
   "chats.menu.hideRecordButton": "إخفاء زر التسجيل",
   "chats.menu.hideRecordButtonInfo": "زر الرسائل الصوتية ورسائل الفيديو في حقل الإدخال",
+  "chats.menu.holdReadsOnReturn": "عدم القراءة عند العودة",
+  "chats.menu.holdReadsOnReturnInfo": "تبقى المحادثة المفتوحة عند مغادرة التطبيق غير مقروءة بعد العودة حتى تضغط على شريط الرسائل غير المقروءة",
   "chats.menu.keywordFilter": "تصفية الكلمات",
   "chats.menu.keywordFilterInfo": "تُعتَّم الرسائل الواردة التي تحتوي على هذه الكلمات",
   "chats.menu.keywordPins": "تثبيت مثبتة",
@@ -43,5 +45,6 @@
   "chats.menu.unlimitedPins": "تثبيت بلا حدود",
   "chats.menu.unlimitedPinsInfo": "التثبيت بلا حدود مفعّل دائمًا: ثبّت أي عدد من المحادثات في «المحادثات» والأرشيف و«الرسائل المحفوظة». ما يتجاوز حد Telegram من المحادثات المثبّتة يُحفظ على هذا الجهاز فقط — ولا يصل إلى الخادم وأجهزتك الأخرى إلا الجزء المسموح به.",
   "chats.menu.unlimitedSearch": "سجل بحث أطول",
-  "chats.menu.unlimitedSearchInfo": "حتى 200 محادثة حديثة في البحث بدلًا من 20"
+  "chats.menu.unlimitedSearchInfo": "حتى 200 محادثة حديثة في البحث بدلًا من 20",
+  "chats.readHold.tapToRead": "رسائل غير مقروءة.\nاضغط للقراءة"
 }

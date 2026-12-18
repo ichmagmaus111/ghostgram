@@ -6894,9 +6894,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             context.sharedContext.applicationBindings.applicationInForeground,
             self.canReadHistory.get(),
             self.hasBrowserOrAppInFront.get(),
-            context.sharedContext.applicationBindings.chatReadsHeld
-        ) |> map { inForeground, globallyEnabled, hasBrowserOrWebAppInFront, chatReadsHeld in
-            return inForeground && globallyEnabled && !hasBrowserOrWebAppInFront && !chatReadsHeld
+            context.sharedContext.applicationBindings.chatReadsHeld,
+            ggReopenReadsHeld(self) // GHOST: a chat on screen when the app left holds its reads on return (GGReopenReadHold)
+        ) |> map { inForeground, globallyEnabled, hasBrowserOrWebAppInFront, chatReadsHeld, reopenReadsHeld in
+            return inForeground && globallyEnabled && !hasBrowserOrWebAppInFront && !chatReadsHeld && !reopenReadsHeld
         } |> deliverOnMainQueue).startStrict(next: { [weak self] value in
             if let strongSelf = self, strongSelf.canReadHistoryValue != value {
                 strongSelf.canReadHistoryValue = value

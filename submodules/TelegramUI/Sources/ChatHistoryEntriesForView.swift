@@ -69,6 +69,7 @@ func chatHistoryEntriesForView(
     subject: ChatControllerSubject?,
     view: MessageHistoryView,
     includeUnreadEntry: Bool,
+    ggEdge: GGHeldUnreadEdge? = nil, // GHOST: live unread boundary and action for held chats.
     includeEmptyEntry: Bool,
     includeChatInfoEntry: Bool,
     includeEmbeddedSavedChatInfo: Bool,
@@ -462,9 +463,12 @@ func chatHistoryEntriesForView(
         }
     }
         
-    if let maxReadIndex = view.maxReadIndex, includeUnreadEntry {
+    // GHOST: nil after release suppresses the stale opening separator.
+    let readIndex = ggEdge != nil ? ggEdge?.separatorIndex(in: view) : view.maxReadIndex
+    if let maxReadIndex = readIndex, includeUnreadEntry {
+        let ggReadAction = ggEdge?.action
         var i = 0
-        let unreadEntry: ChatHistoryEntry = .UnreadEntry(maxReadIndex, presentationData)
+        let unreadEntry: ChatHistoryEntry = .UnreadEntry(maxReadIndex, presentationData, ggReadAction) // GHOST: include the action in row equality.
         for entry in entries {
             if case let .MessageGroupEntry(_, messages, _) = entry {
                 if !messages.isEmpty && maxReadIndex >= messages[0].0.index {
@@ -473,7 +477,7 @@ func chatHistoryEntriesForView(
                 }
             }
             if entry > unreadEntry {
-                if i != 0 {
+                if i != 0 || (ggReadAction != nil && !view.holeEarlier && view.earlierId == nil) { // GHOST: allow a fully unread chat to be tapped.
                     entries.insert(unreadEntry, at: i)
                 }
                 break

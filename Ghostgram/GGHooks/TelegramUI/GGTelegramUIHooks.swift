@@ -62,6 +62,7 @@ func ggApplicationDidLaunch(appGroupPath: String) {
     GGChatScreenHooks.scrollToStartOfHistory = { controller in
         (controller as? ChatControllerImpl)?.scrollToStartOfHistory()
     }
+    GGReopenReadHold.register()
     GGFeatures.registerAll()
     GGCore.runGlobalMigrations()
     GGHookRegistry.freeze()
