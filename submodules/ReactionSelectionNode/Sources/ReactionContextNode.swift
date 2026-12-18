@@ -2733,6 +2733,22 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
             completion()
             return
         }
+
+        // GHOST: compute the destination before hiding the target so a skipped fly-in leaves it visible.
+        var selfTargetBounds = targetView.bounds
+        if case .builtin = itemNode.item.reaction.rawValue {
+            selfTargetBounds = selfTargetBounds.insetBy(dx: -selfTargetBounds.width * 0.5, dy: -selfTargetBounds.height * 0.5)
+        } else if case .stars = itemNode.item.reaction.rawValue {
+            selfTargetBounds = selfTargetBounds.insetBy(dx: -selfTargetBounds.width * 0.13, dy: -selfTargetBounds.height * 0.13).offsetBy(dx: -0.5, dy: -0.5)
+        }
+
+        let selfTargetRect = self.view.convert(selfTargetBounds, from: targetView)
+
+        // GHOST: a row mid-layout can produce invalid frames that crash AsyncDisplayKit.
+        if !GGReactionGeometry.isValidTarget(selfTargetRect) {
+            completion()
+            return
+        }
         
         let switchToInlineImmediately: Bool
         if itemNode.item.listAnimation.isVideoEmoji || itemNode.item.listAnimation.isVideoSticker || itemNode.item.listAnimation.isAnimatedSticker || itemNode.item.listAnimation.isStaticEmoji {
@@ -2764,15 +2780,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
         itemNode.isExtracted = true
         let selfSourceRect = itemNode.view.convert(itemNode.view.bounds, to: self.view)
         
-        var selfTargetBounds = targetView.bounds
-        if case .builtin = itemNode.item.reaction.rawValue {
-            selfTargetBounds = selfTargetBounds.insetBy(dx: -selfTargetBounds.width * 0.5, dy: -selfTargetBounds.height * 0.5)
-        } else if case .stars = itemNode.item.reaction.rawValue {
-            selfTargetBounds = selfTargetBounds.insetBy(dx: -selfTargetBounds.width * 0.13, dy: -selfTargetBounds.height * 0.13).offsetBy(dx: -0.5, dy: -0.5)
-        }
-        
-        let selfTargetRect = self.view.convert(selfTargetBounds, from: targetView)
-        
+        // GHOST: selfTargetRect was validated before the target was hidden.
         var expandedSize: CGSize = selfTargetRect.size
         if self.didTriggerExpandedReaction {
             if itemNode.item.listAnimation.isVideoEmoji || itemNode.item.listAnimation.isVideoSticker || itemNode.item.listAnimation.isStaticEmoji {
