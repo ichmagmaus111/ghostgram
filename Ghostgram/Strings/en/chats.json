@@ -19,7 +19,7 @@
   "chats.menu.hideRecordButton": "Hide the record button",
   "chats.menu.hideRecordButtonInfo": "The voice and video message button in the input field",
   "chats.menu.holdReadsOnReturn": "Hold reads on return",
-  "chats.menu.holdReadsOnReturnInfo": "A chat left open when you leave the app stays unread when you come back, until you tap the unread messages bar",
+  "chats.menu.holdReadsOnReturnInfo": "When you return to an open chat or open one from a long-press preview, messages stay unread until you tap the unread bar or send a message.",
   "chats.menu.keywordFilter": "Keyword filter",
   "chats.menu.keywordFilterInfo": "Incoming messages with these words are dimmed",
   "chats.menu.keywordPins": "pins",

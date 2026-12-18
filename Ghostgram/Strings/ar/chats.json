@@ -19,7 +19,7 @@
   "chats.menu.hideRecordButton": "إخفاء زر التسجيل",
   "chats.menu.hideRecordButtonInfo": "زر الرسائل الصوتية ورسائل الفيديو في حقل الإدخال",
   "chats.menu.holdReadsOnReturn": "عدم القراءة عند العودة",
-  "chats.menu.holdReadsOnReturnInfo": "تبقى المحادثة المفتوحة عند مغادرة التطبيق غير مقروءة بعد العودة حتى تضغط على شريط الرسائل غير المقروءة",
+  "chats.menu.holdReadsOnReturnInfo": "عند العودة إلى محادثة مفتوحة أو فتحها من معاينة الضغط المطوّل، تبقى الرسائل غير مقروءة حتى تضغط على شريط الرسائل غير المقروءة أو ترسل رسالة.",
   "chats.menu.keywordFilter": "تصفية الكلمات",
   "chats.menu.keywordFilterInfo": "تُعتَّم الرسائل الواردة التي تحتوي على هذه الكلمات",
   "chats.menu.keywordPins": "تثبيت مثبتة",

@@ -1,4 +1,4 @@
-// A reopened chat holds reads until the unread row is tapped, a message is sent or the chat is left.
+// A chat reopened or expanded from preview holds reads until the unread row is tapped, a message is sent or the chat is left.
 import Foundation
 import UIKit
 import Display
@@ -85,7 +85,8 @@ enum GGReopenReadHold {
         if !GGMessagesSettings.holdReadsOnReturn.value {
             return
         }
-        guard case .standard(.default) = chat.presentationInterfaceState.mode, chat.chatLocation.peerId != nil else {
+        // When expanding a preview, the presentation state follows the controller mode after the push.
+        guard case .standard(.default) = chat.mode, chat.chatLocation.peerId != nil else {
             return
         }
         GGReopenReadHold.chats.add(chat)

@@ -5465,7 +5465,7 @@ public enum GGStrings {
                 return GGLocalization.shared.string("chats.menu.holdReadsOnReturn")
             }
 
-            /// A chat left open when you leave the app stays unread when you come back, until you tap the unread messages bar
+            /// When you return to an open chat or open one from a long-press preview, messages stay unread until you tap the unread bar or send a message.
             public static var holdReadsOnReturnInfo: Swift.String {
                 return GGLocalization.shared.string("chats.menu.holdReadsOnReturnInfo")
             }

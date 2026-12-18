@@ -7086,6 +7086,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             return
         }
         self.mode = .standard(.default)
+        GGReopenReadHold.hold(self) // GHOST: hold before pushing the preview and re-enabling history reads.
         self.updateRightNavigationButtons(presentationInterfaceState: self.presentationInterfaceState.updatedMode(self.mode), transition: .immediate)
         let completion = self.dismissPreviewing?(true)
         
