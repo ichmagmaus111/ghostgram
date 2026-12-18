@@ -6613,6 +6613,16 @@ public enum GGStrings {
             public static var copyPhoto: Swift.String {
                 return GGLocalization.shared.string("gallery.menu.copyPhoto")
             }
+
+            /// Player controls for GIFs
+            public static var gifControls: Swift.String {
+                return GGLocalization.shared.string("gallery.menu.gifControls")
+            }
+
+            /// Scrubber and play / pause in the viewer; GIFs keep looping
+            public static var gifControlsInfo: Swift.String {
+                return GGLocalization.shared.string("gallery.menu.gifControlsInfo")
+            }
         }
     }
 

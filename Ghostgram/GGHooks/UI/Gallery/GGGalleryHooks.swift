@@ -88,6 +88,10 @@ public enum GGGalleryHooks {
     /// instead of starting picture-in-picture. nil = upstream.
     public static let swipeToPictureInPicture = GGHookPoint<(AccountContext) -> Bool?>("gallery.swipeToPictureInPicture")
 
+    /// Policy (first non-nil wins): `true` = a GIF (animated video) in the viewer gets the video
+    /// player's scrubber and play / pause footer. It keeps looping either way. nil = upstream (no controls).
+    public static let animatedPlayerControls = GGHookPoint<(AccountContext) -> Bool?>("gallery.animatedPlayerControls")
+
     /// Observer: a video item got its player or was set up again with a new item (`setupItem`).
     /// Main thread. The same node is reused for the same video, so handlers keep their state on it.
     public static let videoItemDidLoad = GGHookPoint<(GGGalleryVideoItem) -> Void>("gallery.videoItemDidLoad")
@@ -113,6 +117,15 @@ public enum GGGalleryHooks {
         for handler in GGGalleryHooks.videoItemDidLayout.handlers {
             handler(layout)
         }
+    }
+
+    public static func showsAnimatedPlayerControls(context: AccountContext) -> Bool {
+        for handler in GGGalleryHooks.animatedPlayerControls.handlers {
+            if let value = handler(context) {
+                return value
+            }
+        }
+        return false
     }
 
     public static func allowsSwipeToPictureInPicture(context: AccountContext) -> Bool {

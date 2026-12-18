@@ -4,6 +4,8 @@
   "gallery.menu.airPlay": "عنصر «AirPlay»",
   "gallery.menu.airPlayInfo": "يفتح الفيديو الذي تم تنزيله في مشغّل النظام مع زر AirPlay",
   "gallery.menu.copyPhoto": "عنصر «نسخ الصورة»",
+  "gallery.menu.gifControls": "أزرار التشغيل لصور GIF",
+  "gallery.menu.gifControlsInfo": "شريط التقديم والإيقاف المؤقت في العارض؛ تستمر صور GIF في التكرار",
   "gallery.photoCopied": "تم نسخ الصورة",
   "gallery.photoNotLoaded": "لم يتم تحميل الصورة بعد",
   "gallery.videoNotLoaded": "لم يكتمل تنزيل الفيديو بعد"
