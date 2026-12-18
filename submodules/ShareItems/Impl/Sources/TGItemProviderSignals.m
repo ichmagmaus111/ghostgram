@@ -206,10 +206,12 @@ __unused static CGSize TGFitSize(CGSize size, CGSize maxSize) {
                          }
                      }];
                 } else {
-                    if ([(NSObject *)item respondsToSelector:@selector(absoluteString)]) {
-                        NSURL *url = (NSURL *)item;
-                        
-                        if (preferAsFile) {
+                    // GHOST: markup screenshots arrive as encoded data. Reuse the URL image pipeline below.
+                    NSData *ggImageData = [(NSObject *)item isKindOfClass:[NSData class]] ? (NSData *)item : nil;
+                    if (ggImageData != nil || [(NSObject *)item respondsToSelector:@selector(absoluteString)]) {
+                        NSURL *url = ggImageData == nil ? (NSURL *)item : nil;
+
+                        if (preferAsFile && url != nil) {
                             NSData *data = [[NSData alloc] initWithContentsOfURL:url options:NSDataReadingMappedIfSafe error:nil];
                             if (data == nil) {
                                 [subscriber putError:nil];
@@ -227,7 +229,14 @@ __unused static CGSize TGFitSize(CGSize size, CGSize maxSize) {
                             [subscriber putNext:@{@"data": data, @"fileName": fileName, @"mimeType": mimeType, @"treatAsFile": @true}];
                             [subscriber putCompletion];
                         } else {
-                            CGImageSourceRef src = CGImageSourceCreateWithURL((__bridge CFURLRef) url, NULL);
+                            // GHOST: decode both representations with the same scaling and outgoing photo settings.
+                            CGImageSourceRef src = ggImageData != nil
+                                ? CGImageSourceCreateWithData((__bridge CFDataRef)ggImageData, NULL)
+                                : CGImageSourceCreateWithURL((__bridge CFURLRef)url, NULL);
+                            if (src == NULL) {
+                                [subscriber putError:nil];
+                                return;
+                            }
 
                             CFDictionaryRef options = (__bridge CFDictionaryRef) @{
                                 (id) kCGImageSourceCreateThumbnailWithTransform : @YES,
