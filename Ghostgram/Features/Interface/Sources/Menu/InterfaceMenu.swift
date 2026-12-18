@@ -149,6 +149,7 @@ enum InterfaceMenu {
         GGMenuRegistry.register(GGMenuRow(id: "interface.folders.atBottom", section: InterfaceMenu.chatListFolders, order: 400, title: { GGStrings.Interface.Menu.foldersAtBottom }, subtitle: { GGStrings.Interface.Menu.foldersAtBottomInfo }, kind: .toggle(.global(InterfaceSettings.foldersAtBottom))))
         GGMenuRegistry.register(GGMenuRow(id: "interface.folders.barHeightOffset", section: InterfaceMenu.chatListFolders, order: 500, title: { GGStrings.Interface.Menu.folderBarHeight }, kind: .slider(.global(InterfaceSettings.folderBarHeightOffset), range: 0.0 ... 24.0, step: 1.0, format: InterfaceMenu.points)))
         GGMenuRegistry.register(GGMenuRow(id: "interface.folders.rememberLast", section: InterfaceMenu.chatListFolders, order: 600, title: { GGStrings.Interface.Menu.rememberLastFolder }, subtitle: { GGStrings.Interface.Menu.rememberLastFolderInfo }, kind: .toggle(.global(InterfaceSettings.rememberLastFolder))))
+        GGMenuRegistry.register(GGMenuRow(id: "interface.folders.keepReadChats", section: InterfaceMenu.chatListFolders, order: 700, title: { GGStrings.Interface.Menu.keepReadChats }, subtitle: { GGStrings.Interface.Menu.keepReadChatsInfo }, kind: .toggle(.global(InterfaceSettings.keepReadChats))))
     }
 
     // MARK: Панели

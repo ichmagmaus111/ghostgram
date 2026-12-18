@@ -204,6 +204,8 @@
   "interface.menu.inputEditorInfo": "Opens Saved Messages and lets you move the field and buttons with a finger",
   "interface.menu.inputHeader": "Input field",
   "interface.menu.islandBadge": "Badge Under the Island",
+  "interface.menu.keepReadChats": "Keep Read Chats",
+  "interface.menu.keepReadChatsInfo": "In a folder that hides read chats, a chat you read stays until you switch folders",
   "interface.menu.number": "{value}",
   "interface.menu.offLabel": "Off",
   "interface.menu.ownBadgeLabel": "Own",

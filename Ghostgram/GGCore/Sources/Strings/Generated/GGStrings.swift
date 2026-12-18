@@ -8391,6 +8391,16 @@ public enum GGStrings {
                 return GGLocalization.shared.string("interface.menu.islandBadge")
             }
 
+            /// Keep Read Chats
+            public static var keepReadChats: Swift.String {
+                return GGLocalization.shared.string("interface.menu.keepReadChats")
+            }
+
+            /// In a folder that hides read chats, a chat you read stays until you switch folders
+            public static var keepReadChatsInfo: Swift.String {
+                return GGLocalization.shared.string("interface.menu.keepReadChatsInfo")
+            }
+
             /// {value}
             public static func number(value: Swift.String) -> Swift.String {
                 return GGLocalization.shared.format("interface.menu.number", [("value", value)])

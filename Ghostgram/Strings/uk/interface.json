@@ -208,6 +208,8 @@
   "interface.menu.inputEditorInfo": "Відкриває «Обране» й дає рухати поле та кнопки пальцем",
   "interface.menu.inputHeader": "Поле введення",
   "interface.menu.islandBadge": "Бейдж під островом",
+  "interface.menu.keepReadChats": "Не ховати прочитані одразу",
+  "interface.menu.keepReadChatsInfo": "У папці без прочитаних чатів прочитаний чат лишається до зміни папки",
   "interface.menu.number": "{value}",
   "interface.menu.offLabel": "Вимк.",
   "interface.menu.ownBadgeLabel": "Свій",

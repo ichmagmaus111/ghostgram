@@ -222,7 +222,8 @@ func chatListUnreadOnlyFilterPredicate(base: ChatListFilterPredicate?) -> ChatLi
     })
 }
 
-public func chatListViewForLocation(chatListLocation: ChatListControllerLocation, location: ChatListNodeLocation, account: Account, shouldLoadCanMessagePeer: Bool, unreadOnly: Bool = false, navigationCount: Int = 80) -> Signal<ChatListNodeViewUpdate, NoError> {
+// GHOST: `keptReadPeers` keeps chats read in a folder that hides read ones (GGChatListKeptReadPeers).
+public func chatListViewForLocation(chatListLocation: ChatListControllerLocation, location: ChatListNodeLocation, account: Account, shouldLoadCanMessagePeer: Bool, unreadOnly: Bool = false, navigationCount: Int = 80, keptReadPeers: GGChatListKeptReadPeers? = nil) -> Signal<ChatListNodeViewUpdate, NoError> {
     let accountPeerId = account.peerId
 
     switch chatListLocation {
@@ -230,6 +231,10 @@ public func chatListViewForLocation(chatListLocation: ChatListControllerLocation
         var filterPredicate: ChatListFilterPredicate?
         if let filter = location.filter, case let .filter(_, _, _, data) = filter {
             filterPredicate = chatListFilterPredicate(filter: data, accountPeerId: account.peerId)
+            // GHOST: a folder that hides read chats keeps the ones read while it is open.
+            if data.excludeRead, let keptReadPeers, let predicate = filterPredicate {
+                filterPredicate = keptReadPeers.wrap(predicate)
+            }
         } else {
             filterPredicate = nil
         }

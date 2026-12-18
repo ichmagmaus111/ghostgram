@@ -91,7 +91,16 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     }
     
     private var filtersLimit: Int32? = nil
-    private var selectedId: ChatListFilterTabEntryId
+    private var selectedId: ChatListFilterTabEntryId {
+        didSet {
+            // GHOST: leaving a folder drops the read chats it kept showing (`ChatListNode.resetKeptReadChats`).
+            if self.selectedId != oldValue {
+                for (id, itemNode) in self.itemNodes where id != self.selectedId {
+                    itemNode.listNode.resetKeptReadChats()
+                }
+            }
+        }
+    }
     
     /// The temporary "Show Unread" mode: every tab's list shows only its unread chats. Only in memory; it stays on
     /// across tab switches, and the controller ends it on entering a folder that shows only unread chats by itself.
