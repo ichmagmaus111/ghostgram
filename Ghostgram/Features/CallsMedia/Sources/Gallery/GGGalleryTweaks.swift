@@ -35,6 +35,9 @@ enum GGGalleryTweaks {
             }
             return []
         })
+        GGGalleryHooks.classicPlayerControls.register({ _ in
+            return GGCallsMediaSettings.classicPlayer.value
+        })
     }
 
     private static func isProtected(_ message: Message) -> Bool {

@@ -3,6 +3,8 @@
   "gallery.copyPhoto": "Скопіювати фото",
   "gallery.menu.airPlay": "Пункт «AirPlay»",
   "gallery.menu.airPlayInfo": "Відкриває завантажене відео в системному плеєрі з кнопкою AirPlay",
+  "gallery.menu.classicPlayer": "Класичне керування відео",
+  "gallery.menu.classicPlayerInfo": "Пауза поруч зі смугою прогресу замість великих кнопок посередині",
   "gallery.menu.copyPhoto": "Пункт «Скопіювати фото»",
   "gallery.photoCopied": "Фото скопійовано",
   "gallery.photoNotLoaded": "Фото ще не завантажено",

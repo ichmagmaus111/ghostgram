@@ -3,6 +3,8 @@
   "gallery.copyPhoto": "نسخ الصورة",
   "gallery.menu.airPlay": "عنصر «AirPlay»",
   "gallery.menu.airPlayInfo": "يفتح الفيديو الذي تم تنزيله في مشغّل النظام مع زر AirPlay",
+  "gallery.menu.classicPlayer": "عناصر تحكم كلاسيكية للفيديو",
+  "gallery.menu.classicPlayerInfo": "زر التشغيل / الإيقاف بجوار شريط التقدم بدلاً من الأزرار الكبيرة في المنتصف",
   "gallery.menu.copyPhoto": "عنصر «نسخ الصورة»",
   "gallery.photoCopied": "تم نسخ الصورة",
   "gallery.photoNotLoaded": "لم يتم تحميل الصورة بعد",
