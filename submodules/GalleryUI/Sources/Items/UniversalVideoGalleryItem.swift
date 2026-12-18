@@ -1407,7 +1407,11 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                 
                 strongSelf.isInteractingPromise.set(timecode != nil)
                 
-                if let videoFramePreview = strongSelf.videoFramePreview {
+                if let content = strongSelf.item?.content as? NativeVideoContent, content.fileReference.media.isAnimated { // GHOST: GIFs show the scrubbed frame in place instead of a preview thumbnail
+                    if let timecode = timecode {
+                        strongSelf.videoNode?.seek(timecode)
+                    }
+                } else if let videoFramePreview = strongSelf.videoFramePreview {
                     if let timecode = timecode {
                         if !strongSelf.scrubbingFrames {
                             strongSelf.scrubbingFrames = true
@@ -1532,7 +1536,8 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                 videoNode.removeFromSupernode()
             }
             
-            if isAnimated || disablePlayerControls {
+            let ggHidesAnimatedControls = !GGGalleryHooks.showsAnimatedPlayerControls(context: item.context) // GHOST: GIFs may keep the player controls (GGGalleryHooks.animatedPlayerControls)
+            if (isAnimated && ggHidesAnimatedControls) || disablePlayerControls { // GHOST: the same policy
                 self.footerContentNode.scrubberView = nil
             }
             
@@ -1870,7 +1875,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                     }
                     
                     let footerContent: ChatItemGalleryFooterContent
-                    if isAnimated || disablePlayerControls {
+                    if (isAnimated && ggHidesAnimatedControls) || disablePlayerControls { // GHOST: GIFs may keep the playback footer (GGGalleryHooks.animatedPlayerControls)
                         footerContent = .info
                     } else if isPaused && !strongSelf.ignorePauseStatus && strongSelf.isCentral == true {
                         if hasStarted || strongSelf.didPause {
