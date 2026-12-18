@@ -44,6 +44,9 @@ public enum GGAccountsHooks {
         }
         let continuation: () -> Void = {
             GGAccountsHooks.switchBypassId = id
+            // The target may already be active by the time authentication finishes.
+            // Never leave an unused approval available for a later switch.
+            defer { GGAccountsHooks.switchBypassId = nil }
             proceed()
         }
         for handler in GGAccountsHooks.switchGate.handlers {
