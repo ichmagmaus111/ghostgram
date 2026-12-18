@@ -80,6 +80,10 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     
     private var itemNodes: [ChatListFilterTabEntryId: ChatListContainerItemNode] = [:]
     private var pendingItemNode: (ChatListFilterTabEntryId, ChatListContainerItemNode, Disposable)?
+    // GHOST: completions of `switchToFilter` calls that arrived while another switch was pending. They run when that
+    // switch lands rather than being dropped: the controller's cold start sets `mainReady` in such a completion, and a
+    // dropped one left the root black (see `switchToFilter`).
+    private let pendingItemNodeCompletions = GGFolderSwitchCompletions()
     private(set) var availableFilters: [ChatListContainerNodeFilter] = [.all] {
         didSet {
             self.availableFiltersPromise.set(self.availableFilters)
@@ -1069,7 +1073,9 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
                     self?.secondaryEmptyAction()
                 }, openArchiveSettings: { [weak self] in
                     self?.openArchiveSettings()
-                }, autoSetReady: !animated, isMainTab: index == 0)
+                // GHOST: with no layout yet (cold start: the root is not in the window until the chat list is ready) the
+                // list readies on data. A list that waits for a layout here never gets one, so the switch never lands.
+                }, autoSetReady: !animated || self.validLayout == nil, isMainTab: index == 0)
                 self.applyUnreadOnly(itemNode: itemNode)
                 self.pendingItemNode?.2.dispose()
                 let disposable = MetaDisposable()
@@ -1090,6 +1096,8 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
                     
                     strongSelf.pendingItemNode?.2.dispose()
                     strongSelf.pendingItemNode = nil
+                    // GHOST: drain pending folder switches before either layout path can finish.
+                    let completion = strongSelf.pendingItemNodeCompletions.take(including: completion)
                     itemNode.listNode.tempTopInset = strongSelf.tempTopInset
                     
                     strongSelf.scrollToNavigationBarOffset(itemNode: itemNode)
@@ -1172,6 +1180,10 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
                     }
                     return
                 }
+            } else if let completion {
+                // GHOST: another switch is pending (e.g. an animated `selectTab` that started first). Its landing runs this
+                // completion too; dropping it lost the cold start's `mainReady` and the app opened to a black screen.
+                self.pendingItemNodeCompletions.append(completion)
             }
         }
     }
