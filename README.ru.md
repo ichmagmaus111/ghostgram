@@ -8,9 +8,6 @@ Princegram — неофициальный клиент Telegram для iOS. Он
 
 Princegram не связан с Telegram.
 
-- Канал: [@ghostgrama](https://t.me/ghostgrama)
-- Чат: [@ghostgramchat](https://t.me/ghostgramchat)
-- Форум: [@ghostgramforum](https://t.me/ghostgramforum)
 
 ## Функции
 
@@ -97,7 +94,7 @@ Princegram не связан с Telegram.
    своим аккаунтом.
 
    ```sh
-   cp build-system/ghostgram-configuration.example.json build-system/ghostgram-configuration.json
+   cp build-system/princegram-configuration.example.json build-system/princegram-configuration.json
    ```
 
 3. Сборка для симулятора:
@@ -107,7 +104,7 @@ Princegram не связан с Telegram.
    ```
 
    Симулятор подпись не проверяет, но `Make.py` всё равно читает профиль, совпадающий с `team_id` и
-   `bundle_id`. Положи свои профили в `build-system/ghostgram-codesigning/profiles` или укажи другую папку
+   `bundle_id`. Положи свои профили в `build-system/princegram-codesigning/profiles` или укажи другую папку
    подписи в `GG_CODESIGN`. Без них скрипт берёт `build-system/fake-codesigning`, а там профили только для
    `ph.telegra.Telegraph`.
 
@@ -117,9 +114,9 @@ Princegram не связан с Telegram.
    build-system/GGBuildRelease.sh <номер сборки>
    ```
 
-   Нужны сертификат распространения (`.p12` с пустым паролем) в `build-system/ghostgram-codesigning/certs`
-   и профили приложения и его расширений в `build-system/ghostgram-codesigning/profiles`. Результат —
-   `build-output/ipa/Ghostgram.ipa`.
+   Нужны сертификат распространения (`.p12` с пустым паролем) в `build-system/princegram-codesigning/certs`
+   и профили приложения и его расширений в `build-system/princegram-codesigning/profiles`. Результат —
+   `build-output/ipa/Princegram.ipa`.
 
 Оба скрипта привязывают Bazel к Xcode, выбранному через `xcode-select` (`build-system/GGXcodeConfig.sh`),
 и накладывают патчи из `build-system/GGPatches` на подмодули `rules_apple` и `tgcalls`. Файл конфигурации,
@@ -128,7 +125,7 @@ Princegram не связан с Telegram.
 ### Ядро VPN (по желанию)
 
 ```sh
-Ghostgram/Features/Vless/Core/build-core.sh
+Princegram/Features/Vless/Core/build-core.sh
 ```
 
 Нужны Go 1.26 или новее и инструменты командной строки Xcode; первый запуск скачивает
@@ -137,7 +134,7 @@ Ghostgram/Features/Vless/Core/build-core.sh
 
 ## Устройство кода
 
-- `Ghostgram/` — всё, что добавляет Princegram: `GGCore` (настройки, строки, журнал), `GGHooks` (места, где
+- `Princegram/` — всё, что добавляет Princegram: `GGCore` (настройки, строки, журнал), `GGHooks` (места, где
   Princegram подключается к коду Telegram), `GGSettingsUI` (меню), `Features/` (функции), `Strings/`
   (переводы; `generate.py` собирает таблицы строк, `check.py` их проверяет).
 - Остальное дерево — Telegram iOS. Правки в собственных файлах Telegram минимальные и вызывают `GGHooks`.
