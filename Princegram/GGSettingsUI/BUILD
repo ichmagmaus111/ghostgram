@@ -14,8 +14,8 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/GGHooks:GGHooks",
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/GGHooks:GGHooks",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/Display:Display",
@@ -68,7 +68,7 @@ swift_library(
     ],
     deps = [
         ":GGSettingsUI",
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
         "//submodules/Display:Display",
         "//submodules/TelegramPresentationData:TelegramPresentationData",
         "//submodules/ItemListUI:ItemListUI",
@@ -80,7 +80,7 @@ swift_library(
 
 # Host (macOS) tests of the menu model's pure parts: the summary of an expandable row without a master
 # switch (2026-10-27), only Sources/Model/GGMenuGroupCount.swift (Foundation). Run with
-#   ./build-input/bazel-9.2.0-darwin-arm64 test //Ghostgram/GGSettingsUI:GGSettingsUIModelTests
+#   ./build-input/bazel-9.2.0-darwin-arm64 test //Princegram/GGSettingsUI:GGSettingsUIModelTests
 swift_test(
     name = "GGSettingsUIModelTests",
     srcs = [
