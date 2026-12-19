@@ -13,9 +13,9 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/GGHooks:GGHooks",
-        "//Ghostgram/GGSettingsUI:GGSettingsUI",
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/GGHooks:GGHooks",
+        "//Princegram/GGSettingsUI:GGSettingsUI",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/Display:Display",
@@ -37,7 +37,7 @@ swift_library(
 
 # Host (macOS) tests of the plain logic: the contract and the estimate (W7-RD1), the store, the
 # remote contract and the display rules (W7-RD2). Foundation only. Run with
-#   ./build-input/bazel-9.2.0-darwin-arm64 test //Ghostgram/Features/RegDate:GGRegDateTests
+#   ./build-input/bazel-9.2.0-darwin-arm64 test //Princegram/Features/RegDate:GGRegDateTests
 swift_test(
     name = "GGRegDateTests",
     srcs = glob([
