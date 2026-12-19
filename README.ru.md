@@ -8,6 +8,9 @@ Princegram — неофициальный клиент Telegram для iOS. Он
 
 Princegram не связан с Telegram.
 
+- Канал: [@princegramm](https://t.me/princegramm)
+- Чат: [@princegramChat](https://t.me/princegramChat)
+
 
 ## Функции
 
