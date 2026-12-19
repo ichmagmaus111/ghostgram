@@ -52,12 +52,12 @@ filegroup(
     visibility = ["//visibility:public"],
 )
 
-# Princegram's alternate app icon (Ghost; the duck was removed by the owner, 2026-10-28); wired into
+# Princegram's alternate app icon (Prince; the duck was removed by the owner, 2026-10-28); wired into
 # Telegram/BUILD's alternate icons by request R6. Plain files at the bundle root, as Telegram's own
 # `*.alticon` folders.
 filegroup(
-    name = "GhostAppIcon",
-    srcs = glob(["Assets/AppIcons/Ghost.alticon/*.png"]),
+    name = "PrinceAppIcon",
+    srcs = glob(["Assets/AppIcons/Prince.alticon/*.png"]),
     visibility = ["//visibility:public"],
 )
 
