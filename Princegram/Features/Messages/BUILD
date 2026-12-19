@@ -14,10 +14,10 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/GGHooks:GGHooks",
-        "//Ghostgram/GGSettingsUI:GGSettingsUI",
-        "//Ghostgram/Features/Shared:GGFeaturesShared",
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/GGHooks:GGHooks",
+        "//Princegram/GGSettingsUI:GGSettingsUI",
+        "//Princegram/Features/Shared:GGFeaturesShared",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Postbox:Postbox",
         "//submodules/TelegramCore:TelegramCore",
@@ -47,7 +47,7 @@ swift_library(
 
 # Host (macOS) tests of the outgoing text pipeline core: only Sources/Pipeline/Core (Foundation),
 # like //submodules/MetalEngine:MetalPipelineCacheTests. Run with
-#   ./build-input/bazel-9.2.0-darwin-arm64 test //Ghostgram/Features/Messages:GGMessagesTests
+#   ./build-input/bazel-9.2.0-darwin-arm64 test //Princegram/Features/Messages:GGMessagesTests
 swift_test(
     name = "GGMessagesTests",
     srcs = glob([
