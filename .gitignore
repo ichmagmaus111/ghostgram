@@ -87,23 +87,23 @@ submodules/TelegramApi/Tests/SwiftPMGenerated/
 /Telegram.app/
 build/accessibility/
 
-# Ghostgram: keys and generated Xcode pin
-build-system/ghostgram-configuration.json
+# Princegram: keys and generated Xcode pin
+build-system/princegram-configuration.json
 build-system/GGXcode/
 build-system/GGXcode.bazelrc
 
-# Ghostgram: distribution signing (certificate + profiles) and build output
-build-system/ghostgram-codesigning/
+# Princegram: distribution signing (certificate + profiles) and build output
+build-system/princegram-codesigning/
 build-output/
 
-# Ghostgram: App Store Connect API key id + issuer for TestFlight uploads (GGUploadTestFlight.sh)
-build-system/ghostgram-appstoreconnect.json
+# Princegram: App Store Connect API key id + issuer for TestFlight uploads (GGUploadTestFlight.sh)
+build-system/princegram-appstoreconnect.json
 
-# Ghostgram: remake notes (plans, agent cards, state, module docs) stay local, out of the public repo
+# Princegram: remake notes (plans, agent cards, state, module docs) stay local, out of the public repo
 /GGREMAKE/
-/Ghostgram/**/*.md
+/Princegram/**/*.md
 
-# Ghostgram: App Review sign-in page and review watcher (Cloudflare Worker ghostgram-reviewcode), stays local
+# Princegram: App Review sign-in page and review watcher (Cloudflare Worker ghostgram-reviewcode), stays local
 /review-parser/
 # The Lean sync core's SwiftPM copy of its generated sources (submodules/TelegramCore/SyncCore/generate-swiftpm.sh).
 submodules/TelegramCore/Sources/State/Core/SwiftPMGenerated/
