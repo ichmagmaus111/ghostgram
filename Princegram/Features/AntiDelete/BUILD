@@ -14,10 +14,10 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/GGHooks:GGHooks",
-        "//Ghostgram/GGSettingsUI:GGSettingsUI",
-        "//Ghostgram/Features/Shared:GGFeaturesShared",
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/GGHooks:GGHooks",
+        "//Princegram/GGSettingsUI:GGSettingsUI",
+        "//Princegram/Features/Shared:GGFeaturesShared",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Postbox:Postbox",
         "//submodules/TelegramCore:TelegramCore",
@@ -55,8 +55,8 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/Features/Shared:GGFeaturesShared",
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/Features/Shared:GGFeaturesShared",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Postbox:Postbox",
         "//submodules/TelegramCore:TelegramCore",
@@ -72,7 +72,7 @@ swift_library(
 # Host (macOS) tests of the pure model of anti-delete: the index (logs, caps, pruning, pages,
 # summaries), the inbox records of the notification service, the migration of the old Ghostgram
 # archive and the reply quote. Only those sources and GGCore are compiled, like GGCoreTests.
-#   ./build-input/bazel-9.2.0-darwin-arm64 test //Ghostgram/Features/AntiDelete:GGAntiDeleteTests
+#   ./build-input/bazel-9.2.0-darwin-arm64 test //Princegram/Features/AntiDelete:GGAntiDeleteTests
 # The model sources live in GGFeaturesShared (Sources/AntiDelete/Model); the filegroup that exports
 # them is requested from the orchestrator (requests/W2-2.md, P5).
 swift_test(
@@ -80,12 +80,12 @@ swift_test(
     srcs = glob([
         "Tests/**/*.swift",
     ]) + [
-        "//Ghostgram/Features/Shared:AntiDeleteModelSources",
+        "//Princegram/Features/Shared:AntiDeleteModelSources",
     ],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
     ],
 )
