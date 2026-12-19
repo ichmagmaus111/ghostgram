@@ -36,7 +36,7 @@ filegroup(
 # Host (macOS) tests, like //submodules/MetalEngine:MetalPipelineCacheTests: GGCore's own sources are
 # compiled into the test module (internal API is reachable without @testable), only SwiftSignalKit
 # besides. Run with
-#   ./build-input/bazel-9.2.0-darwin-arm64 test //Ghostgram/GGCore:GGCoreTests
+#   ./build-input/bazel-9.2.0-darwin-arm64 test //Princegram/GGCore:GGCoreTests
 # The string tools have their own tests: python3 Ghostgram/Strings/tests/test_tools.py
 swift_test(
     name = "GGCoreTests",
