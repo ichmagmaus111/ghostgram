@@ -443,7 +443,7 @@ plist_fragment(
             <key>CFBundleTypeRole</key>
             <string>Viewer</string>
             <key>CFBundleURLName</key>
-            <string>{telegram_bundle_id}.ghostgram</string>
+            <string>{telegram_bundle_id}.princegram</string>
             <key>CFBundleURLSchemes</key>
             <array>
                 <string>princegram</string>
