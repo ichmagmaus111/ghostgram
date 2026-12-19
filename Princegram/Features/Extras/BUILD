@@ -15,10 +15,10 @@ swift_library(
     ],
     deps = [
         ":GGExtrasHooks",
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/GGHooks:GGHooks",
-        "//Ghostgram/GGSettingsUI:GGSettingsUI",
-        "//Ghostgram/Features/Shared:GGFeaturesShared",
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/GGHooks:GGHooks",
+        "//Princegram/GGSettingsUI:GGSettingsUI",
+        "//Princegram/Features/Shared:GGFeaturesShared",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Postbox:Postbox",
         "//submodules/TelegramCore:TelegramCore",
@@ -51,7 +51,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
         "//submodules/TelegramCore:TelegramCore",
         "//submodules/AccountContext:AccountContext",
         "//submodules/Display:Display",
@@ -62,7 +62,7 @@ swift_library(
 )
 
 # Points TelegramCore itself calls (in-chat search fallback, restriction text): compiled INTO
-# TelegramCore, like //Ghostgram/GGHooks:TelegramCoreHookSources.
+# TelegramCore, like //Princegram/GGHooks:TelegramCoreHookSources.
 filegroup(
     name = "TelegramCoreSources",
     srcs = glob(["Core/**/*.swift"]),
