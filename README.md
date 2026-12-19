@@ -1,12 +1,12 @@
-# Ghostgram
+# Princegram
 
 **English** · [Русский](README.ru.md)
 
-Ghostgram is an unofficial Telegram client for iOS. It is built on the official
+Princegram is an unofficial Telegram client for iOS. It is built on the official
 [Telegram iOS](https://github.com/TelegramMessenger/Telegram-iOS) source code (13.0) and adds privacy,
-message history and customization features. All of them are in one menu: **Settings → Ghostgram**.
+message history and customization features. All of them are in one menu: **Settings → Princegram**.
 
-Ghostgram is not affiliated with Telegram.
+Princegram is not affiliated with Telegram.
 
 - Channel: [@ghostgrama](https://t.me/ghostgrama)
 - Chat: [@ghostgramchat](https://t.me/ghostgramchat)
@@ -79,7 +79,7 @@ Ghostgram is not affiliated with Telegram.
 - **Fake gifts:** gifts on your profile that only you see.
 - **Extras:** in-app Safari or another browser, picture in picture for YouTube, IP and api_id in sessions,
   "Recent Actions" and "Administrators" in menus, more mute and cache options, no Premium offers.
-- **Ghostgram settings:** language, export and import of all settings, reset.
+- **Princegram settings:** language, export and import of all settings, reset.
 
 The interface is in English, Russian, Ukrainian and Arabic.
 
@@ -91,8 +91,8 @@ run.
 1. Clone the repository with its submodules:
 
    ```sh
-   git clone --recursive -j8 https://github.com/ichmagmaus111/ghostgram.git
-   cd ghostgram
+   git clone --recursive -j8 https://github.com/prince67676363-prog/Princegram.git
+   cd Princegram
    ```
 
 2. Create the configuration file and fill it in: `api_id` and `api_hash` from
@@ -140,17 +140,17 @@ says that the core is not included.
 
 ## Code layout
 
-- `Ghostgram/` — everything Ghostgram adds: `GGCore` (settings, strings, logging), `GGHooks` (the points
-  where Ghostgram connects to Telegram's code), `GGSettingsUI` (the menu), `Features/` (the features),
+- `Ghostgram/` — everything Princegram adds: `GGCore` (settings, strings, logging), `GGHooks` (the points
+  where Princegram connects to Telegram's code), `GGSettingsUI` (the menu), `Features/` (the features),
   `Strings/` (translations; `generate.py` builds the string tables, `check.py` checks them).
 - The rest of the tree is Telegram iOS. Changes to Telegram's own files are kept small and call into
   `GGHooks`.
 
 ## License
 
-Ghostgram is distributed under the [GNU General Public License v2](LICENSE), like the Telegram iOS source
+Princegram is distributed under the [GNU General Public License v2](LICENSE), like the Telegram iOS source
 code it is based on. Third-party components keep their own licenses; the list is in the app
-(**Settings → Ghostgram → About → Third-Party Components**).
+(**Settings → Princegram → About → Third-Party Components**).
 
 If you build your own app from this code, follow Telegram's
 [rules for developers](https://github.com/TelegramMessenger/Telegram-iOS#creating-your-telegram-application):
