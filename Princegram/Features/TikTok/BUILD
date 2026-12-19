@@ -13,11 +13,11 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/GGHooks:GGHooks",
-        "//Ghostgram/GGSettingsUI:GGSettingsUI",
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/GGHooks:GGHooks",
+        "//Princegram/GGSettingsUI:GGSettingsUI",
         # «Скачать без водяного знака» in a link's long-press menu (GGExtrasUIHooks.linkActions).
-        "//Ghostgram/Features/Extras:GGExtrasHooks",
+        "//Princegram/Features/Extras:GGExtrasHooks",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/Display:Display",
