@@ -12,7 +12,7 @@ import GGHooks
 /// screen recordings.
 ///
 /// Telegram has a badge of its own there (`Window1.badgeView`, the blue «Telegram» pill, notch
-/// phones only, fixed y = 5). It is never shown (owner, 2026-10-28: only the Ghostgram badge): its
+/// phones only, fixed y = 5). It is never shown (owner, 2026-10-28: only the Princegram badge): its
 /// image is dropped and it is faded out (`alpha`, which Telegram never touches — it only drives
 /// `isHidden`); the view itself stays, Telegram inserts controllers below it. Our badge lives in a
 /// full-window pass-through host; with the feature off there is no badge at all. Visibility
