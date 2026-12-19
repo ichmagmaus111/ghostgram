@@ -8,6 +8,9 @@ message history and customization features. All of them are in one menu: **Setti
 
 Princegram is not affiliated with Telegram.
 
+- Channel: [@princegramm](https://t.me/princegramm)
+- Chat: [@princegramChat](https://t.me/princegramChat)
+
 
 ## Features
 
