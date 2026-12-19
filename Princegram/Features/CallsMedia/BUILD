@@ -18,12 +18,12 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/GGHooks:GGHooks",
-        "//Ghostgram/GGSettingsUI:GGSettingsUI",
-        "//Ghostgram/Features/Shared:GGFeaturesShared",
-        "//Ghostgram/Features/CallsMedia/Hooks:GGCallsMediaHooks",
-        "//Ghostgram/Features/CallsMedia/CallAudio:GGCallAudio",
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/GGHooks:GGHooks",
+        "//Princegram/GGSettingsUI:GGSettingsUI",
+        "//Princegram/Features/Shared:GGFeaturesShared",
+        "//Princegram/Features/CallsMedia/Hooks:GGCallsMediaHooks",
+        "//Princegram/Features/CallsMedia/CallAudio:GGCallAudio",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Postbox:Postbox",
         "//submodules/TelegramCore:TelegramCore",
@@ -53,7 +53,7 @@ swift_library(
 
 # Host (macOS) tests of «Записывать звонки» as one choice (2026-10-27): only
 # Sources/Settings/GGCallRecordingMode.swift (Foundation). Run with
-#   ./build-input/bazel-9.2.0-darwin-arm64 test //Ghostgram/Features/CallsMedia:GGCallRecordingModeTests
+#   ./build-input/bazel-9.2.0-darwin-arm64 test //Princegram/Features/CallsMedia:GGCallRecordingModeTests
 swift_test(
     name = "GGCallRecordingModeTests",
     srcs = [
