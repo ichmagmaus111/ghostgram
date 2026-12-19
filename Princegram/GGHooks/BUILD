@@ -18,7 +18,7 @@ load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 #   ChatMessageTextBubbleContentNode/ → ChatMessageTextBubbleContentNode (the footnote under the text)
 #   UI/                    → swift_library GGHooks       (public UI points)
 #
-# Every upstream module that receives a filegroup also gets "//Ghostgram/GGCore:GGCore" in deps.
+# Every upstream module that receives a filegroup also gets "//Princegram/GGCore:GGCore" in deps.
 
 filegroup(
     name = "TelegramCoreHookSources",
@@ -105,7 +105,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/Display:Display",
