@@ -6,7 +6,7 @@ load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library", "swift_test")
 #
 # Points/<Module>/ — extension points that compile INTO W2-5's own (not frozen) upstream modules,
 # the same way GGHooks/<Module>/ does for the frozen ones. Each such module also gets
-# "//Ghostgram/GGCore:GGCore" in its deps. GGInterface registers the handlers.
+# "//Princegram/GGCore:GGCore" in its deps. GGInterface registers the handlers.
 
 filegroup(
     name = "AvatarNodePointSources",
@@ -45,7 +45,7 @@ filegroup(
 )
 
 # Zone assets (the bundled island badge). Listed in the app's resources next to
-# //Ghostgram/GGSettingsUI:GGSettingsUIAssets in Telegram/BUILD (request R6, frozen file).
+# //Princegram/GGSettingsUI:GGSettingsUIAssets in Telegram/BUILD (request R6, frozen file).
 filegroup(
     name = "GGInterfaceAssets",
     srcs = glob(["Assets/GGInterface.xcassets/**"]),
@@ -71,10 +71,10 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/GGHooks:GGHooks",
-        "//Ghostgram/GGSettingsUI:GGSettingsUI",
-        "//Ghostgram/Features/Shared:GGFeaturesShared",
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/GGHooks:GGHooks",
+        "//Princegram/GGSettingsUI:GGSettingsUI",
+        "//Princegram/Features/Shared:GGFeaturesShared",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Postbox:Postbox",
         "//submodules/TelegramCore:TelegramCore",
@@ -120,7 +120,7 @@ swift_library(
 
 # Host (macOS) tests of «Скругление углов» (2026-10-27): only Sources/Settings/GGAvatarCorners.swift
 # (Foundation). Run with
-#   ./build-input/bazel-9.2.0-darwin-arm64 test //Ghostgram/Features/Interface:GGAvatarCornersTests
+#   ./build-input/bazel-9.2.0-darwin-arm64 test //Princegram/Features/Interface:GGAvatarCornersTests
 swift_test(
     name = "GGAvatarCornersTests",
     srcs = [
