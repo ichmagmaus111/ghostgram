@@ -13,10 +13,10 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/GGHooks:GGHooks",
-        "//Ghostgram/GGSettingsUI:GGSettingsUI",
-        "//Ghostgram/Features/Shared:GGFeaturesShared",
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/GGHooks:GGHooks",
+        "//Princegram/GGSettingsUI:GGSettingsUI",
+        "//Princegram/Features/Shared:GGFeaturesShared",
         ":GGNickBadgeSlot",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Postbox:Postbox",
@@ -67,7 +67,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
         "//submodules/TelegramCore:TelegramCore",
         "//submodules/AccountContext:AccountContext",
         "//submodules/Display:Display",
