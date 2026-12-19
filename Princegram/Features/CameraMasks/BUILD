@@ -30,7 +30,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
     ],
     visibility = [
@@ -83,7 +83,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
         "//submodules/TelegramVoip:TelegramVoip",
     ],
     visibility = [
@@ -103,10 +103,10 @@ swift_library(
     deps = [
         ":GGCameraPipeline",
         ":GGCallFrameBridge",
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/GGHooks:GGHooks",
-        "//Ghostgram/GGSettingsUI:GGSettingsUI",
-        "//Ghostgram/Features/Shared:GGFeaturesShared",
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/GGHooks:GGHooks",
+        "//Princegram/GGSettingsUI:GGSettingsUI",
+        "//Princegram/Features/Shared:GGFeaturesShared",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Postbox:Postbox",
         "//submodules/TelegramCore:TelegramCore",
@@ -123,7 +123,7 @@ swift_library(
         "//submodules/LegacyComponents:LegacyComponents",
         "//submodules/PromptUI:PromptUI",
         ":GGCallCameraHooks",
-        "//Ghostgram/Features/CallsMedia/Hooks:GGCallsMediaHooks",
+        "//Princegram/Features/CallsMedia/Hooks:GGCallsMediaHooks",
         "//submodules/TelegramVoip:TelegramVoip",
     ],
     visibility = [
