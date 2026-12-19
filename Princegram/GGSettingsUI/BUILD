@@ -1,6 +1,6 @@
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library", "swift_test")
 
-# Ghostgram menu framework: the «Ghostgram» entry in Settings, root / categories / tabs generated from
+# Princegram menu framework: the «Princegram» entry in Settings, root / categories / tabs generated from
 # the registry, exteraGram-style rows, previews on the real renderers, search. Sits below SettingsUI
 # and PeerInfoScreen (they depend on it) and above ChatListUI (real ChatListItem previews).
 # Must never depend on SettingsUI, PeerInfoScreen or TelegramUI (FOUNDATION_SPEC §1.1).
