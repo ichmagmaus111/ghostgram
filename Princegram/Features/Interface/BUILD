@@ -52,7 +52,7 @@ filegroup(
     visibility = ["//visibility:public"],
 )
 
-# Ghostgram's alternate app icon (Ghost; the duck was removed by the owner, 2026-10-28); wired into
+# Princegram's alternate app icon (Ghost; the duck was removed by the owner, 2026-10-28); wired into
 # Telegram/BUILD's alternate icons by request R6. Plain files at the bundle root, as Telegram's own
 # `*.alticon` folders.
 filegroup(
