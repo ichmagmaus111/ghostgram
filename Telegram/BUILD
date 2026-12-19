@@ -2128,11 +2128,11 @@ ios_application(
         ":RequiredDeviceCapabilitiesPlist",
         ":UrlTypesInfoPlist",
     ],
-    app_icons = [":PrincegramPrimaryAppIcon"], # GHOST: the ghost is the primary icon
+    app_icons = [":PrincegramPrimaryAppIcon"], # GHOST: the Princegram mark is the primary icon
     # GHOST: client branding — Telegram's own icons are not shipped (owner, 2026-10-27), only Princegram's
     alternate_icons = [
-        # GHOST: Princegram's app icon (Ghost — W2-5; the duck removed by the owner, 2026-10-28); the identifier is the `.alticon` folder name
-        "//Princegram/Features/Interface:GhostAppIcon",
+        # GHOST: Princegram's app icon (Prince — W2-5; the duck removed by the owner, 2026-10-28); the identifier is the `.alticon` folder name
+        "//Princegram/Features/Interface:PrinceAppIcon",
     ],
     resources = [
         ":LaunchScreen",
