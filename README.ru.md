@@ -10,6 +10,7 @@ Princegram не связан с Telegram.
 
 - Канал: [@princegramm](https://t.me/princegramm)
 - Чат: [@princegramChat](https://t.me/princegramChat)
+- TikTok: [@prince_is_not_adequate](https://www.tiktok.com/@prince_is_not_adequate)
 
 
 ## Функции
