@@ -103,7 +103,7 @@ build-system/princegram-appstoreconnect.json
 /GGREMAKE/
 /Princegram/**/*.md
 
-# Princegram: App Review sign-in page and review watcher (Cloudflare Worker ghostgram-reviewcode), stays local
+# Princegram: App Review sign-in page and review watcher (Cloudflare Worker princegram-reviewcode), stays local
 /review-parser/
 # The Lean sync core's SwiftPM copy of its generated sources (submodules/TelegramCore/SyncCore/generate-swiftpm.sh).
 submodules/TelegramCore/Sources/State/Core/SwiftPMGenerated/
