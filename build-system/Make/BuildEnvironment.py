@@ -1,6 +1,8 @@
+import collections
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 
@@ -100,10 +102,40 @@ def call_executable(arguments, use_clean_environment=True, check_result=True):
 
     resolved_arguments = [executable_path] + arguments[1:]
 
-    if check_result:
-        subprocess.check_call(resolved_arguments, env=resolved_env)
-    else:
-        subprocess.call(resolved_arguments, env=resolved_env)
+    # Output is streamed unchanged; the tail is kept so that a failure can also be reported as a
+    # GitHub Actions annotation (readable through the API, unlike the raw job log).
+    tail = collections.deque(maxlen=400)
+    process = subprocess.Popen(resolved_arguments, env=resolved_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    for raw_line in iter(process.stdout.readline, b''):
+        sys.stdout.buffer.write(raw_line)
+        sys.stdout.buffer.flush()
+        tail.append(raw_line.decode('utf-8', errors='replace').rstrip('\r\n'))
+    return_code = process.wait()
+
+    if return_code != 0:
+        report_failure_annotation(resolved_arguments, return_code, list(tail))
+
+    if check_result and return_code != 0:
+        raise subprocess.CalledProcessError(return_code, resolved_arguments)
+
+
+def report_failure_annotation(arguments, return_code, lines):
+    if os.environ.get('GITHUB_ACTIONS') != 'true':
+        return
+    ansi = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
+    cleaned = [ansi.sub('', line) for line in lines]
+    markers = re.compile(r'ERROR|error:|no such|FAILED|Traceback|Exception')
+    selected = [line for line in cleaned if markers.search(line)][:30]
+    message = 'Command failed with exit code {}: {}\n--- matching lines ---\n{}\n--- last lines ---\n{}'.format(
+        return_code,
+        ' '.join(arguments[:3]),
+        '\n'.join(selected),
+        '\n'.join(cleaned[-60:])
+    )
+    message = message[:12000]
+    message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+    sys.stdout.write('::error title=Build command failed::{}\n'.format(message))
+    sys.stdout.flush()
 
 
 def check_run_system(command):
