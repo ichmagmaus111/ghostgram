@@ -3,5 +3,7 @@
   "gestures.menu.disableVideoPipSwipeInfo": "السحب على فيديو في المعرض يغلقه بدلًا من نقله إلى وضع «صورة داخل صورة»",
   "gestures.menu.doubleTapToEdit": "النقر المزدوج للتعديل",
   "gestures.menu.doubleTapToEditInfo": "النقر المزدوج على رسالتك يفتح التعديل بدلًا من التفاعل",
-  "gestures.menu.header": "الإيماءات"
+  "gestures.menu.header": "الإيماءات",
+  "gestures.menu.videoSpeedLock": "تثبيت سرعة التشغيل",
+  "gestures.menu.videoSpeedLockInfo": "اضغط مطولاً على الفيديو واسحب جانبياً لضبط السرعة، ثم اسحب لأسفل حتى يُغلق القفل لتثبيتها."
 }

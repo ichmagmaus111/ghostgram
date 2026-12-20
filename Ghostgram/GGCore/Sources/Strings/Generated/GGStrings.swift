@@ -6642,6 +6642,16 @@ public enum GGStrings {
             public static var header: Swift.String {
                 return GGLocalization.shared.string("gestures.menu.header")
             }
+
+            /// Lock Playback Speed
+            public static var videoSpeedLock: Swift.String {
+                return GGLocalization.shared.string("gestures.menu.videoSpeedLock")
+            }
+
+            /// Hold a video and slide sideways to adjust the speed. Pull down until the lock closes to keep that speed.
+            public static var videoSpeedLockInfo: Swift.String {
+                return GGLocalization.shared.string("gestures.menu.videoSpeedLockInfo")
+            }
         }
     }
 

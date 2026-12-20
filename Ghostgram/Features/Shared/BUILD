@@ -39,6 +39,7 @@ swift_test(
     srcs = [
         "Sources/GhostMode/GGSendDelaySeconds.swift",
         "Sources/Messages/GGScrollToNextMerge.swift",
+        "Sources/Extras/GGVideoSpeedHold.swift",
     ] + glob([
         "Tests/**/*.swift",
     ]),

@@ -3,5 +3,7 @@
   "gestures.menu.disableVideoPipSwipeInfo": "A swipe on a video in the gallery closes it instead of starting PiP",
   "gestures.menu.doubleTapToEdit": "Double tap to edit",
   "gestures.menu.doubleTapToEditInfo": "Double tap on your message opens editing instead of a reaction",
-  "gestures.menu.header": "Gestures"
+  "gestures.menu.header": "Gestures",
+  "gestures.menu.videoSpeedLock": "Lock Playback Speed",
+  "gestures.menu.videoSpeedLockInfo": "Hold a video and slide sideways to adjust the speed. Pull down until the lock closes to keep that speed."
 }

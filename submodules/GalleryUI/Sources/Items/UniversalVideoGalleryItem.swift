@@ -39,6 +39,7 @@ import BundleIconComponent
 import VideoPlaybackControlsComponent
 import PhotoResources
 import GlassBackgroundComponent
+import GGFeaturesShared // GHOST: speed hold and lock
 import GGHooks // GHOST: gallery points
 
 public enum UniversalVideoGalleryItemContentInfo {
@@ -1005,7 +1006,9 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
     private var activePictureInPictureNavigationController: NavigationController?
     private var activePictureInPictureController: ViewController?
     
-    private var activeEdgeRateState: (initialRate: Double, currentRate: Double)?
+    // GHOST: keep the selected rate and vertical lock progress together.
+    var ggSpeedLockEnabled: Bool { GGGalleryHooks.allowsVideoSpeedLock(context: self.context) }
+    private var activeEdgeRateState: GGVideoSpeedHold?
     private var activeEdgeRateIndicator: ComponentView<Empty>?
     
     private var isAnimatingOut: Bool = false
@@ -1349,7 +1352,9 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                 transition: ComponentTransition(activeEdgeRateIndicatorTransition),
                 component: AnyComponent(GalleryRateToastComponent(
                     rate: activeEdgeRateState.currentRate,
-                    displayTooltip: self.presentationData.strings.Gallery_ToastVideoSpeedSwipe
+                    // GHOST: show the threshold throughout the hold.
+                    lockProgress: activeEdgeRateState.allowsLock ? activeEdgeRateState.progress : nil,
+                    displayTooltip: activeEdgeRateState.locked ? nil : self.presentationData.strings.Gallery_ToastVideoSpeedSwipe
                 )),
                 environment: {},
                 containerSize: CGSize(width: layout.size.width - layout.safeInsets.left - layout.safeInsets.right, height: 100.0)
@@ -2052,16 +2057,20 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
             self._ready.set(videoNode.ready)
         }
         
+        // GHOST: preserve a video-local lock on message refresh, clear it when reusing the node.
+        let sameVideo = self.item?.content.id == item.content.id
         self.item = item
         // GHOST: features attach to the video item, e.g. subtitles (GGGalleryHooks.videoItemDidLoad)
         if !GGGalleryHooks.videoItemDidLoad.isEmpty, let ggVideoNode = self.videoNode { let ggInfo = self.contentInfo(); GGGalleryHooks.notifyVideoItemDidLoad(context: item.context, message: ggInfo?.message, file: ggInfo?.file, itemNode: self, status: ggVideoNode.status) }
 
-        if let _ = item.content as? NativeVideoContent {
-            self.playbackRate = item.playbackRate()
-        } else if let _ = item.content as? HLSVideoContent {
-            self.playbackRate = item.playbackRate()
-        } else if let _ = item.content as? WebEmbedVideoContent {
-            self.playbackRate = item.playbackRate()
+        // GHOST: settings changes already arrive via updatePlaybackRate.
+        if !sameVideo { self.activeEdgeRateState = nil }
+        if !sameVideo || !self.ggSpeedLockEnabled {
+            if item.content is NativeVideoContent || item.content is HLSVideoContent || item.content is WebEmbedVideoContent {
+                self.playbackRate = item.playbackRate()
+            } else {
+                self.playbackRate = nil
+            }
         }
 
         self.playbackRatePromise.set(self.playbackRate ?? 1.0)
@@ -4168,27 +4177,24 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
             }
             self.isLivePhotoGestureActive = true
         } else if let edge, case .right = edge {
-            let effectiveRate: Double
-            if let current = self.activeEdgeRateState {
-                effectiveRate = min(4.0, current.initialRate + 1.0)
-                self.activeEdgeRateState = (current.initialRate, effectiveRate)
-            } else {
-                guard let playbackRate = self.playbackRate else {
-                    return
-                }
-                effectiveRate = min(4.0, playbackRate + 1.0)
-                self.activeEdgeRateState = (playbackRate, effectiveRate)
-            }
-            videoNode.setBaseRate(effectiveRate)
+            // GHOST: start a temporary speed hold, preserving the pre-gesture rate.
+            let allowsLock = self.ggSpeedLockEnabled
+            guard let rate = self.playbackRate ?? (allowsLock ? self.playerStatusValue?.baseRate : nil) else { return }
+            let hold = GGVideoSpeedHold(rate: rate, allowsLock: allowsLock)
+            self.activeEdgeRateState = hold
+            videoNode.setBaseRate(hold.currentRate)
         } else {
             if self.isLivePhotoGestureActive {
                 self.updateLivePhotoPlayback(isActive: false, animated: true)
             }
             self.isLivePhotoGestureActive = false
             
-            if let (initialRate, _) = self.activeEdgeRateState {
+            // GHOST: only ordinary holds spring back on release.
+            if let hold = self.activeEdgeRateState {
                 self.activeEdgeRateState = nil
-                videoNode.setBaseRate(initialRate)
+                if !hold.locked {
+                    videoNode.setBaseRate(hold.initialRate)
+                }
             }
         }
         
@@ -4197,28 +4203,20 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
         }
     }
     
-    override func adjustActiveEdgeAction(distance: CGFloat) {
-        guard let videoNode = self.videoNode else {
-            return
+    // GHOST: commit the exact rate on this video when the ring fills.
+    func ggAdjustSpeed(horizontal: CGFloat, down: CGFloat) {
+        guard let videoNode = self.videoNode, var hold = self.activeEdgeRateState, !hold.locked else { return }
+        let previousRate = hold.currentRate
+        hold.move(horizontal: horizontal, down: down)
+        self.activeEdgeRateState = hold
+        if hold.locked {
+            self.updatePlaybackRate(hold.currentRate)
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        } else if previousRate != hold.currentRate {
+            videoNode.setBaseRate(hold.currentRate)
         }
-        if let current = self.activeEdgeRateState {
-            var rateFraction = Double(distance) / 100.0
-            rateFraction = max(-1.0, min(1.0, rateFraction))
-            
-            let effectiveRate: Double
-            if rateFraction < 0.0 {
-                let rateDistance = (current.initialRate + 1.0) * (1.0 - (-rateFraction)) + 1.0 * (-rateFraction)
-                effectiveRate = max(1.0, min(4.0, rateDistance))
-            } else {
-                let rateDistance = (current.initialRate + 1.0) * (1.0 - rateFraction) + 3.0 * rateFraction
-                effectiveRate = max(1.0, min(4.0, rateDistance))
-            }
-            self.activeEdgeRateState = (current.initialRate, effectiveRate)
-            videoNode.setBaseRate(effectiveRate)
-            
-            if let validLayout = self.validLayout {
-                self.containerLayoutUpdated(validLayout.layout, navigationBarHeight: validLayout.navigationBarHeight, transition: .animated(duration: 0.35, curve: .spring))
-            }
+        if let validLayout = self.validLayout {
+            self.containerLayoutUpdated(validLayout.layout, navigationBarHeight: validLayout.navigationBarHeight, transition: hold.allowsLock ? .immediate : .animated(duration: 0.35, curve: .spring))
         }
     }
 }
