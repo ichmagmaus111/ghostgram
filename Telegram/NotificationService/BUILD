@@ -9,11 +9,11 @@ swift_library(
         "Sources/*.swift",
     ]) + [
         # GHOST: Ghostgram launch and push-content point in the extension
-        "//Ghostgram/GGHooks:NotificationServiceHookSources",
+        "//Princegram/GGHooks:NotificationServiceHookSources",
     ],
     deps = [
         # GHOST: Ghostgram core and the light shared part of the features
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
         "//Ghostgram/Features/Shared:GGFeaturesShared",
         "//submodules/Postbox:Postbox",
         "//submodules/TelegramCore:TelegramCore",
