@@ -61,16 +61,28 @@ jobs:
           rm -rf "$OUTPUT_PATH"
           mkdir -p "$OUTPUT_PATH"
 
-          for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa; do
-            cp "$f" "$OUTPUT_PATH/Princegram.ipa"
-          done
+          shopt -s nullglob
+          IPA_FILES=(bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa)
+          if [[ ${#IPA_FILES[@]} -ne 1 ]]; then
+            echo "Expected exactly one Telegram.ipa, found ${#IPA_FILES[@]}."
+            printf '%s\n' "${IPA_FILES[@]}"
+            exit 1
+          fi
+          cp "${IPA_FILES[0]}" "$OUTPUT_PATH/Princegram.ipa"
+          test -s "$OUTPUT_PATH/Princegram.ipa"
 
           mkdir -p build/DSYMs
-          for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/*.dSYM; do
+          DSYM_FILES=(bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/*.dSYM)
+          if [[ ${#DSYM_FILES[@]} -eq 0 ]]; then
+            echo "No dSYM bundles were produced by Bazel."
+            exit 1
+          fi
+          for f in "${DSYM_FILES[@]}"; do
             cp -R "$f" build/DSYMs/
           done
 
           zip -r "./$OUTPUT_PATH/Princegram.DSYMs.zip" build/DSYMs 1>/dev/null
+          test -s "$OUTPUT_PATH/Princegram.DSYMs.zip"
 
       - name: Create Princegram Release
         id: create_release
