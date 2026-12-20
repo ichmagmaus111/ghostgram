@@ -8,6 +8,8 @@ import GGCore
 
 public struct GGAntiDeleteExportFile: Codable, Equatable {
     public static let formatName = "princegram.antiDelete"
+    /// Format name written by the builds before the rename; still accepted on import.
+    static let previousFormatName = "ghostgram.antiDelete"
     public static let currentVersion = 1
 
     public struct Deleted: Codable, Equatable {
@@ -90,7 +92,7 @@ public struct GGAntiDeleteExportFile: Codable, Equatable {
     }
 
     public static func decode(_ data: Data) -> Result<GGAntiDeleteExportFile, ImportError> {
-        guard let file = try? JSONDecoder().decode(GGAntiDeleteExportFile.self, from: data), file.format == GGAntiDeleteExportFile.formatName else {
+        guard let file = try? JSONDecoder().decode(GGAntiDeleteExportFile.self, from: data), (file.format == GGAntiDeleteExportFile.formatName || file.format == GGAntiDeleteExportFile.previousFormatName) else {
             return .failure(.invalidFormat)
         }
         if file.version > GGAntiDeleteExportFile.currentVersion {

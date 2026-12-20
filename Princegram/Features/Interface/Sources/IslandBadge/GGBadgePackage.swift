@@ -19,7 +19,7 @@ enum GGBadgePackage {
     static let fileExtension = "ggbadge"
 
     /// Names a `format` field may carry; another name is not a badge (a `.ggmask` is rejected).
-    private static let acceptedFormats: Set<String> = ["ggbadge", "badge", "gg-badge", "princegram-badge"]
+    private static let acceptedFormats: Set<String> = ["ggbadge", "badge", "gg-badge", "princegram-badge", "ghostgram-badge"]
     /// The studio's own limit: a badge made here is read back whole.
     private static let maxLayers = GGBadgeDocument.maxLayers
     private static let maxAssetBytes = 4 * 1024 * 1024

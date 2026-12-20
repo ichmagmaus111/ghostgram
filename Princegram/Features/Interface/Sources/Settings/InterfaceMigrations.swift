@@ -263,7 +263,7 @@ enum InterfaceMigrations {
         // Telegram 13's chat bars) into centres in the free area (GGQuickButtonsLayout), so on any
         // phone the buttons land proportionally where they stood.
         GGMigrations.registerGlobal(id: "interface.bindButtons.positions.v1") { legacy in
-            let key = "princegram.bindButtons.positions.v1"
+            let key = "ghostgram.bindButtons.positions.v1"
             guard let data = legacy.data(key) else {
                 return
             }

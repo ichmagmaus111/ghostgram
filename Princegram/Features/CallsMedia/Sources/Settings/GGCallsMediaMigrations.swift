@@ -138,7 +138,7 @@ enum GGCallsMediaMigrations {
         DispatchQueue.global(qos: .utility).async {
             let query: [String: Any] = [
                 kSecClass as String: kSecClassGenericPassword,
-                kSecAttrService as String: "org.princegram.nowplaying.spotify"
+                kSecAttrService as String: "org.ghostgram.nowplaying.spotify"
             ]
             SecItemDelete(query as CFDictionary)
         }

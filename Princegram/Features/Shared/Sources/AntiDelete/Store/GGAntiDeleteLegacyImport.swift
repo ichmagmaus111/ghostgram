@@ -14,7 +14,7 @@ import GGCore
 /// The plain-text files (secret chat content included) are deleted once every account imported
 /// them: from then on everything lives in the encrypted database of its account.
 public enum GGAntiDeleteLegacyImport {
-    private static let stashName = "princegram_antidelete_legacy.bin"
+    private static let stashName = "ghostgram_antidelete_legacy.bin"
     private static let chunkSize = 300
 
     private struct Sources {

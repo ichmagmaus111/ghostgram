@@ -85,7 +85,7 @@ final class GGLocalAuthGate {
     /// Telegram's passcode keypad; the session it issues authorizes nothing here and is dropped at once.
     private static func askTelegramPasscode(context: AccountContext, completion: @escaping (Bool) -> Void) {
         var completed = false
-        let controller = passcodeAuthenticationController(context: context, scope: .resource(namespace: "princegram.security"), completion: { result in
+        let controller = passcodeAuthenticationController(context: context, scope: .resource(namespace: "ghostgram.security"), completion: { result in
             if completed {
                 if case let .success(session) = result {
                     session.invalidate()
