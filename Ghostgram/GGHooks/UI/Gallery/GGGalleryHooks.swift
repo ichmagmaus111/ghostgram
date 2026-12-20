@@ -88,6 +88,10 @@ public enum GGGalleryHooks {
     /// instead of starting picture-in-picture. nil = upstream.
     public static let swipeToPictureInPicture = GGHookPoint<(AccountContext) -> Bool?>("gallery.swipeToPictureInPicture")
 
+    /// One policy for inline playback and the landscape footer.
+    /// The first non-nil result wins. Without a provider the gallery uses standard controls.
+    public static let compactPlayerControls = GGHookPoint<(AccountContext) -> Bool?>("gallery.compactPlayerControls")
+
     /// Observer: a video item got its player or was set up again with a new item (`setupItem`).
     /// Main thread. The same node is reused for the same video, so handlers keep their state on it.
     public static let videoItemDidLoad = GGHookPoint<(GGGalleryVideoItem) -> Void>("gallery.videoItemDidLoad")
@@ -113,6 +117,15 @@ public enum GGGalleryHooks {
         for handler in GGGalleryHooks.videoItemDidLayout.handlers {
             handler(layout)
         }
+    }
+
+    public static func usesCompactPlayerControls(context: AccountContext) -> Bool {
+        for handler in GGGalleryHooks.compactPlayerControls.handlers {
+            if let value = handler(context) {
+                return value
+            }
+        }
+        return false
     }
 
     public static func allowsSwipeToPictureInPicture(context: AccountContext) -> Bool {

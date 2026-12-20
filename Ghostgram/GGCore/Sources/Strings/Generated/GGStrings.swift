@@ -6609,6 +6609,16 @@ public enum GGStrings {
                 return GGLocalization.shared.string("gallery.menu.airPlayInfo")
             }
 
+            /// Compact Video Player
+            public static var compactPlayer: Swift.String {
+                return GGLocalization.shared.string("gallery.menu.compactPlayer")
+            }
+
+            /// Move play and pause to the timeline. In landscape, use one row of controls and show video details beside the date.
+            public static var compactPlayerInfo: Swift.String {
+                return GGLocalization.shared.string("gallery.menu.compactPlayerInfo")
+            }
+
             /// “Copy Photo” item
             public static var copyPhoto: Swift.String {
                 return GGLocalization.shared.string("gallery.menu.copyPhoto")

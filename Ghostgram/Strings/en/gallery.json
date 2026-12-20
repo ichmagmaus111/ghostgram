@@ -3,6 +3,8 @@
   "gallery.copyPhoto": "Copy Photo",
   "gallery.menu.airPlay": "“AirPlay” item",
   "gallery.menu.airPlayInfo": "Opens the downloaded video in the system player with its AirPlay button",
+  "gallery.menu.compactPlayer": "Compact Video Player",
+  "gallery.menu.compactPlayerInfo": "Move play and pause to the timeline. In landscape, use one row of controls and show video details beside the date.",
   "gallery.menu.copyPhoto": "“Copy Photo” item",
   "gallery.photoCopied": "Photo copied",
   "gallery.photoNotLoaded": "The photo hasn’t loaded yet",

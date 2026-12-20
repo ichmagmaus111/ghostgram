@@ -3,6 +3,8 @@
   "gallery.copyPhoto": "Скопировать фото",
   "gallery.menu.airPlay": "Пункт «AirPlay»",
   "gallery.menu.airPlayInfo": "Открывает скачанное видео в системном плеере с кнопкой AirPlay",
+  "gallery.menu.compactPlayer": "Компактный видеоплеер",
+  "gallery.menu.compactPlayerInfo": "Кнопка паузы на шкале времени. В альбомной ориентации все кнопки в один ряд, а сведения о видео рядом с датой.",
   "gallery.menu.copyPhoto": "Пункт «Скопировать фото»",
   "gallery.photoCopied": "Фото скопировано",
   "gallery.photoNotLoaded": "Фото ещё не загружено",
