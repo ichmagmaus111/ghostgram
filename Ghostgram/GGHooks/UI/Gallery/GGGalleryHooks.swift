@@ -95,6 +95,16 @@ public enum GGGalleryHooks {
     /// Observer: the video item was laid out, or its controls were shown / hidden. Main thread.
     public static let videoItemDidLayout = GGHookPoint<(GGGalleryVideoItemLayout) -> Void>("gallery.videoItemDidLayout")
 
+    /// Opt in to locking the selected rate with a downward stroke during a video hold.
+    public static let videoSpeedLock = GGHookPoint<(AccountContext) -> Bool?>("gallery.videoSpeedLock")
+
+    public static func allowsVideoSpeedLock(context: AccountContext) -> Bool {
+        for handler in GGGalleryHooks.videoSpeedLock.handlers {
+            if let value = handler(context) { return value }
+        }
+        return false
+    }
+
     public static func notifyVideoItemDidLoad(context: AccountContext, message: Message?, file: TelegramMediaFile?, itemNode: ASDisplayNode, status: Signal<MediaPlayerStatus?, NoError>) {
         if GGGalleryHooks.videoItemDidLoad.isEmpty {
             return

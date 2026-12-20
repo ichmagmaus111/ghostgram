@@ -391,6 +391,16 @@ public final class GalleryPagerNode: ASDisplayNode, ASScrollViewDelegate, ASGest
             self.sideActionInitialPosition = nil
         case .began:
             if let (gesture, location) = recognizer.lastRecognizedGestureAndLocation, case .hold = gesture {
+                // GHOST: cancel paging and swipe-to-dismiss for this finger only after the speed hold wins.
+                if self.activeSide == .right, (self.centralItemNode() as? UniversalVideoGalleryItemNode)?.ggSpeedLockEnabled == true {
+                    for scroll in [self.scrollView, self.view.superview as? UIScrollView].compactMap({ $0 }) {
+                        let pan = scroll.panGestureRecognizer
+                        if pan.isEnabled {
+                            pan.isEnabled = false
+                            pan.isEnabled = true
+                        }
+                    }
+                }
                 self.sideActionInitialPosition = location
             }
         case .changed:
@@ -398,7 +408,12 @@ public final class GalleryPagerNode: ASDisplayNode, ASScrollViewDelegate, ASGest
                 if let sideActionInitialPosition = self.sideActionInitialPosition {
                     let distance = location.x - sideActionInitialPosition.x
                     if let centralIndex = self.centralItemIndex, let itemNode = self.visibleItemNode(at: centralIndex) {
-                        itemNode.adjustActiveEdgeAction(distance: distance)
+                        // GHOST: forward both axes of the existing video hold.
+                        if let video = itemNode as? UniversalVideoGalleryItemNode {
+                            video.ggAdjustSpeed(horizontal: distance, down: location.y - sideActionInitialPosition.y)
+                        } else {
+                            itemNode.adjustActiveEdgeAction(distance: distance)
+                        }
                     }
                 }
             }

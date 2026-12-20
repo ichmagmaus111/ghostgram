@@ -133,6 +133,7 @@ enum GGCallsMediaMenu {
         GGMenuRegistry.register(GGMenuRow(id: "downloads.photoQuality", section: photos, order: 100, title: { GGStrings.Downloads.Menu.photoQuality }, kind: .choice(.global(GGCallsMediaSettings.photoQuality), options: qualityOptions)))
         GGMenuRegistry.register(toggle("downloads.largePhotos", section: photos, order: 200, setting: GGCallsMediaSettings.largePhotos, title: { GGStrings.Downloads.Menu.largePhotos }, subtitle: { GGStrings.Downloads.Menu.largePhotosInfo }))
 
+        GGMenuRegistry.register(toggle("gallery.videoSpeedLock", section: gallery, order: 320, setting: GGCallsMediaSettings.videoSpeedLock, title: { GGStrings.Gestures.Menu.videoSpeedLock }, subtitle: { GGStrings.Gestures.Menu.videoSpeedLockInfo }))
         GGMenuRegistry.register(toggle("gallery.copyPhoto", section: gallery, order: 100, setting: GGCallsMediaSettings.copyPhotoItem, title: { GGStrings.Gallery.Menu.copyPhoto }))
         GGMenuRegistry.register(toggle("gallery.airPlay", section: gallery, order: 200, setting: GGCallsMediaSettings.airPlayItem, title: { GGStrings.Gallery.Menu.airPlay }, subtitle: { GGStrings.Gallery.Menu.airPlayInfo }))
     }

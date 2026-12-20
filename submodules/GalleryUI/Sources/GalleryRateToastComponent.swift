@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import GGHooks // GHOST: speed lock progress ring
 import Display
 import ComponentFlow
 import AppBundle
@@ -11,13 +12,17 @@ final class GalleryRateToastComponent: Component {
     let rate: Double
     let displayTooltip: String?
     
-    init(rate: Double, displayTooltip: String?) {
+    // GHOST: redraw the lock even when the rate is stationary.
+    let lockProgress: CGFloat?
+
+    init(rate: Double, lockProgress: CGFloat?, displayTooltip: String?) {
+        self.lockProgress = lockProgress
         self.rate = rate
         self.displayTooltip = displayTooltip
     }
     
     static func ==(lhs: GalleryRateToastComponent, rhs: GalleryRateToastComponent) -> Bool {
-        if lhs.rate != rhs.rate {
+        if lhs.rate != rhs.rate || lhs.lockProgress != rhs.lockProgress { // GHOST: vertical progress
             return false
         }
         if lhs.displayTooltip != rhs.displayTooltip {
@@ -29,6 +34,7 @@ final class GalleryRateToastComponent: Component {
     final class View: UIView {
         private let background = ComponentView<Empty>()
         private let text = ComponentView<Empty>()
+        private var lockView: GGVideoSpeedLockView? // GHOST: hold indicator
         private let arrows = ComponentView<Empty>()
         
         private var tooltipText: ComponentView<Empty>?
@@ -92,7 +98,8 @@ final class GalleryRateToastComponent: Component {
                 containerSize: CGSize(width: 200.0, height: 100.0)
             )
             
-            let size = CGSize(width: insets.left + insets.right + textSize.width + arrowsSize.width, height: insets.top + insets.bottom + max(textSize.height, arrowsSize.height))
+            // GHOST: reserve a fixed slot for the lock, including when it closes.
+            let size = CGSize(width: insets.left + insets.right + textSize.width + arrowsSize.width + (component.lockProgress == nil ? 0 : 44), height: insets.top + insets.bottom + max(textSize.height, arrowsSize.height))
             
             let _ = self.background.update(
                 transition: transition,
@@ -130,6 +137,20 @@ final class GalleryRateToastComponent: Component {
                 transition.setFrame(view: arrowsView, frame: arrowsFrame)
             }
             
+            // GHOST: the ring tracks the finger without an animation delay.
+            if let progress = component.lockProgress {
+                let lockView = self.lockView ?? GGVideoSpeedLockView(frame: .zero)
+                if self.lockView == nil {
+                    self.lockView = lockView
+                    self.addSubview(lockView)
+                }
+                lockView.frame = CGRect(x: arrowsFrame.maxX + 6, y: backgroundFrame.midY - 13, width: 38, height: 26)
+                lockView.update(progress: progress)
+            } else {
+                self.lockView?.removeFromSuperview()
+                self.lockView = nil
+            }
+
             if let displayTooltip = component.displayTooltip {
                 var tooltipTransition = transition
                 

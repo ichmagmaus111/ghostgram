@@ -3,5 +3,7 @@
   "gestures.menu.disableVideoPipSwipeInfo": "Свайп по відео в галереї закриває його, а не переводить у PiP",
   "gestures.menu.doubleTapToEdit": "Подвійний тап — змінити",
   "gestures.menu.doubleTapToEditInfo": "Подвійний тап по своєму повідомленню відкриває редагування замість реакції",
-  "gestures.menu.header": "Жести"
+  "gestures.menu.header": "Жести",
+  "gestures.menu.videoSpeedLock": "Фіксація швидкості відео",
+  "gestures.menu.videoSpeedLockInfo": "Утримуйте відео й ведіть пальцем убік, щоб вибрати швидкість. Потягніть униз, доки замок не закриється, щоб зберегти її."
 }
