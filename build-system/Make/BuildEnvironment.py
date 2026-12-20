@@ -125,14 +125,14 @@ def report_failure_annotation(arguments, return_code, lines):
     ansi = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
     cleaned = [ansi.sub('', line) for line in lines]
     markers = re.compile(r'ERROR|error:|no such|FAILED|Traceback|Exception')
-    selected = [line for line in cleaned if markers.search(line)][:30]
+    selected = [line for line in cleaned if markers.search(line)][:80]
     message = 'Command failed with exit code {}: {}\n--- matching lines ---\n{}\n--- last lines ---\n{}'.format(
         return_code,
         ' '.join(arguments[:3]),
         '\n'.join(selected),
         '\n'.join(cleaned[-60:])
     )
-    message = message[:12000]
+    message = message[:30000]
     message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
     sys.stdout.write('::error title=Build command failed::{}\n'.format(message))
     sys.stdout.flush()

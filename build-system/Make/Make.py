@@ -666,7 +666,9 @@ def build(bazel, arguments):
             print('TelegramBuild: warning: --embedWatchApp requires a device configuration (debug_arm64 or release_arm64); ignored for simulator builds.')
     bazel_command_line.set_build_number(arguments.buildNumber)
     bazel_command_line.set_custom_target(arguments.target)
-    bazel_command_line.set_continue_on_error(arguments.continueOnError)
+    # Report every failing target in one run instead of stopping at the first one; the build
+    # still fails if any target fails.
+    bazel_command_line.set_continue_on_error(True)
     bazel_command_line.set_show_actions(arguments.showActions)
     bazel_command_line.set_enable_sandbox(arguments.sandbox)
     bazel_command_line.set_profile_swift(arguments.profileSwift)
