@@ -6609,14 +6609,14 @@ public enum GGStrings {
                 return GGLocalization.shared.string("gallery.menu.airPlayInfo")
             }
 
-            /// Classic video controls
-            public static var classicPlayer: Swift.String {
-                return GGLocalization.shared.string("gallery.menu.classicPlayer")
+            /// Compact Video Player
+            public static var compactPlayer: Swift.String {
+                return GGLocalization.shared.string("gallery.menu.compactPlayer")
             }
 
-            /// Play / pause beside the progress bar instead of large buttons in the middle
-            public static var classicPlayerInfo: Swift.String {
-                return GGLocalization.shared.string("gallery.menu.classicPlayerInfo")
+            /// Move play and pause to the timeline. In landscape, use one row of controls and show video details beside the date.
+            public static var compactPlayerInfo: Swift.String {
+                return GGLocalization.shared.string("gallery.menu.compactPlayerInfo")
             }
 
             /// “Copy Photo” item

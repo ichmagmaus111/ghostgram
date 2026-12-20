@@ -1283,7 +1283,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
         if !self.controlsVisibility() || hideControls {
             playbackControlsIsVisible = false
         }
-        if let item = self.item, GGGalleryHooks.usesClassicPlayerControls(context: item.context) { // GHOST: classic player controls move play / pause to the scrubber
+        if let item = self.item, GGGalleryHooks.usesCompactPlayerControls(context: item.context) { // GHOST: compact player controls move play / pause to the scrubber
             if case let .playback(paused, _) = self.footerContentNode.content {
                 self.scrubberView?.ggSetPlayback(isPlaying: !paused)
             } else {
@@ -1407,7 +1407,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
             scrubberView.accessibilityValueFormat = { position, duration in
                 return accessibilityStrings.Items_NOfM(position, duration).string
             }
-            scrubberView.ggPlaybackButton.playLabel = accessibilityStrings.VoiceOver_Media_PlaybackPlay // GHOST: classic player controls (GGGalleryHooks.classicPlayerControls)
+            scrubberView.ggPlaybackButton.playLabel = accessibilityStrings.VoiceOver_Media_PlaybackPlay // GHOST: compact player controls (GGGalleryHooks.compactPlayerControls)
             scrubberView.ggPlaybackButton.pauseLabel = accessibilityStrings.VoiceOver_Media_PlaybackPause
             scrubberView.ggPlaybackButton.pressed = { [weak self] in
                 self?.footerContentNode.playbackControlPressed()
@@ -3014,7 +3014,12 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
     }
     
     override func titleContent() -> Signal<GalleryTitleView.Content?, NoError> {
-        return self._titleContent.get()
+        // GHOST: follow the footer when rotation, chapter or download progress changes the header.
+        return combineLatest(self._titleContent.get(), self.footerContentNode.ggVideoInfo.get())
+        |> map { content, info -> GalleryTitleView.Content? in
+            guard !info.isEmpty, let content, let message = content.message else { return content }
+            return GalleryTitleView.Content(message: message, title: content.title, videoInfo: info, action: content.action)
+        }
     }
     
     override func rightBarButtonItems() -> Signal<[UIBarButtonItem]?, NoError> {

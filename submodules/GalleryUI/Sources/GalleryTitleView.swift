@@ -47,7 +47,11 @@ public final class GalleryTitleView: UIView, NavigationBarTitleView {
         let title: String?
         let action: (() -> Void)?
 
-        public init(message: EngineMessage, title: String?, action: (() -> Void)?) {
+        // GHOST: optional second part of a video date line.
+        let videoInfo: String
+
+        public init(message: EngineMessage, title: String?, videoInfo: String = "", action: (() -> Void)?) {
+            self.videoInfo = videoInfo
             self.message = message
             self.authorTitle = nil
             self.dateTitle = nil
@@ -56,6 +60,7 @@ public final class GalleryTitleView: UIView, NavigationBarTitleView {
         }
 
         public init(authorTitle: String?, dateTitle: String?, title: String?, action: (() -> Void)?) {
+            self.videoInfo = "" // GHOST: non-video header
             self.message = nil
             self.authorTitle = authorTitle
             self.dateTitle = dateTitle
@@ -70,7 +75,7 @@ public final class GalleryTitleView: UIView, NavigationBarTitleView {
             if lhs.authorTitle != rhs.authorTitle {
                 return false
             }
-            if lhs.dateTitle != rhs.dateTitle {
+            if lhs.dateTitle != rhs.dateTitle || lhs.videoInfo != rhs.videoInfo { // GHOST: download progress or chapter changed
                 return false
             }
             if lhs.title != rhs.title {
@@ -183,7 +188,11 @@ public final class GalleryTitleView: UIView, NavigationBarTitleView {
         }
 
         if let dateText {
-            self.dateNode.attributedText = NSAttributedString(string: dateText, font: dateFont, textColor: UIColor(white: 1.0, alpha: 0.5))
+            // GHOST: put the video size or chapter beside the date in a stronger weight.
+            let info = content?.videoInfo ?? ""
+            let line = NSMutableAttributedString(attributedString: NSAttributedString(string: dateText + (info.isEmpty ? "" : " | "), font: dateFont, textColor: UIColor(white: 1.0, alpha: 0.5)))
+            line.append(NSAttributedString(string: info, font: Font.semibold(12.0), textColor: .white))
+            self.dateNode.attributedText = line
         } else {
             self.dateNode.attributedText = nil
         }
@@ -191,7 +200,8 @@ public final class GalleryTitleView: UIView, NavigationBarTitleView {
         self.backgroundContainer.isHidden = (authorNameText?.isEmpty ?? true) && (dateText?.isEmpty ?? true)
         
         // VoiceOver: the title is one heading, "author, date", as shown.
-        let accessibilityTitle = [authorNameText, dateText].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+        // GHOST: include the visible video metadata.
+        let accessibilityTitle = [authorNameText, dateText, content?.videoInfo].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
         self.isAccessibilityElement = !accessibilityTitle.isEmpty
         self.accessibilityLabel = accessibilityTitle.isEmpty ? nil : accessibilityTitle
         self.accessibilityTraits = .header

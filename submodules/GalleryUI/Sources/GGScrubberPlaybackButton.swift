@@ -1,8 +1,8 @@
 import Foundation
 import UIKit
 
-/// Ghostgram: the play / pause button at the leading end of the video scrubber, used by the classic
-/// player controls (GGGalleryHooks.classicPlayerControls) in place of the large centre buttons.
+/// Ghostgram: the play / pause button at the leading end of the video scrubber, used by the compact
+/// player controls (GGGalleryHooks.compactPlayerControls) in place of the large centre buttons.
 final class GGScrubberPlaybackButton: UIButton {
     static let width: CGFloat = 40.0
 

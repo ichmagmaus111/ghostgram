@@ -38,6 +38,7 @@ import EdgeEffect
 import RasterizedCompositionComponent
 import BadgeComponent
 import UIKitRuntimeUtils
+import GGFeaturesShared // GHOST: inline timeline geometry
 import GGHooks // GHOST: gallery points
 
 private let deleteImage = generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Accessory Panels/MessageSelectionTrash"), color: .white)
@@ -154,6 +155,7 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
     private var dustNode: InvisibleInkDustNode?
     private var buttonNode: SolidRoundedButtonNode?
     private var buttonIconNode: ASImageNode?
+    let ggVideoInfo = ValuePromise<String>("", ignoreRepeated: true) // GHOST: header metadata for landscape videos
     private let buttonPanel = ComponentView<Empty>()
     
     private var textSelectionNode: TextSelectionNode?
@@ -1348,39 +1350,8 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
             }
         }
         
-        if let scrubberView = self.scrubberView, scrubberView.superview == self.view {
-            panelHeight += 10.0
-            if isLandscape {
-                panelHeight += 34.0
-            } else {
-                panelHeight += 34.0
-            }
-            
-            var scrubberY: CGFloat = 0.0
-            if self.textNode.isHidden || !displayCaption {
-                panelHeight += 8.0
-            } else {
-                scrubberY = panelHeight - buttonPanelInsets.bottom - 44.0 - 44.0 - 10.0
-                if contentInset > 0.0 {
-                    scrubberY -= contentInset
-                }
-            }
-            
-            if let _ = self.buttonNode {
-                panelHeight -= 44.0
-            }
-            
-            var scrubberFrame = CGRect(origin: CGPoint(x: buttonPanelInsets.left, y: scrubberY), size: CGSize(width: width - buttonPanelInsets.left - buttonPanelInsets.right, height: 44.0))
-            if scrubberView.hasVisibleInfo {
-                let infoHeight: CGFloat = 16.0
-                scrubberFrame.size.height += infoHeight
-                panelHeight += infoHeight
-            }
-            
-            scrubberView.updateLayout(size: scrubberFrame.size, leftInset: 0.0, rightInset: 0.0, isCollapsed: self.visibilityAlpha < 1.0, transition: transition)
-            transition.updateBounds(layer: scrubberView.layer, bounds: CGRect(origin: CGPoint(), size: scrubberFrame.size))
-            transition.updatePosition(layer: scrubberView.layer, position: CGPoint(x: scrubberFrame.midX, y: scrubberFrame.midY))
-        }
+        // GHOST: measure the glass groups before fitting the video bar between them.
+        let landscapeVideo = isLandscape && self.scrubberView?.superview === self.view && GGGalleryHooks.usesCompactPlayerControls(context: self.context)
         transition.updateAlpha(node: self.scrollWrapperNode, alpha: displayCaption ? 1.0 : 0.0)
         
         var leftControlItems: [GlassControlGroupComponent.Item] = []
@@ -1487,7 +1458,7 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
                     accessibilityLabel: self.strings.Gallery_VoiceOver_Fullscreen
                 ))
             }
-            if buttonsState.displayDeleteButton {
+            if buttonsState.displayDeleteButton && !landscapeVideo { // GHOST: Delete remains in the video menu
                 rightControlItems.append(GlassControlGroupComponent.Item(
                     id: AnyHashable("delete"),
                     content: .icon("Chat/Input/Accessory Panels/MessageSelectionTrash"),
@@ -1528,6 +1499,51 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
             environment: {},
             containerSize: CGSize(width: size.width - buttonPanelInsets.left - buttonPanelInsets.right, height: 44.0)
         )
+        // GHOST: one row for landscape video. Keep the stacked layout for expanded captions
+        // and windows too narrow for the timestamp labels and seek track.
+        var statusCenterX = buttonsCenterX
+        var headerInfo = ""
+        if let scrubberView = self.scrubberView, scrubberView.superview == self.view {
+            let panel = self.buttonPanel.view as? GlassControlPanelComponent.View
+            let leftWidth = panel?.leftItemView?.bounds.width ?? 0
+            let rightWidth = panel?.rightItemView?.bounds.width ?? 0
+            let statusWidth: CGFloat = !self.statusButtonNode.isHidden && self.statusButtonNode.isUserInteractionEnabled ? 44 : 0
+            let row = CGRect(x: buttonPanelInsets.left, y: panelHeight - buttonPanelInsets.bottom - buttonPanelSize.height, width: buttonPanelSize.width, height: buttonPanelSize.height)
+            var scrubberFrame: CGRect
+            if landscapeVideo, !displayCaption, let inline = ggVideoTimeline(panel: row, left: leftWidth + statusWidth, right: rightWidth) {
+                scrubberFrame = inline
+                statusCenterX = row.minX + leftWidth + statusWidth / 2
+                scrubberView.ggInline = true
+                headerInfo = scrubberView.ggHeaderInfo
+            } else {
+                scrubberView.ggInline = false
+                panelHeight += 44.0
+                var scrubberY: CGFloat = 0.0
+                if self.textNode.isHidden || !displayCaption {
+                    panelHeight += 8.0
+                } else {
+                    scrubberY = panelHeight - buttonPanelInsets.bottom - 44.0 - 44.0 - 10.0
+                    if contentInset > 0.0 {
+                        scrubberY -= contentInset
+                    }
+                }
+
+                if let _ = self.buttonNode {
+                    panelHeight -= 44.0
+                }
+
+                scrubberFrame = CGRect(origin: CGPoint(x: buttonPanelInsets.left, y: scrubberY), size: CGSize(width: width - buttonPanelInsets.left - buttonPanelInsets.right, height: 44.0))
+                if scrubberView.hasVisibleInfo {
+                    let infoHeight: CGFloat = 16.0
+                    scrubberFrame.size.height += infoHeight
+                    panelHeight += infoHeight
+                }
+            }
+            scrubberView.updateLayout(size: scrubberFrame.size, leftInset: 0.0, rightInset: 0.0, isCollapsed: self.visibilityAlpha < 1.0, transition: transition)
+            transition.updateBounds(layer: scrubberView.layer, bounds: CGRect(origin: CGPoint(), size: scrubberFrame.size))
+            transition.updatePosition(layer: scrubberView.layer, position: CGPoint(x: scrubberFrame.midX, y: scrubberFrame.midY))
+        }
+        self.ggVideoInfo.set(headerInfo)
         let buttonPanelFrame = CGRect(origin: CGPoint(x: buttonPanelInsets.left, y: panelHeight - buttonPanelInsets.bottom - buttonPanelSize.height), size: buttonPanelSize)
         if let buttonPanelView = self.buttonPanel.view {
             if buttonPanelView.superview == nil {
@@ -1546,11 +1562,10 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         self.playbackControlButton.frame = CGRect(origin: CGPoint(x: floor(buttonsCenterX - 22.0), y: panelHeight - buttonPanelInsets.bottom - 44.0 + floorToScreenPixels((44.0 - 44.0) * 0.5)), size: CGSize(width: 44.0, height: 44.0))
         self.playPauseIconNode.frame = self.playbackControlButton.bounds.offsetBy(dx: 2.0, dy: -2.0)
         
-        // In the playback button's place: centred in the band beside a side strip (iPhone Duo), like the buttons.
-        let statusSize = CGSize(width: 28.0, height: 28.0)
-        transition.updateFrame(node: self.statusNode, frame: CGRect(origin: CGPoint(x: floor(buttonsCenterX - statusSize.width / 2.0), y: panelHeight - bottomInset - statusSize.height - 8.0), size: statusSize))
-        
-        self.statusButtonNode.frame = CGRect(origin: CGPoint(x: floor(buttonsCenterX - 22.0), y: panelHeight - bottomInset - 44.0), size: CGSize(width: 44.0, height: 44.0))
+        // GHOST: a visible download button occupies its own slot before the inline timeline.
+        let statusCenterY = self.scrubberView?.ggInline == true ? buttonPanelFrame.midY : panelHeight - bottomInset - 22.0
+        transition.updateFrame(node: self.statusNode, frame: CGRect(x: floor(statusCenterX - 14), y: statusCenterY - 14, width: 28, height: 28))
+        self.statusButtonNode.frame = CGRect(x: floor(statusCenterX - 22), y: statusCenterY - 22, width: 44, height: 44)
         // VoiceOver: an element only while it shows a cancel or download icon (`content`); ASControlNode turns any
         // interactive control into an element, which left an empty one here.
         self.statusButtonNode.isAccessibilityElement = !self.statusButtonNode.isHidden && self.statusButtonNode.isUserInteractionEnabled && self.statusButtonNode.accessibilityLabel != nil
@@ -1572,6 +1587,10 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
             
             let imageSize = intrinsicImageSize.aspectFitted(fitSize)
             var imageFrame = CGRect(origin: CGPoint(x: leftInset + scrubberInset + floor(self.scrubbingHandleRelativePosition * (width - leftInset - rightInset - scrubberInset * 2.0) - imageSize.width / 2.0), y: self.scrollNode.frame.minY - 6.0 - imageSize.height), size: imageSize)
+            // GHOST: use the shortened track for the preview, including the play button inset.
+            if let bar = self.scrubberView, bar.ggInline {
+                imageFrame.origin.x = floor(bar.ggTrackFrame.minX + self.scrubbingHandleRelativePosition * bar.ggTrackFrame.width - imageSize.width / 2)
+            }
             imageFrame.origin.x = min(imageFrame.origin.x, width - rightInset - 10.0 - imageSize.width)
             imageFrame.origin.x = max(imageFrame.origin.x, leftInset + 10.0)
             

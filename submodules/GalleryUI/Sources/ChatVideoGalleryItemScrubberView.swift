@@ -30,7 +30,7 @@ final class ChatVideoGalleryItemScrubberView: UIView {
     private let infoNode: ASTextNode
     private let scrubberNode: MediaPlayerScrubbingNode
     private let shimmerEffectNode: ShimmerEffectForegroundNode
-    let ggPlaybackButton = GGScrubberPlaybackButton() // GHOST: classic player controls' play / pause (GGGalleryHooks.classicPlayerControls)
+    let ggPlaybackButton = GGScrubberPlaybackButton() // GHOST: compact player controls' play / pause (GGGalleryHooks.compactPlayerControls)
     
     private let hapticFeedback = HapticFeedback()
     
@@ -51,6 +51,11 @@ final class ChatVideoGalleryItemScrubberView: UIView {
     private var currentLeftString: String?
     private var currentRightString: String?
     
+    // GHOST: the compact footer moves its chapter or download label to the header.
+    var ggHeaderInfo: String { self.infoNode.attributedText?.string ?? "" }
+    var ggTrackFrame: CGRect { self.scrubberNode.frame.offsetBy(dx: self.frame.minX, dy: self.frame.minY) }
+    var ggInline = false
+
     var hasVisibleInfo: Bool {
         if let attributedText = self.infoNode.attributedText, !attributedText.string.isEmpty {
             return true
@@ -127,7 +132,7 @@ final class ChatVideoGalleryItemScrubberView: UIView {
         }
     }
     
-    override var accessibilityCustomActions: [UIAccessibilityCustomAction]? { // GHOST: the classic play / pause, inside this single element
+    override var accessibilityCustomActions: [UIAccessibilityCustomAction]? { // GHOST: the compact play / pause, inside this single element
         get {
             guard !self.ggPlaybackButton.isHidden, let label = self.ggPlaybackButton.accessibilityLabel else {
                 return nil
@@ -139,7 +144,7 @@ final class ChatVideoGalleryItemScrubberView: UIView {
         } set(value) {
         }
     }
-    
+
     override func accessibilityIncrement() {
         if let status = self.playbackStatus {
             self.seek(min(status.duration, status.timestamp + 15.0))
@@ -214,10 +219,10 @@ final class ChatVideoGalleryItemScrubberView: UIView {
         self.backgroundView.contentView.addSubview(self.rightTimestampNode.view)
         self.addSubview(self.scrubberNode.view)
         self.backgroundView.contentView.addSubview(self.infoNode.view)
-        self.ggPlaybackButton.isHidden = true // GHOST: shown only with classic player controls
+        self.ggPlaybackButton.isHidden = true // GHOST: shown only with compact player controls
         self.addSubview(self.ggPlaybackButton)
     }
-    
+
     /// GHOST: nil hides the leading play / pause button (upstream layout).
     func ggSetPlayback(isPlaying: Bool?) {
         let isHidden = isPlaying == nil
@@ -465,11 +470,11 @@ final class ChatVideoGalleryItemScrubberView: UIView {
             scrubberRightInset = 0.0
         }
         
-        let ggButtonInset: CGFloat = (!self.ggPlaybackButton.isHidden && !isCollapsed) ? GGScrubberPlaybackButton.width : 0.0 // GHOST: room for the classic play / pause button
+        let ggButtonInset: CGFloat = (!self.ggPlaybackButton.isHidden && !isCollapsed) ? GGScrubberPlaybackButton.width : 0.0 // GHOST: room for the compact play / pause button
         scrubberLeftInset += ggButtonInset
         transition.setFrame(view: self.ggPlaybackButton, frame: CGRect(origin: CGPoint(x: 6.0, y: yOffset), size: CGSize(width: GGScrubberPlaybackButton.width, height: 44.0)))
         self.ggPlaybackButton.alpha = isCollapsed ? 0.0 : 1.0
-        
+
         transition.setFrame(view: self.leftTimestampNode.view, frame: CGRect(origin: CGPoint(x: 16.0 + ggButtonInset, y: yOffset + leftTimestampOffset), size: CGSize(width: 60.0, height: 20.0)))
         transition.setFrame(view: self.rightTimestampNode.view, frame: CGRect(origin: CGPoint(x: size.width - leftInset - rightInset - 60.0 - 16.0, y: yOffset + rightTimestampOffset), size: CGSize(width: 60.0, height: 20.0)))
         
@@ -479,7 +484,7 @@ final class ChatVideoGalleryItemScrubberView: UIView {
         let infoSize = self.infoNode.measure(infoConstrainedSize)
         self.infoNode.bounds = CGRect(origin: CGPoint(), size: infoSize)
         transition.setPosition(view: self.infoNode.view, position: CGPoint(x: size.width / 2.0, y: yOffset + infoOffset + infoSize.height / 2.0))
-        self.infoNode.alpha = self.isCollapsed == false ? 1.0 : 0.0
+        self.infoNode.alpha = !self.ggInline && self.isCollapsed == false ? 1.0 : 0.0 // GHOST: avoid duplicating the header
         
         var scrubberFrame = CGRect(origin: CGPoint(x: scrubberLeftInset, y: yOffset + 15.0), size: CGSize(width: size.width - leftInset - rightInset - scrubberLeftInset - scrubberRightInset, height: scrubberHeight))
         if isCollapsed {

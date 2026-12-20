@@ -88,9 +88,9 @@ public enum GGGalleryHooks {
     /// instead of starting picture-in-picture. nil = upstream.
     public static let swipeToPictureInPicture = GGHookPoint<(AccountContext) -> Bool?>("gallery.swipeToPictureInPicture")
 
-    /// Policy (first non-nil wins): `true` = gallery videos hide the large centre play / seek buttons and
-    /// show play / pause at the leading end of the scrubber. nil = upstream (centre buttons).
-    public static let classicPlayerControls = GGHookPoint<(AccountContext) -> Bool?>("gallery.classicPlayerControls")
+    /// One policy for inline playback and the landscape footer.
+    /// The first non-nil result wins. Without a provider the gallery uses standard controls.
+    public static let compactPlayerControls = GGHookPoint<(AccountContext) -> Bool?>("gallery.compactPlayerControls")
 
     /// Observer: a video item got its player or was set up again with a new item (`setupItem`).
     /// Main thread. The same node is reused for the same video, so handlers keep their state on it.
@@ -119,8 +119,8 @@ public enum GGGalleryHooks {
         }
     }
 
-    public static func usesClassicPlayerControls(context: AccountContext) -> Bool {
-        for handler in GGGalleryHooks.classicPlayerControls.handlers {
+    public static func usesCompactPlayerControls(context: AccountContext) -> Bool {
+        for handler in GGGalleryHooks.compactPlayerControls.handlers {
             if let value = handler(context) {
                 return value
             }

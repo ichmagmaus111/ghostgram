@@ -135,7 +135,7 @@ enum GGCallsMediaMenu {
 
         GGMenuRegistry.register(toggle("gallery.copyPhoto", section: gallery, order: 100, setting: GGCallsMediaSettings.copyPhotoItem, title: { GGStrings.Gallery.Menu.copyPhoto }))
         GGMenuRegistry.register(toggle("gallery.airPlay", section: gallery, order: 200, setting: GGCallsMediaSettings.airPlayItem, title: { GGStrings.Gallery.Menu.airPlay }, subtitle: { GGStrings.Gallery.Menu.airPlayInfo }))
-        GGMenuRegistry.register(toggle("gallery.classicPlayer", section: gallery, order: 310, setting: GGCallsMediaSettings.classicPlayer, title: { GGStrings.Gallery.Menu.classicPlayer }, subtitle: { GGStrings.Gallery.Menu.classicPlayerInfo }))
+        GGMenuRegistry.register(toggle("gallery.classicPlayer", section: gallery, order: 310, setting: GGCallsMediaSettings.compactPlayer, title: { GGStrings.Gallery.Menu.compactPlayer }, subtitle: { GGStrings.Gallery.Menu.compactPlayerInfo }))
     }
 
     private static func confirmBoost(context: GGMenuContext, apply: @escaping () -> Void) {
