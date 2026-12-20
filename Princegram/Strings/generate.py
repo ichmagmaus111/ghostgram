@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generates the typed string accessors of GGCore from Ghostgram/Strings/<lang>/*.json.
+"""Generates the typed string accessors of GGCore from Princegram/Strings/<lang>/*.json.
 
-Writes Ghostgram/GGCore/Sources/Strings/Generated/{GGStrings,GGStringsData}.swift. The generated
+Writes Princegram/GGCore/Sources/Strings/Generated/{GGStrings,GGStringsData}.swift. The generated
 files are committed. Run after every edit of the JSON files, then run check.py.
 
-    python3 Ghostgram/Strings/generate.py
+    python3 Princegram/Strings/generate.py
 """
 
 import argparse
@@ -39,7 +39,7 @@ def generate(root, generated_dir):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--root", default=strings_model.default_root(), help="Ghostgram/Strings directory")
+    parser.add_argument("--root", default=strings_model.default_root(), help="Princegram/Strings directory")
     parser.add_argument("--output", default=None, help="directory for the generated Swift files")
     arguments = parser.parse_args(argv)
 

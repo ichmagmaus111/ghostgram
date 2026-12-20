@@ -8,14 +8,14 @@ import GGCore
 /// «Сохранять медиа удалённых»: a deleted message keeps only a reference to its media, and the
 /// cache cleanup would eventually delete the file, which can not be downloaded again once the
 /// server has deleted the message. The archive keeps a hard link (no extra space while the cache
-/// still has the file) per message and resource in `<account>/ghostgram/antiDelete/media`, and
+/// still has the file) per message and resource in `<account>/princegram/antiDelete/media`, and
 /// links it back into the media cache when the chat with the message is opened.
 /// Never for secret chats: their media must not outlive the chat outside the media box.
 public enum GGAntiDeleteMediaArchive {
     public static let maximumFileSize: Int64 = 100 * 1024 * 1024
 
     static func directory(basePath: String) -> String {
-        return basePath + "/ghostgram/antiDelete/media"
+        return GGStorage.directory(in: basePath) + "/antiDelete/media"
     }
 
     private static func sanitized(_ string: String) -> String {

@@ -4,7 +4,7 @@ import SwiftSignalKit
 import TelegramCore
 import GGCore
 
-/// Forwards sent from Ghostgram's own chat pickers («В Избранное», «Переслать без автора» on the
+/// Forwards sent from Princegram's own chat pickers («В Избранное», «Переслать без автора» on the
 /// selection panel and in the message menu) without opening the target: the comment typed in the
 /// picker first, then the forwards — copies where GGForwardCopy needs one — to every chosen chat.
 public enum GGForwardSend {

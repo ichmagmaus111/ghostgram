@@ -30,7 +30,7 @@ import MediaPickerUI
 import ChatControllerInteraction
 import UIKitRuntimeUtils
 import PeerInfoPaneNode
-import GGFeaturesShared // GHOST: Ghostgram message settings (W2-3)
+import GGFeaturesShared // GHOST: Princegram message settings (W2-3)
 
 private final class FrameSequenceThumbnailNode: ASDisplayNode {
     private let context: AccountContext

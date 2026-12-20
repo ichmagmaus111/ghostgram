@@ -7,7 +7,7 @@ import GGCore
 // adds archive entries: it never marks a live message as deleted.
 
 public struct GGAntiDeleteExportFile: Codable, Equatable {
-    public static let formatName = "ghostgram.antiDelete"
+    public static let formatName = "princegram.antiDelete"
     public static let currentVersion = 1
 
     public struct Deleted: Codable, Equatable {

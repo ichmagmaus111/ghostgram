@@ -22,7 +22,7 @@ final class GGMaskEngine {
 
     private let lock = NSLock()
     private var states: [GGMaskSelection: State] = [:]
-    private let queue = Queue(name: "org.ghostgram.masks.engine")
+    private let queue = Queue(name: "org.princegram.masks.engine")
     private var storeRevisionDisposable: Disposable?
 
     /// Changes of what is selected or prepared (screens refresh their labels).

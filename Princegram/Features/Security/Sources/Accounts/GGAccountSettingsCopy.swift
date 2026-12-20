@@ -15,7 +15,7 @@ import GGFeaturesShared
 /// «Безопасность» … are per account; everything else is shared) — there is no mode that copies the
 /// whole key-value store around on every switch any more. What the user can do here is take another account's
 /// own settings into this one, in one write, through the same export → preview → apply path as
-/// «Настройки Ghostgram» (secrets are never part of it).
+/// «Настройки Princegram» (secrets are never part of it).
 ///
 /// Folder-bound settings are left out: folder ids belong to an account, and the same id in another
 /// account is some other folder (the old client's secret-folder bug).

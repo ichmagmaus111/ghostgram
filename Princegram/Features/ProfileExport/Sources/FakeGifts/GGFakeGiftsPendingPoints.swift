@@ -4,7 +4,7 @@ import Postbox
 import TelegramCore
 import GGCore
 
-// Handlers for the two points of requests/W4-1.md R2 (added by W4-R, Ghostgram/GGHooks/Core/GGGiftHooks.swift):
+// Handlers for the two points of requests/W4-1.md R2 (added by W4-R, Princegram/GGHooks/Core/GGGiftHooks.swift):
 //   - `GGGiftHooks.hasLocalGifts` — the own profile shows its "Gifts" tab when it has only fake
 //     gifts (the tab is decided in the frozen PeerInfoData.swift from the server's gift count);
 //   - `GGGiftHooks.invalidate()` — an open own profile re-publishes its gift list after a fake gift

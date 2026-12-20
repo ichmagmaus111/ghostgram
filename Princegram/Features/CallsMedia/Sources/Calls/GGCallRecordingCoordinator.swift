@@ -15,7 +15,7 @@ import GGCore
 /// file); with both off a call costs nothing here.
 ///
 /// Recordings are saved on this device only, in the account's own directory
-/// (`<account>/ghostgram/call-recordings`, outside `/calls` that upstream prunes). Nothing is
+/// (`<account>/princegram/call-recordings`, outside `/calls` that upstream prunes). Nothing is
 /// uploaded: «Отправить в Избранное» and «Поделиться» are buttons in the list of recordings.
 final class GGCallRecordingCoordinator {
     static let shared = GGCallRecordingCoordinator()
@@ -176,7 +176,7 @@ private final class GGCallRecordingSession {
     private let peerTitle: String
     private weak var call: PresentationCallImpl?
 
-    private let queue = Queue(name: "org.ghostgram.callRecording")
+    private let queue = Queue(name: "org.princegram.callRecording")
     private var kind: GGCallRecorder.Kind
 
     // Session queue only.
@@ -387,7 +387,7 @@ private final class GGCallRecordingSession {
 /// Where an account's call recordings live.
 enum GGCallRecordingStorage {
     static func directory(basePath: String) -> String {
-        return basePath + "/ghostgram/call-recordings"
+        return GGStorage.directory(in: basePath) + "/call-recordings"
     }
 
     static func fileName(date: Date, kind: GGCallRecorder.Kind) -> String {

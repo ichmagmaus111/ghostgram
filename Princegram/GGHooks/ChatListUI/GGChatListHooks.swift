@@ -1,4 +1,4 @@
-// Compiled into ChatListUI (filegroup //Ghostgram/GGHooks:ChatListUIHookSources). Chat list
+// Compiled into ChatListUI (filegroup //Princegram/GGHooks:ChatListUIHookSources). Chat list
 // points live here because their types are ChatListUI's own (ChatListItemNode, the header's
 // NavigationBarComponent buttons); features import ChatListUI to register.
 
@@ -87,7 +87,7 @@ public enum GGChatListHooks {
     /// Transformer of the account's folders as every list the user sees shows them
     /// (`chatListFilterItems`: the tabs above the list, their pages — so no swipe leads into a
     /// removed folder —, the folder tabs of the forward picker; «Add to folder», the «Chats» tab's
-    /// folder menu, Settings › Chat Folders, the folder tags of chat rows; Ghostgram's folder lists
+    /// folder menu, Settings › Chat Folders, the folder tags of chat rows; Princegram's folder lists
     /// call `ggChatListFolders` too). Combine with your own state signal: the lists are rebuilt
     /// whenever it emits (a secret folder unlocked or locked again).
     public static let folders = GGHookPoint<(Signal<[ChatListFilter], NoError>, AccountContext) -> Signal<[ChatListFilter], NoError>>("chatList.folders")
@@ -316,7 +316,7 @@ func ggChatListSelectedFilterTab(_ selected: ChatListFilterTabEntryId, tabs: [Ch
 
 /// GHOST hook target: every list of folders the user sees — `chatListFilterItems(context:)` (tabs,
 /// their pages, the forward picker), «Add to folder», the «Chats» tab's folder menu, Settings › Chat
-/// Folders, the folder tags of chat rows, and the folder lists of Ghostgram's own screens. Code that
+/// Folders, the folder tags of chat rows, and the folder lists of Princegram's own screens. Code that
 /// needs the real folders (a feature's own membership, exceptions by folder id) reads the engine.
 /// Without handlers: `signal` unchanged.
 public func ggChatListFolders(_ signal: Signal<[ChatListFilter], NoError>, context: AccountContext) -> Signal<[ChatListFilter], NoError> {

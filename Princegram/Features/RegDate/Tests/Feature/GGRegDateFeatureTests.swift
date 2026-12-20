@@ -5,7 +5,7 @@ import XCTest
 // client's cache, Swiftgram's remote contract, how evidence reaches the resolver, and the display
 // rules. Compiled with Sources/Model, Sources/Estimate, Sources/Store,
 // Sources/Format/GGRegDateDisplay.swift and Sources/Remote/GGRegDateRemoteResponse.swift (Foundation
-// only). Bazel: //Ghostgram/Features/RegDate:GGRegDateTests. Without Bazel (macOS host):
+// only). Bazel: //Princegram/Features/RegDate:GGRegDateTests. Without Bazel (macOS host):
 //   xcrun swiftc -emit-library -Xlinker -bundle -module-name GGRegDateTests \
 //     -F "$(xcrun --show-sdk-platform-path)/Developer/Library/Frameworks" \
 //     -Xlinker -rpath -Xlinker "$(xcrun --show-sdk-platform-path)/Developer/Library/Frameworks" \

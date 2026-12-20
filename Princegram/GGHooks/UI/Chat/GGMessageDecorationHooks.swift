@@ -47,7 +47,7 @@ public struct GGMessageFootnote: Equatable {
 /// into `GGMessageDecoration.statusPrefix`, and ChatMessageDateAndStatusNode draws the icon before
 /// the time in the time's color (a consumer that only reads the text drops the marker).
 public enum GGStatusIcon: Character, CaseIterable {
-    /// A message deleted for everyone and kept by Ghostgram.
+    /// A message deleted for everyone and kept by Princegram.
     case deleted = "\u{E8D0}"
 
     /// Bundle image of the icon (a 24 pt context-menu template).
@@ -299,7 +299,7 @@ public enum GGPreviewMessageDecorations {
         GGPreviewMessageDecorations.lock.unlock()
     }
 
-    /// A message of a Ghostgram menu preview (every one carries the base in its `globallyUniqueId`).
+    /// A message of a Princegram menu preview (every one carries the base in its `globallyUniqueId`).
     /// Telegram's own previews (context menu, forwarding) show the full date; the menu's mini chats
     /// look like the chat: the time only and the «edited» label.
     public static func isMenuPreview(_ message: Message) -> Bool {

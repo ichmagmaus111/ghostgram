@@ -1,4 +1,4 @@
-// Compiled into ChatMessageBubbleItemNode (filegroup //Ghostgram/GGHooks:ChatMessageBubbleItemNodeHookSources):
+// Compiled into ChatMessageBubbleItemNode (filegroup //Princegram/GGHooks:ChatMessageBubbleItemNodeHookSources):
 // call-site helpers of the bubble that need the chat item types (ChatMessageItem,
 // ChatControllerInteraction): multi-tap gestures (GGMessageGestureHooks), the quick translate
 // button beside the bubble (GGMessageDecorationHooks.translateButtonLanguage) and the badge after

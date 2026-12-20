@@ -1,6 +1,6 @@
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library", "swift_test")
 
-# Ghostgram core: settings registry and storage, canonical keys, foreground tasks, logger, network
+# Princegram core: settings registry and storage, canonical keys, foreground tasks, logger, network
 # helper, shared inbox, hook point container, strings runtime + generated accessors. No UIKit, and
 # nothing above SwiftSignalKit: TelegramCore and the extensions depend on it.
 swift_library(
@@ -37,7 +37,7 @@ filegroup(
 # compiled into the test module (internal API is reachable without @testable), only SwiftSignalKit
 # besides. Run with
 #   ./build-input/bazel-9.2.0-darwin-arm64 test //Princegram/GGCore:GGCoreTests
-# The string tools have their own tests: python3 Ghostgram/Strings/tests/test_tools.py
+# The string tools have their own tests: python3 Princegram/Strings/tests/test_tools.py
 swift_test(
     name = "GGCoreTests",
     srcs = glob([

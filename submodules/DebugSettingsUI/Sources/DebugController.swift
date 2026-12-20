@@ -690,7 +690,7 @@ private enum DebugControllerSection: Int32 {
     case accounts
     case resetApp
     case sticker
-    case ghostgram // GHOST: «Новые сообщения (GG)», its own block above EXPERIMENTS
+    case princegram // GHOST: «Новые сообщения (GG)», its own block above EXPERIMENTS
     case experiments
     case translation
     case videoExperiments2
@@ -845,7 +845,7 @@ private enum DebugControllerEntry: ItemListNodeEntry {
         case .collectCpuProfile, .sendProfileLogs:
             return DebugControllerSection.profiling.rawValue
         case .ggNewMessages, .ggNewMessagesInfo: // GHOST
-            return DebugControllerSection.ghostgram.rawValue
+            return DebugControllerSection.princegram.rawValue
         }
     }
 

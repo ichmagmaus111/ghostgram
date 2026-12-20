@@ -16,7 +16,7 @@ enum GGVlessPing {
                 subscriber.putCompletion()
                 return EmptyDisposable
             }
-            let queue = DispatchQueue(label: "org.ghostgram.vless.ping")
+            let queue = DispatchQueue(label: "org.princegram.vless.ping")
             let parameters = NWParameters.tcp
             parameters.prohibitedInterfaceTypes = [.loopback]
             let connection = NWConnection(host: NWEndpoint.Host(host), port: endpointPort, using: parameters)
@@ -72,7 +72,7 @@ enum GGVlessTunnelProbe {
                 subscriber.putCompletion()
                 return EmptyDisposable
             }
-            let queue = DispatchQueue(label: "org.ghostgram.vless.probe")
+            let queue = DispatchQueue(label: "org.princegram.vless.probe")
             let connection = NWConnection(host: "127.0.0.1", port: localPort, using: .tcp)
             var finished = false
             let finish: (Bool) -> Void = { value in

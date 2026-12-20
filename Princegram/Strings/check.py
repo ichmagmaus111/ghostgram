@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Checks the Ghostgram string tables against each other and against the code.
+"""Checks the Princegram string tables against each other and against the code.
 
-    python3 Ghostgram/Strings/check.py [--strict] [--allow-unused] [--no-upstream] [--code DIR ...]
+    python3 Princegram/Strings/check.py [--strict] [--allow-unused] [--no-upstream] [--code DIR ...]
 
 Errors (exit code 1):
   - JSON that does not parse, non-string values, a key whose first segment is not its file name,
@@ -140,7 +140,7 @@ def check_generated(root, generated_dir, diagnostics):
         except OSError:
             existing = None
         if existing != content:
-            diagnostics.error("%s is out of date: run Ghostgram/Strings/generate.py" % os.path.relpath(path, os.path.dirname(root)))
+            diagnostics.error("%s is out of date: run Princegram/Strings/generate.py" % os.path.relpath(path, os.path.dirname(root)))
 
 
 def swift_files(directories, excluded):
@@ -227,25 +227,25 @@ def run(root, generated_dir, code_directories, strict=False, allow_unused=False,
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--root", default=strings_model.default_root(), help="Ghostgram/Strings directory")
+    parser.add_argument("--root", default=strings_model.default_root(), help="Princegram/Strings directory")
     parser.add_argument("--generated", default=None, help="directory of the generated Swift files")
     parser.add_argument("--code", action="append", default=[], help="extra directory to scan for usage")
-    parser.add_argument("--no-upstream", action="store_true", help="scan only Ghostgram/, not submodules/ and Telegram/")
+    parser.add_argument("--no-upstream", action="store_true", help="scan only Princegram/, not submodules/ and Telegram/")
     parser.add_argument("--strict", action="store_true", help="treat missing uk / ar translations as errors")
     parser.add_argument("--allow-unused", action="store_true", help="report unused keys as warnings")
     arguments = parser.parse_args(argv)
 
     root = os.path.abspath(arguments.root)
     generated = os.path.abspath(arguments.generated) if arguments.generated else strings_model.default_generated_dir(root)
-    ghostgram = os.path.dirname(root)
-    repository = os.path.dirname(ghostgram)
-    code = [ghostgram] + [os.path.abspath(path) for path in arguments.code]
+    princegram = os.path.dirname(root)
+    repository = os.path.dirname(princegram)
+    code = [princegram] + [os.path.abspath(path) for path in arguments.code]
     if not arguments.no_upstream:
         for name in ("submodules", "Telegram"):
             path = os.path.join(repository, name)
             if os.path.isdir(path):
                 code.append(path)
-    runtime = os.path.join(ghostgram, "GGCore", "Sources")
+    runtime = os.path.join(princegram, "GGCore", "Sources")
 
     diagnostics = run(root, generated, code, arguments.strict, arguments.allow_unused, runtime)
     for message in diagnostics.warnings:

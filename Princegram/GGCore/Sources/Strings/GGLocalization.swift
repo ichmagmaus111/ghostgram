@@ -1,13 +1,13 @@
 import Foundation
 import SwiftSignalKit
 
-/// A language Ghostgram has strings for, named in that language.
+/// A language Princegram has strings for, named in that language.
 public struct GGLanguageInfo: Equatable {
     public let code: String
     public let nativeName: String
 }
 
-/// Runtime of the Ghostgram strings. Code reads strings only through the generated `GGStrings`
+/// Runtime of the Princegram strings. Code reads strings only through the generated `GGStrings`
 /// accessors; this class resolves the language and looks keys up.
 ///
 /// Language: the manual override (`core.language`, "" follows Telegram) → Telegram's language as
@@ -25,7 +25,7 @@ public final class GGLocalization {
     private let lock = GGUnfairLock()
     private var telegramLanguageCode: String = ""
     /// The language a custom Telegram language pack is built on (`strings.baseLanguageCode`): a pack
-    /// has its own code («jdflag»), and Ghostgram follows the base language then, not English.
+    /// has its own code («jdflag»), and Princegram follows the base language then, not English.
     private var telegramBaseLanguageCode: String = ""
     private var resolvedLanguageCode: String = GGLocalization.fallbackLanguage
     private var tables: [String: [String: String]] = [:]
@@ -76,7 +76,7 @@ public final class GGLocalization {
         return self.languageCell.signal()
     }
 
-    /// Languages with Ghostgram strings, each named in itself, for the language picker.
+    /// Languages with Princegram strings, each named in itself, for the language picker.
     public var availableLanguages: [GGLanguageInfo] {
         return self.dataSource.languages.map { code in
             let name = self.table(for: code)["core.languageNativeName"] ?? code
@@ -234,7 +234,7 @@ public enum GGPluralCategory: String, CaseIterable {
     case other
 }
 
-/// CLDR cardinal rules for whole numbers in the languages Ghostgram ships.
+/// CLDR cardinal rules for whole numbers in the languages Princegram ships.
 enum GGPluralRules {
     static func category(for count: Int, language: String) -> GGPluralCategory {
         let n = count.magnitude

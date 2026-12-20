@@ -1,4 +1,4 @@
-// Compiled into IntentsExtensionLib (filegroup //Ghostgram/GGHooks:SiriIntentsHookSources).
+// Compiled into IntentsExtensionLib (filegroup //Princegram/GGHooks:SiriIntentsHookSources).
 // Messages Siri may read aloud (announce, «read my messages»): protected chats are left out
 // (GGContentPrivacyHooks.hidesContent, handler in GGFeaturesShared — W3-4 chat lock).
 

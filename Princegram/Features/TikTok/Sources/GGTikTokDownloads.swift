@@ -104,7 +104,7 @@ final class GGTikTokDownloads {
     }
 
     static var rootDirectory: URL {
-        return URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true).appendingPathComponent("ghostgram-tiktok", isDirectory: true)
+        return URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true).appendingPathComponent("princegram-tiktok", isDirectory: true)
     }
 
     /// Main thread only.
@@ -598,7 +598,7 @@ final class GGTikTokDownloads {
         let hasActive = self.jobs.contains(where: { $0.isActive })
         if hasActive {
             if self.backgroundTask == .invalid {
-                self.backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "ghostgram.tikTok", expirationHandler: { [weak self] in
+                self.backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "princegram.tikTok", expirationHandler: { [weak self] in
                     // The system suspends the app now: the download stops with a network error
                     // and the strip offers «Повторить».
                     self?.endBackgroundTask()

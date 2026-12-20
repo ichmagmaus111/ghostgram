@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // What the server shows other people about the account's own "last seen" (OWN1108-B item 8: the «when?»
 // badge of Settings in ghost mode). The client never stores its own presence (`updatePeerPresences` drops
 // the account's peer), so it is asked for: one `users.getUsers([self])`, which changes nothing on the

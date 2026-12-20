@@ -3,7 +3,7 @@ import XCTest
 
 // Host tests of the summary on an expandable row without a master switch (2026-10-27), compiled
 // together with Sources/Model/GGMenuGroupCount.swift only.
-// Run: ./build-input/bazel-9.2.0-darwin-arm64 test //Ghostgram/GGSettingsUI:GGSettingsUIModelTests
+// Run: ./build-input/bazel-9.2.0-darwin-arm64 test //Princegram/GGSettingsUI:GGSettingsUIModelTests
 
 final class GGMenuGroupCountTests: XCTestCase {
     private func hidden(_ count: GGMenuGroupCount) -> String {

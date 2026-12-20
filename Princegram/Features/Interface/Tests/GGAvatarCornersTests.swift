@@ -3,7 +3,7 @@ import XCTest
 
 // Host tests of «Скругление углов» (one setting since 2026-10-27), compiled together with
 // Sources/Settings/GGAvatarCorners.swift only.
-// Run: ./build-input/bazel-9.2.0-darwin-arm64 test //Ghostgram/Features/Interface:GGAvatarCornersTests
+// Run: ./build-input/bazel-9.2.0-darwin-arm64 test //Princegram/Features/Interface:GGAvatarCornersTests
 
 final class GGAvatarCornersTests: XCTestCase {
     func testShape() {
@@ -37,7 +37,7 @@ final class GGAvatarCornersTests: XCTestCase {
         XCTAssertEqual(GGAvatarCorners.merged(square: true, squareness: "x"), "100")
     }
 
-    func testOldGhostgram() {
+    func testOldPrincegram() {
         XCTAssertNil(GGAvatarCorners.fromLegacy(square: nil, level: 50))
         XCTAssertNil(GGAvatarCorners.fromLegacy(square: false, level: 100))
         XCTAssertEqual(GGAvatarCorners.fromLegacy(square: true, level: nil), "100")

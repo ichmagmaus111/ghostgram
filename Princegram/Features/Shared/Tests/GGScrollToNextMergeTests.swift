@@ -3,7 +3,7 @@ import XCTest
 
 // Host tests of «Без перехода к следующему каналу и теме» as one switch (2026-10-27), compiled together
 // with Sources/Messages/GGScrollToNextMerge.swift (target GGFeaturesSharedTests).
-// Run: ./build-input/bazel-9.2.0-darwin-arm64 test //Ghostgram/Features/Shared:GGFeaturesSharedTests
+// Run: ./build-input/bazel-9.2.0-darwin-arm64 test //Princegram/Features/Shared:GGFeaturesSharedTests
 
 final class GGScrollToNextMergeTests: XCTestCase {
     func testEitherOldSwitchTurnsTheOneOn() {

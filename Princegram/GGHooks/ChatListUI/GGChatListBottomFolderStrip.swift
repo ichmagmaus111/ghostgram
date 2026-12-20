@@ -1,4 +1,4 @@
-// Compiled into ChatListUI (filegroup //Ghostgram/GGHooks:ChatListUIHookSources).
+// Compiled into ChatListUI (filegroup //Princegram/GGHooks:ChatListUIHookSources).
 // «Папки внизу» (W2-5 folders_tweaks, SG-A5): the folder tabs of the root chat list in their own
 // glass strip above the tab bar instead of the header. ChatListControllerNode hands the tabs it
 // built for the header to `takeTabs` (every header layout, both the full container layout and

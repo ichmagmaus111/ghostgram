@@ -47,7 +47,7 @@ public enum GGNetworkSpoofShared {
 public final class GGSystemVPNMonitor {
     public static let shared = GGSystemVPNMonitor()
 
-    private let queue = DispatchQueue(label: "org.ghostgram.network.vpn", qos: .utility)
+    private let queue = DispatchQueue(label: "org.princegram.network.vpn", qos: .utility)
     private var lock = os_unfair_lock()
     private var vpnActive = false
     private var monitor: NWPathMonitor?

@@ -1,4 +1,4 @@
-// Compiled into TelegramPresentationData (filegroup //Ghostgram/GGHooks:TelegramPresentationDataHookSources).
+// Compiled into TelegramPresentationData (filegroup //Princegram/GGHooks:TelegramPresentationDataHookSources).
 // One chain of PresentationData transformers instead of edits all over the theme code:
 // AMOLED, bubbles, separators, checkmarks… are applied to the PresentationData the app
 // publishes. Cells keep reading the theme as upstream does; a change of a feature's appearance

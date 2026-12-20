@@ -32,7 +32,7 @@ import ChatSendMessageActionUI
 import ChatControllerInteraction
 import LottieComponent
 import GlassBackgroundComponent
-// GHOST: Ghostgram round video settings and masks (video part; GGRoundCameraSupport.swift)
+// GHOST: Princegram round video settings and masks (video part; GGRoundCameraSupport.swift)
 import GGCore
 import GGCameraPipeline
 
@@ -1036,7 +1036,7 @@ public class VideoMessageCameraScreen: ViewController {
         private var resultPreviewView: ResultPreviewView?
         
         private var cameraStateDisposable: Disposable?
-        // GHOST: Ghostgram round video settings and masks of this screen
+        // GHOST: Princegram round video settings and masks of this screen
         fileprivate let ggSupport: GGRoundCameraSupport
                 
         private let idleTimerExtensionDisposable = MetaDisposable()

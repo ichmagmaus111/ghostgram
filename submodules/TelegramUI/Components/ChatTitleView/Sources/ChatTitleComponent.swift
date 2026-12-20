@@ -164,7 +164,7 @@ public final class ChatNavigationBarTitleView: UIView, NavigationBarGlassPillTit
     public var longTapAction: (() -> Void)?
     
     // GHOST: the chat hides its title panel (appearance.chatTopBar.hideTitle): nothing is drawn and no
-    // space is taken. Set by the chat; this module stays free of Ghostgram settings.
+    // space is taken. Set by the chat; this module stays free of Princegram settings.
     public var ggHidesContent: Bool = false
     
     override public init(frame: CGRect) {

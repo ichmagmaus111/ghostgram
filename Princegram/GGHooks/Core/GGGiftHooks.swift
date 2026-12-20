@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // Profile gifts: features may add local-only gifts to a profile's list (fake gifts on the
 // user's own profile) and handle actions on them without the network.
 

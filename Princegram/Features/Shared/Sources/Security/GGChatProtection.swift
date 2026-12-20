@@ -51,7 +51,7 @@ public enum GGChatProtection {
     }
 
     /// The extension does not learn Telegram's language from a PresentationData; the app leaves it in
-    /// `extensionLanguage` (the user's manual Ghostgram language still wins inside GGLocalization).
+    /// `extensionLanguage` (the user's manual Princegram language still wins inside GGLocalization).
     private static func adoptAppLanguage() {
         if GGCore.environment?.process.isApp ?? true {
             return

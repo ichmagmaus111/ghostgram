@@ -430,7 +430,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         }
         
         self._currentPresentationData = Atomic(value: initialPresentationDataAndSettings.presentationData)
-        // GHOST: Ghostgram's language follows Telegram's (GGLocalization)
+        // GHOST: Princegram's language follows Telegram's (GGLocalization)
         ggTelegramLanguageDidChange(initialPresentationDataAndSettings.presentationData)
         self.currentAutomaticMediaDownloadSettings = initialPresentationDataAndSettings.automaticMediaDownloadSettings
         self.currentAutodownloadSettings = Atomic(value: initialPresentationDataAndSettings.autodownloadSettings)
@@ -536,7 +536,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                 OverlayStatusControllerAccessibilityStrings.done = next.strings.Common_Done
                 if stringsUpdated {
                     updateLegacyLocalization(strings: next.strings)
-                    // GHOST: Ghostgram's language follows Telegram's (GGLocalization)
+                    // GHOST: Princegram's language follows Telegram's (GGLocalization)
                     ggTelegramLanguageDidChange(next)
                 }
                 if themeUpdated {
@@ -2764,9 +2764,9 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     /// first decision.
     func latchChatListV2(appConfiguration: AppConfiguration, accountId: AccountRecordId) -> Bool {
         return self.chatListV2Latch.decide {
-            // GHOST: Ghostgram's chat list features (hidden and locked chats, header buttons, folders and the bottom folder
+            // GHOST: Princegram's chat list features (hidden and locked chats, header buttons, folders and the bottom folder
             // strip, swipes, the promoted chat…) are hooked into the legacy chat list (`ChatListControllerImpl`), which 13.5
-            // keeps as this opt-out; chat list v2 reuses only its rows. Ghostgram opens the legacy list until they are ported.
+            // keeps as this opt-out; chat list v2 reuses only its rows. Princegram opens the legacy list until they are ported.
             let debugOptOut = true // GHOST: was self.immediateExperimentalUISettings.chatListLegacy
             let serverKillswitch = ChatListV2Switch.serverKillswitch(hasServerConfiguration: appConfiguration.data != nil, appConfigurationValue: { key in
                 return appConfiguration.data?[key]

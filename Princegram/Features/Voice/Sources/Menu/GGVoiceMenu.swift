@@ -244,7 +244,7 @@ enum GGVoiceMenu {
         }))
     }
 
-    /// Language codes of the translation target (names come from the system, in Ghostgram's language).
+    /// Language codes of the translation target (names come from the system, in Princegram's language).
     static let translationLanguages = ["en", "ru", "uk", "be", "kk", "uz", "de", "fr", "es", "it", "pt", "pl", "tr", "ar", "fa", "he", "hi", "id", "ja", "ko", "zh"]
 
     static func languageName(_ code: String) -> String {

@@ -12,7 +12,7 @@ import LegacyComponents
 import ShareItemsImpl
 import UIKit
 import SSignalKit
-import ImageCompression // GHOST: Ghostgram's outgoing photo settings (GGOutgoingImageHooks)
+import ImageCompression // GHOST: Princegram's outgoing photo settings (GGOutgoingImageHooks)
 
 public enum UnpreparedShareItemContent {
     case contact(DeviceContactExtendedData)
@@ -71,7 +71,7 @@ private func preparedShareItem(postbox: Postbox, network: Network, to peerId: Pe
         )
     } else if let image = value["image"] as? UIImage {
         let nativeImageSize = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
-        let ggMaxSide = GGOutgoingImageHooks.maxSide(1280.0, hd: false) // GHOST: size, watermark and JPEG quality of Ghostgram's outgoing photo settings
+        let ggMaxSide = GGOutgoingImageHooks.maxSide(1280.0, hd: false) // GHOST: size, watermark and JPEG quality of Princegram's outgoing photo settings
         let ggQuality = GGOutgoingImageHooks.jpegQuality(0.52, hd: false)
         let dimensions = nativeImageSize.fitted(CGSize(width: ggMaxSide, height: ggMaxSide))
         if let scaledImage = scalePhotoImage(image, dimensions: dimensions).map({ GGOutgoingImageHooks.transform($0, hd: false) }), let imageData = scaledImage.jpegData(compressionQuality: ggQuality == 0.52 ? 0.52 : CGFloat(ggQuality)) {
@@ -264,7 +264,7 @@ private func preparedShareItem(postbox: Postbox, network: Network, to peerId: Pe
                     }
                 )
             } else {
-                let ggMaxSide = GGOutgoingImageHooks.maxSide(1280.0, hd: false) // GHOST: size, watermark and JPEG quality of Ghostgram's outgoing photo settings
+                let ggMaxSide = GGOutgoingImageHooks.maxSide(1280.0, hd: false) // GHOST: size, watermark and JPEG quality of Princegram's outgoing photo settings
                 let ggQuality = GGOutgoingImageHooks.jpegQuality(0.54, hd: false)
                 let scaledImage = GGOutgoingImageHooks.transform(scalePhotoImage(image, dimensions: CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale).fitted(CGSize(width: ggMaxSide, height: ggMaxSide)))!, hd: false)
                 let imageData = scaledImage.jpegData(compressionQuality: ggQuality == 0.54 ? 0.54 : CGFloat(ggQuality))!

@@ -3,7 +3,7 @@ import XCTest
 
 // Host tests of the choices that replaced switch pairs and the nine screen-edge rows (2026-10-27),
 // compiled together with Settings/Sources/GGAppearanceChoices.swift only.
-// Run: ./build-input/bazel-9.2.0-darwin-arm64 test //Ghostgram/Features/Appearance:GGAppearanceChoicesTests
+// Run: ./build-input/bazel-9.2.0-darwin-arm64 test //Princegram/Features/Appearance:GGAppearanceChoicesTests
 
 final class GGAppearanceChoicesTests: XCTestCase {
     // MARK: Hidden reactions and formatting

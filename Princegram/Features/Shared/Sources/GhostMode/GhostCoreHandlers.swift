@@ -5,7 +5,7 @@ import TelegramCore
 import GGCore
 
 /// Handlers of the TelegramCore points: what leaves the device about the user's activity. They run
-/// in every process that starts Ghostgram (app, notification service, share), on network and
+/// in every process that starts Princegram (app, notification service, share), on network and
 /// Postbox queues, some inside transactions: they read the settings snapshot and memory only.
 enum GGGhostCoreHandlers {
     static func register() {

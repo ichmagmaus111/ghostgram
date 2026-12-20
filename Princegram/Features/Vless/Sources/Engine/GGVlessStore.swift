@@ -3,7 +3,7 @@ import SwiftSignalKit
 import GGCore
 
 // Subscriptions and their servers. Too large and too structured for a settings value, so they live
-// in one versioned file of their own (`<appGroup>/ghostgram/vless/subscriptions.json`), not in
+// in one versioned file of their own (`<appGroup>/princegram/vless/subscriptions.json`), not in
 // UserDefaults. Reads come from an in-memory snapshot; writes replace the snapshot at once and the
 // file on the store's queue, atomically. One unreadable subscription is dropped, never the list.
 
@@ -15,7 +15,7 @@ public final class GGVlessStore {
         var subscriptions: [GGVlessLossy<GGVlessSubscription>]
     }
 
-    private let queue = DispatchQueue(label: "org.ghostgram.vless.store", qos: .utility)
+    private let queue = DispatchQueue(label: "org.princegram.vless.store", qos: .utility)
     private var lock = os_unfair_lock()
     private var snapshot: [GGVlessSubscription] = []
     private let loadLock = NSLock()
@@ -30,7 +30,7 @@ public final class GGVlessStore {
         guard let appGroupPath = GGCore.environment?.appGroupPath else {
             return nil
         }
-        return URL(fileURLWithPath: appGroupPath).appendingPathComponent("ghostgram/vless/subscriptions.json")
+        return URL(fileURLWithPath: GGStorage.directory(in: appGroupPath)).appendingPathComponent("vless/subscriptions.json")
     }
 
     /// Loads the file once, off the main thread (the controller's queue at launch). Getters never

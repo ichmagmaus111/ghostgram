@@ -8,7 +8,7 @@ import AccountContext
 import GGCore
 
 /// One quick action of a feature. `type` is the `UIApplicationShortcutItem.type` it comes back with:
-/// "ghostgram.<feature>.<action>", never one of Telegram's raw values.
+/// "princegram.<feature>.<action>", never one of Telegram's raw values.
 public struct GGAppShortcutItem: Equatable {
     public let type: String
     public let title: String
@@ -51,7 +51,7 @@ public enum GGAppShortcutHooks {
 
     /// True when `type` is a feature's quick action (not one of Telegram's).
     public static func isFeatureShortcut(_ type: String) -> Bool {
-        return type.hasPrefix("ghostgram.")
+        return type.hasPrefix("princegram.")
     }
 
     public static func notifyWillPerform(_ type: String) {

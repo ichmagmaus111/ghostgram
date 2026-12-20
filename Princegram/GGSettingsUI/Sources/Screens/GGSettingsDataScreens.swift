@@ -10,18 +10,18 @@ import ItemListUI
 import PresentationDataUtils
 import GGCore
 
-// W1-3's own rows: «Настройки Ghostgram» (language, export / import with a diff / reset) and
+// W1-3's own rows: «Настройки Princegram» (language, export / import with a diff / reset) and
 // «О приложении» (version, links, license). Data operations are GGCore's (W1-1); this is the UI.
 
-private let ggSourceCodeUrl = "https://github.com/ichmagmaus111/ghostgram"
+private let ggSourceCodeUrl = "https://github.com/prince67676363-prog/Princegram"
 private let ggPrivacyPolicyUrl = "https://gconnect.cc/privacy"
 private let ggImportMaximumFileSize = 4 * 1024 * 1024
 
 func ggRegisterBuiltInRows() {
-    // Language: "" follows Telegram, otherwise one of the languages that have Ghostgram strings.
+    // Language: "" follows Telegram, otherwise one of the languages that have Princegram strings.
     GGMenuRegistry.register(GGMenuRow(
         id: "menu.language",
-        section: .ghostgramSettingsLanguage,
+        section: .princegramSettingsLanguage,
         order: 100,
         title: { GGStrings.Menu.Settings.language },
         icon: .bundle("Chat/Context Menu/Translate"),
@@ -29,7 +29,7 @@ func ggRegisterBuiltInRows() {
     ))
     GGMenuRegistry.register(GGMenuRow(
         id: "menu.telegramLanguage",
-        section: .ghostgramSettingsLanguage,
+        section: .princegramSettingsLanguage,
         order: 200,
         title: { GGStrings.Menu.Settings.telegramLanguage },
         icon: .bundle("Chat/Context Menu/Globe"),
@@ -45,7 +45,7 @@ func ggRegisterBuiltInRows() {
 
     GGMenuRegistry.register(GGMenuRow(
         id: "menu.export",
-        section: .ghostgramSettingsData,
+        section: .princegramSettingsData,
         order: 100,
         title: { GGStrings.Menu.Settings.exportSettings },
         subtitle: { GGStrings.Menu.Settings.exportInfo },
@@ -56,7 +56,7 @@ func ggRegisterBuiltInRows() {
     ))
     GGMenuRegistry.register(GGMenuRow(
         id: "menu.import",
-        section: .ghostgramSettingsData,
+        section: .princegramSettingsData,
         order: 200,
         title: { GGStrings.Menu.Settings.importSettings },
         subtitle: { GGStrings.Menu.Settings.importInfo },
@@ -67,7 +67,7 @@ func ggRegisterBuiltInRows() {
     ))
     GGMenuRegistry.register(GGMenuRow(
         id: "menu.reset",
-        section: .ghostgramSettingsData,
+        section: .princegramSettingsData,
         order: 300,
         title: { GGStrings.Menu.Settings.reset },
         kind: .action({ menuContext in
@@ -132,7 +132,7 @@ func ggRegisterBuiltInRows() {
     ))
 }
 
-/// Ghostgram's languages (owner's decision: en, ru, uk, ar). Names are resolved at display time,
+/// Princegram's languages (owner's decision: en, ru, uk, ar). Names are resolved at display time,
 /// so registering the row at launch does not parse every string table.
 private let ggMenuLanguageCodes = ["en", "ru", "uk", "ar"]
 
@@ -156,10 +156,10 @@ private func ggExportSettings(menuContext: GGMenuContext) {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
     formatter.dateFormat = "yyyy-MM-dd"
-    let fileName = "ghostgram-settings-\(formatter.string(from: Date())).json"
+    let fileName = "princegram-settings-\(formatter.string(from: Date())).json"
 
     Queue.concurrentDefaultQueue().async {
-        let directory = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("ghostgram-export", isDirectory: true)
+        let directory = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("princegram-export", isDirectory: true)
         let fileManager = FileManager.default
         try? fileManager.removeItem(at: directory)
         try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)

@@ -12,7 +12,7 @@ import GGFeaturesShared
 /// app opens as usual. On a cold launch the presence starts before the action reaches the account, so
 /// "online" is held back from the tap until ghost mode is on.
 enum GGGhostShortcut {
-    static let enterType = "ghostgram.ghostMode.enter"
+    static let enterType = "princegram.ghostMode.enter"
 
     static func register() {
         GGAppShortcutHooks.items.register({ context in

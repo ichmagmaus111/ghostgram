@@ -34,7 +34,7 @@ swift_library(
         "//submodules/TelegramUI/Components/News/NewsChannelIsland",
         "//submodules/TelegramUI/Components/Chat/ChatOverscrollIsland",
         # GHOST: «Скрыть кнопку под каналом» (GGMessagesPolicy)
-        "//Ghostgram/Features/Shared:GGFeaturesShared",
+        "//Princegram/Features/Shared:GGFeaturesShared",
     ],
     visibility = [
         "//visibility:public",

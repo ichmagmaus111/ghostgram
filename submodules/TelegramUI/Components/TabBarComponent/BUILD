@@ -9,7 +9,7 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: tab bar style point (organizer, labels, height — W2-5)
-        "//Ghostgram/Features/Interface:TabBarComponentPointSources",
+        "//Princegram/Features/Interface:TabBarComponentPointSources",
     ],
     copts = [
         "-warnings-as-errors",
@@ -30,7 +30,7 @@ swift_library(
         "//submodules/TelegramUI/Components/TabSelectionRecognizer",
         "//submodules/TelegramUI/Components/TabBarLayout",
         # GHOST: hook points
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
     ],
     visibility = [
         "//visibility:public",

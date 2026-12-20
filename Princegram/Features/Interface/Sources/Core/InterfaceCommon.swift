@@ -65,17 +65,17 @@ final class GGSnapshotBox<T> {
     }
 }
 
-/// Files of this zone live under `<appGroup>/ghostgram/interface/` — the `ghostgram` directory is
+/// Files of this zone live under `<appGroup>/princegram/interface/` — the `princegram` directory is
 /// the one upstream's App Group clean-up keeps (HOOKS.md §0.4).
 func ggInterfaceDirectory(_ name: String) -> String? {
     guard let appGroupPath = GGCore.environment?.appGroupPath else {
         return nil
     }
-    let path = ((appGroupPath as NSString).appendingPathComponent("ghostgram") as NSString).appendingPathComponent("interface")
+    let path = (GGStorage.directory(in: appGroupPath) as NSString).appendingPathComponent("interface")
     let directory = (path as NSString).appendingPathComponent(name)
     try? FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true, attributes: nil)
     return directory
 }
 
 /// Work of this zone that must not run on the main thread (files, decoding, rendering).
-let ggInterfaceQueue = Queue(name: "org.ghostgram.interface")
+let ggInterfaceQueue = Queue(name: "org.princegram.interface")

@@ -2276,7 +2276,7 @@ private final class PremiumIntroScreenContentComponent: CombinedComponent {
                                 } else {
                                     buttonText = strings.Premium_SubscribeFor(state?.price ?? "–").string
                                 }
-                                buttonText = GGStrings.Extras.Premium.button // GHOST: Premium не покупается в Ghostgram
+                                buttonText = GGStrings.Extras.Premium.button // GHOST: Premium не покупается в Princegram
                             }
                             
                             var dismissImpl: (() -> Void)?
@@ -2514,7 +2514,7 @@ private final class PremiumIntroScreenContentComponent: CombinedComponent {
                                     } else {
                                         buttonText = strings.Premium_SubscribeFor(state?.price ?? "–").string
                                     }
-                                    buttonText = GGStrings.Extras.Premium.button // GHOST: Premium не покупается в Ghostgram
+                                    buttonText = GGStrings.Extras.Premium.button // GHOST: Premium не покупается в Princegram
                                 }
                                 
                                 var dismissImpl: (() -> Void)?
@@ -3310,7 +3310,7 @@ private final class PremiumIntroScreenComponent: CombinedComponent {
                 return
             }
             
-            // GHOST: Premium не покупается в Ghostgram (как в Swiftgram). Подарочные коды выше работают.
+            // GHOST: Premium не покупается в Princegram (как в Swiftgram). Подарочные коды выше работают.
             if ({ return true }()) {
                 self.present(textAlertController(sharedContext: self.screenContext.sharedContext, title: GGStrings.Extras.Premium.alertTitle, text: GGStrings.Extras.Premium.alertText, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]))
                 return
@@ -3924,7 +3924,7 @@ private final class PremiumIntroScreenComponent: CombinedComponent {
                     } else {
                         buttonTitle = environment.strings.Premium_UpgradeFor(state.price ?? "—").string
                     }
-                    buttonTitle = GGStrings.Extras.Premium.button // GHOST: Premium не покупается в Ghostgram
+                    buttonTitle = GGStrings.Extras.Premium.button // GHOST: Premium не покупается в Princegram
                 } else {
                     if state.isAnnual {
                         buttonTitle = environment.strings.Premium_SubscribeForAnnual(state.price ?? "—").string
@@ -3933,7 +3933,7 @@ private final class PremiumIntroScreenComponent: CombinedComponent {
                     } else {
                         buttonTitle = environment.strings.Premium_SubscribeFor(state.price ?? "–").string
                     }
-                    buttonTitle = GGStrings.Extras.Premium.button // GHOST: Premium не покупается в Ghostgram
+                    buttonTitle = GGStrings.Extras.Premium.button // GHOST: Premium не покупается в Princegram
                 }
                 
                 let controller = environment.controller

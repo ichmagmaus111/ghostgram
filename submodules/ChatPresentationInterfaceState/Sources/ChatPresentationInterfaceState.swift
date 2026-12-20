@@ -9,7 +9,7 @@ import AccountContext
 import ChatInterfaceState
 import ChatContextQuery
 import AudioWaveform
-import GGFeaturesShared // GHOST: Ghostgram message settings (W2-3)
+import GGFeaturesShared // GHOST: Princegram message settings (W2-3)
 
 public enum ChatMediaInputMode {
     case gif

@@ -6,7 +6,7 @@ import GGCore
 /// The texts of the row and of its explanation. Month names and dates are Telegram's own formatting
 /// (`stringForMonth(strings:month:ofYear:)` is what the new-chat info card shows the registration
 /// month with), so they follow Telegram's language like the rest of the profile; the rest is
-/// Ghostgram's strings. Built at display time only.
+/// Princegram's strings. Built at display time only.
 struct GGRegDateRowTexts: Equatable {
     /// «≈ март 2016».
     let value: String

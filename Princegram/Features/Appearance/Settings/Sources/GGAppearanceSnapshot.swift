@@ -71,7 +71,7 @@ public struct GGGlassAppearance: Equatable {
     }
 }
 
-/// Everything about Ghostgram's appearance that changes the theme or the layout of messages and
+/// Everything about Princegram's appearance that changes the theme or the layout of messages and
 /// chrome, as one immutable value. Built once per settings change; the hot paths (cells, layout) read
 /// `GGAppearanceSnapshot.current` — one lock-protected load, no disk, no JSON.
 ///

@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // "Pinned chats beyond the server limit": the server keeps a prefix of a pinned list, a feature
 // keeps the rest as a local tail. The points cover every place where a pinned list is limited, where
 // the server's list replaces the stored one and where the stored list goes to the server — for

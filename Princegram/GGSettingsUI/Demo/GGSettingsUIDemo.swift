@@ -8,7 +8,7 @@ import GGSettingsUI
 
 // Demo registration of the menu skeleton. NOT part of the normal launch: it exists so the
 // orchestrator can check every row type and every preview in the simulator before wave 2.
-// Enable it by adding `//Ghostgram/GGSettingsUI:GGSettingsUIDemo` to the deps of GGFeatures and
+// Enable it by adding `//Princegram/GGSettingsUI:GGSettingsUIDemo` to the deps of GGFeatures and
 // calling `GGSettingsUIDemo.register()` right after `GGSettingsUI.register()` (see USAGE.md).
 
 enum GGSettingsUIDemoSettings {

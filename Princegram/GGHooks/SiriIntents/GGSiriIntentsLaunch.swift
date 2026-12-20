@@ -1,5 +1,5 @@
-// Compiled into IntentsExtensionLib (filegroup //Ghostgram/GGHooks:SiriIntentsHookSources):
-// launch of Ghostgram in the Siri intents extension. «Mark as read» from Siri goes through
+// Compiled into IntentsExtensionLib (filegroup //Princegram/GGHooks:SiriIntentsHookSources):
+// launch of Princegram in the Siri intents extension. «Mark as read» from Siri goes through
 // `applyMaxReadIndexInteractively` → `GGPresenceHooks.sendReadReceipt`, whose ghost-mode handler
 // lives in GGFeaturesShared; without this launch the point is empty there and Siri reads past
 // ghost mode. Accounts opened by the extension go through `Account.init` (GGAccountHooks).
@@ -12,7 +12,7 @@ private var ggSiriIntentsStarted = false
 private let ggSiriIntentsLock = NSLock()
 
 /// GHOST hook target: before `initializeAccountManagement()` and before any account is opened. The
-/// first call starts Ghostgram in the process; a later one (iOS keeps the process for the next
+/// first call starts Princegram in the process; a later one (iOS keeps the process for the next
 /// request) reads the settings files again, so chat protection and ghost mode changed in the app
 /// apply at once.
 func ggSiriIntentsDidStart(appGroupPath: String) {

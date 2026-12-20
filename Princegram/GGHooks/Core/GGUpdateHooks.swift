@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // Points on the update / deletion paths. All handlers run INSIDE a Postbox transaction:
 // they may read GGCore snapshots and mark messages through the given `Transaction`
 // (their own attributes), nothing else — no UserDefaults, JSON, files or network.

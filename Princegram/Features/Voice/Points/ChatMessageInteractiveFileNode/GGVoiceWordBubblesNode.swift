@@ -11,7 +11,7 @@ import ChatPresentationInterfaceState
 import GGVoiceTranscription
 
 // Compiled into ChatMessageInteractiveFileNode (filegroup
-// //Ghostgram/Features/Voice:ChatMessageInteractiveFileNodeSources), owner W3-1.
+// //Princegram/Features/Voice:ChatMessageInteractiveFileNodeSources), owner W3-1.
 
 /// Word bubbles over an expanded transcription («Слова-пузыри»). All words are drawn into ONE shape
 /// layer under the text (not a layer per word), and the path is rebuilt whenever the words, the text

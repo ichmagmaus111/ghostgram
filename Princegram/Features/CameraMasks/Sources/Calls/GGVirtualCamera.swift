@@ -11,12 +11,12 @@ import GGCore
 import GGCallCameraHooks
 import GGCallsMediaHooks
 
-/// The library of the virtual camera: files in `Application Support/ghostgram/virtual-camera/`,
+/// The library of the virtual camera: files in `Application Support/princegram/virtual-camera/`,
 /// metadata in the settings registry (`GGVirtualCameraSettings.items`).
 enum GGVirtualCameraLibrary {
     static var directory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        return base.appendingPathComponent("ghostgram/virtual-camera", isDirectory: true)
+        return GGStorage.directoryURL(in: base).appendingPathComponent("virtual-camera", isDirectory: true)
     }
 
     static func url(for item: GGVirtualCameraItem) -> URL {
@@ -446,7 +446,7 @@ final class GGVirtualCameraFeeder {
 
     private weak var capturer: OngoingCallVideoCapturer?
     private let capturerId: ObjectIdentifier
-    private let queue = DispatchQueue(label: "org.ghostgram.virtualCamera", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "org.princegram.virtualCamera", qos: .userInitiated)
     private var timer: DispatchSourceTimer?
     private var media: GGVirtualCameraMedia?
     private var mediaItemId: String?

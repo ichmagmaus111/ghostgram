@@ -1,5 +1,5 @@
-// Compiled into TelegramUI (filegroup //Ghostgram/GGHooks:TelegramUIHookSources): launch of
-// Ghostgram in the app and the call-site helpers of the UI points that need TelegramUI's
+// Compiled into TelegramUI (filegroup //Princegram/GGHooks:TelegramUIHookSources): launch of
+// Princegram in the app and the call-site helpers of the UI points that need TelegramUI's
 // internal types (ChatControllerImpl, ChatControllerNode). No feature logic here.
 
 import Foundation
@@ -39,9 +39,9 @@ func ggApplicationDidLaunch(appGroupPath: String) {
     GGSettingsUIEnvironment.shared.makeTelegramLanguageController = { context in
         return LocalizationListController(context: context)
     }
-    // `ghostgram://settings` / `gg://settings` open the Ghostgram menu (features may claim other links).
+    // `princegram://settings` / `gg://settings` open the Princegram menu (features may claim other links).
     GGLifecycleHooks.openURL.register({ url, context, navigationController in
-        guard let scheme = url.scheme?.lowercased(), scheme == "ghostgram" || scheme == "gg" else {
+        guard let scheme = url.scheme?.lowercased(), scheme == "princegram" || scheme == "gg" else {
             return false
         }
         if url.host?.lowercased() == "settings" {

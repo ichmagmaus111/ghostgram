@@ -31,7 +31,7 @@ public final class GGAntiDeleteAccounts {
     public static let shared = GGAntiDeleteAccounts()
 
     /// Serial queue of all anti-delete work outside Postbox transactions.
-    public let queue = Queue(name: "org.ghostgram.antiDelete", qos: .utility)
+    public let queue = Queue(name: "org.princegram.antiDelete", qos: .utility)
 
     private let lock = NSLock()
     private var states: [AccountRecordId: GGAntiDeleteAccountState] = [:]

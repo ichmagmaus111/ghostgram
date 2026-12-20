@@ -18,7 +18,7 @@ load("@rules_cc//cc:objc_library.bzl", "objc_library")
 #                       «video → round video», photo watermark, migration.
 #
 # Filegroup compiled INTO VideoMessageCameraScreen (its BUILD lists the label in srcs), so the code
-# stays under Ghostgram/: the video part of the round video settings on the camera screen.
+# stays under Princegram/: the video part of the round video settings on the camera screen.
 
 swift_library(
     name = "GGCameraPipeline",

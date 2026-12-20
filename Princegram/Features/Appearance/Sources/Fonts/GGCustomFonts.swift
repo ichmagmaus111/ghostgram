@@ -28,7 +28,7 @@ enum GGCustomFonts {
     static let valuePrefix = "custom:"
     static let maximumCount = 10
 
-    private static let queue = Queue(name: "org.ghostgram.appearance.fonts", qos: .utility)
+    private static let queue = Queue(name: "org.princegram.appearance.fonts", qos: .utility)
     private static let fileExtensions: Set<String> = ["ttf", "otf", "ttc"]
 
     static var directory: URL? {
@@ -36,7 +36,7 @@ enum GGCustomFonts {
             return nil
         }
         // Not ".../fonts": the font.v2 migration deletes that directory of an earlier build.
-        return base.appendingPathComponent("ghostgram/appearance/userFonts", isDirectory: true)
+        return GGStorage.directoryURL(in: base).appendingPathComponent("appearance/userFonts", isDirectory: true)
     }
 
     /// The fonts in the order they were added (an in-memory setting read: the menu asks per row).

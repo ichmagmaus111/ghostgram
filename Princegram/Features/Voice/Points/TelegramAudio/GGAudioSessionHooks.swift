@@ -2,7 +2,7 @@ import Foundation
 import AVFoundation
 import GGCore
 
-// Compiled into TelegramAudio (filegroup //Ghostgram/Features/Voice:TelegramAudioPoints), owner W3-1.
+// Compiled into TelegramAudio (filegroup //Princegram/Features/Voice:TelegramAudioPoints), owner W3-1.
 
 public enum GGAudioSessionHooks {
     /// Policy (any `true`): record voice messages and round videos with the built-in microphone even

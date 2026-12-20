@@ -1,7 +1,7 @@
 import Foundation
 import GGCore
 
-/// Every appearance setting of Ghostgram, declared once (FOUNDATION_SPEC §3.1). Kept in its own small
+/// Every appearance setting of Princegram, declared once (FOUNDATION_SPEC §3.1). Kept in its own small
 /// module (GGCore only) so the upstream modules that draw them — down to the bubble background, which
 /// sits below TelegramCore — read the same registry the menu writes.
 ///
@@ -14,7 +14,7 @@ public enum GGAppearanceSettings {
     /// added (owner 2026-10-27, `customFonts`). Any other value reads as "system".
     public static let fontFamily = GGSetting<String>("appearance.font.family", default: "system", flags: [.requiresRestart])
     /// Fonts the user added from Files, in the order added: "<file name>\t<family name>". The files
-    /// live in the app's container (Application Support/ghostgram/appearance/userFonts).
+    /// live in the app's container (Application Support/princegram/appearance/userFonts).
     /// Not exported: the files stay on this device.
     public static let customFonts = GGSetting<[String]>("appearance.font.custom", default: [], flags: [.noExport])
 

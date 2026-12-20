@@ -10,7 +10,7 @@ import TelegramVoip
 import GGCore
 
 public enum GGCallCameraHooks {
-    /// Asked whenever a call needs a camera capturer. Non-nil: a capturer Ghostgram feeds itself
+    /// Asked whenever a call needs a camera capturer. Non-nil: a capturer Princegram feeds itself
     /// (the virtual camera); the device camera is never started for it. Main thread.
     public static let cameraCapturer = GGHookPoint<() -> OngoingCallVideoCapturer?>("calls.cameraCapturer")
 

@@ -1,6 +1,6 @@
 import Foundation
 
-// Canonical keys of Ghostgram. One encoding for the whole project: the account, the whole PeerId
+// Canonical keys of Princegram. One encoding for the whole project: the account, the whole PeerId
 // (namespace + id) and the whole MessageId (peer + namespace + id). Conversions to and from the
 // TelegramCore types live in GGCore/Bridge/TelegramCore (`AccountRecordId.gg`, `PeerId.ggKey`,
 // `MessageId.ggKey`). `PeerId.toInt64()` is never used as a key.

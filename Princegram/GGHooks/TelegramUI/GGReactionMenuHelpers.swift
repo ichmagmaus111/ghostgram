@@ -1,4 +1,4 @@
-// Compiled into TelegramUI (filegroup //Ghostgram/GGHooks:TelegramUIHookSources): call-site helper of
+// Compiled into TelegramUI (filegroup //Princegram/GGHooks:TelegramUIHookSources): call-site helper of
 // `GGReactionMenuHooks` in `ChatControllerImpl.openMessageReactionContextMenu`.
 
 import Foundation

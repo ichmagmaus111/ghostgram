@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/Features/Extras:TelegramCoreSources).
+// Compiled into TelegramCore (filegroup //Princegram/Features/Extras:TelegramCoreSources).
 // Points of the Swiftgram-parity features (W5-SG) that TelegramCore itself calls. Handlers are
 // registered by `GGExtrasShared.register()` (GGFeaturesShared), which reads the settings.
 // An empty point = upstream.

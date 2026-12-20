@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGCore:TelegramCoreBridgeSources): the parts of
+// Compiled into TelegramCore (filegroup //Princegram/GGCore:TelegramCoreBridgeSources): the parts of
 // GGCore that need TelegramCore / Postbox types. GGCore itself can not see them, since
 // TelegramCore depends on GGCore.
 
@@ -10,7 +10,7 @@ import GGCore
 // MARK: - Canonical keys
 
 public extension AccountRecordId {
-    /// The account's Ghostgram key (same raw value).
+    /// The account's Princegram key (same raw value).
     var gg: GGAccountID {
         return GGAccountID(rawValue: self.int64)
     }
@@ -48,7 +48,7 @@ public extension MessageId {
 // MARK: - Account lifecycle
 
 /// GHOST hook target: call from `Account.init`, before the account's network starts. Loads the
-/// account's Ghostgram settings (`<basePath>/ghostgram/settings.json`) and runs its migrations.
+/// account's Princegram settings (`<basePath>/princegram/settings.json`) and runs its migrations.
 public func ggCoreAccountDidLoad(id: AccountRecordId, basePath: String) {
     #if DEBUG
     ggCoreBridgeSelfCheckOnce()
@@ -70,7 +70,7 @@ public func ggCoreAccountWillBeRemoved(id: AccountRecordId) {
 
 // MARK: - Proxy for GGNetwork
 
-/// The SOCKS5 proxy for Ghostgram's own requests, or nil (MTProxy and WEB proxies can not carry
+/// The SOCKS5 proxy for Princegram's own requests, or nil (MTProxy and WEB proxies can not carry
 /// a `URLSession` request).
 public func ggProxy(from server: ProxyServerSettings?) -> GGProxy? {
     guard let server = server else {

@@ -14,19 +14,19 @@ final class GGCallSoundLibrary {
     /// ≈ 4 clips of a minute; a clip is 5.8 MB at most.
     static let cacheLimitBytes = 24 * 1024 * 1024
 
-    private let queue = Queue(name: "org.ghostgram.soundboard")
+    private let queue = Queue(name: "org.princegram.soundboard")
     private var cache: [(id: String, data: Data)] = []
     private var cacheBytes = 0
 
     private init() {
     }
 
-    /// `<appGroup>/ghostgram/calls/sounds`, created on demand.
+    /// `<appGroup>/princegram/calls/sounds`, created on demand.
     static var directory: String? {
         guard let appGroupPath = GGCore.environment?.appGroupPath else {
             return nil
         }
-        return appGroupPath + "/ghostgram/calls/sounds"
+        return GGStorage.directory(in: appGroupPath) + "/calls/sounds"
     }
 
     /// Where the old Ghostgram kept its sounds; migrated items still point there.

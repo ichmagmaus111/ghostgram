@@ -2,7 +2,7 @@ import Foundation
 import SwiftSignalKit
 import GGCore
 
-/// The remote source of registration dates, Swiftgram's `SGAPI.getSGAPIRegDate` in Ghostgram's
+/// The remote source of registration dates, Swiftgram's `SGAPI.getSGAPIRegDate` in Princegram's
 /// architecture: one `GET`, through `GGNetwork` (ephemeral session, the user's SOCKS5 proxy, nothing
 /// sent while an MTProxy / WEB proxy is on), 10 s like Swiftgram.
 ///

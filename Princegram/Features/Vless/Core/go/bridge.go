@@ -1,4 +1,4 @@
-// Package main is the C bridge of Ghostgram's VLESS core: a thin wrapper around xray-core that
+// Package main is the C bridge of Princegram's VLESS core: a thin wrapper around xray-core that
 // starts one instance from a JSON config. Built as a c-archive and linked into the dynamic
 // framework GGXrayCore by ../build-core.sh; the app opens that framework with dlopen only when
 // the user switches the VPN on, so this runtime does not start otherwise.

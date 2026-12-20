@@ -7,7 +7,7 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: outgoing photo size / quality / pixels (GGOutgoingImageHooks)
-        "//Ghostgram/GGHooks:ImageCompressionHookSources",
+        "//Princegram/GGHooks:ImageCompressionHookSources",
     ],
     copts = [
         "-warnings-as-errors",
@@ -15,7 +15,7 @@ swift_library(
     deps = [
         "//submodules/MozjpegBinding:MozjpegBinding",
         # GHOST: hook points
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
     ],
     visibility = [
         "//visibility:public",

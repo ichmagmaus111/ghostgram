@@ -1,4 +1,4 @@
-// Compiled into Display (filegroup //Ghostgram/GGHooks:DisplayHookSources).
+// Compiled into Display (filegroup //Princegram/GGHooks:DisplayHookSources).
 // Custom fonts (W2-4): the point lives in Display because `Font` does. The calls in
 // `Display/Source/Font.swift` are W2-4's own edits (that file is not frozen); this file only
 // gives them a point that GGAppearance can register into.

@@ -13,7 +13,7 @@ import GGFeaturesShared
 import GGExtrasHooks
 
 /// «В Избранное» and «Переслать без автора» on the chat's selection panel. Both forward the selected
-/// messages; a protected chat whose protection Ghostgram lifted sends copies (GGForwardCopy), as the
+/// messages; a protected chat whose protection Princegram lifted sends copies (GGForwardCopy), as the
 /// message menu does. Secret chats and protected chats without the bypass never reach here: the
 /// panel stops them the same way it stops Telegram's own «Переслать».
 enum GGExtrasSelection {

@@ -7,7 +7,7 @@ import Display
 import AccountContext
 import GGCore
 
-/// Registration dates for the profile row — Swiftgram's `SGRegDate` in Ghostgram's architecture:
+/// Registration dates for the profile row — Swiftgram's `SGRegDate` in Princegram's architecture:
 /// the cache (GGCore: `regDate.evidence`, `regDate.remote`), the evidence from the device,
 /// `GGRegDateResolver.resolve`, and readiness — the profiles waiting for a user are laid out again
 /// when its evidence changes.

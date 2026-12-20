@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // Notification service extension: features see and change the final content of every push
 // (hide the text of locked chats, hide pushes of hidden accounts). Handlers are registered
 // from `GG<Zone>Shared.register()` (GGFeaturesShared is what the extension links) and read

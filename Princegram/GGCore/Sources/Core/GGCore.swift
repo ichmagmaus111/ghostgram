@@ -30,16 +30,16 @@ public struct GGCoreEnvironment {
         self.legacyAppGroupIdentifier = legacyAppGroupIdentifier
     }
 
-    var ghostgramPath: String {
-        return (self.appGroupPath as NSString).appendingPathComponent("ghostgram")
+    var princegramPath: String {
+        return GGStorage.directory(in: self.appGroupPath)
     }
 
     var settingsDirectoryPath: String {
-        return (self.ghostgramPath as NSString).appendingPathComponent("settings")
+        return (self.princegramPath as NSString).appendingPathComponent("settings")
     }
 
     var inboxDirectoryPath: String {
-        return (self.ghostgramPath as NSString).appendingPathComponent("inbox")
+        return (self.princegramPath as NSString).appendingPathComponent("inbox")
     }
 }
 

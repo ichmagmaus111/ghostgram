@@ -48,7 +48,7 @@ public enum GGVlessFailure: Equatable {
 public final class GGVlessController {
     public static let shared = GGVlessController()
 
-    let queue = Queue(name: "org.ghostgram.vless", qos: .utility)
+    let queue = Queue(name: "org.princegram.vless", qos: .utility)
 
     // Queue state.
     private var core: GGXrayCore?
@@ -661,7 +661,7 @@ public final class GGVlessController {
         }
         self.pings = [:]
         self.pingsPromise.set([:])
-        let queue = Queue(name: "org.ghostgram.vless.pings")
+        let queue = Queue(name: "org.princegram.vless.pings")
         let disposable = DisposableSet()
         self.pingDisposable.set(disposable)
         var index = 0

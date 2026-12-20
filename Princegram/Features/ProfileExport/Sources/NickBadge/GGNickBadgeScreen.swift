@@ -97,14 +97,14 @@ func ggNickBadgePriceLabel(_ price: GGNickBadgeServerConfig.Price) -> String {
     return parts.joined(separator: " · ")
 }
 
-// MARK: - Menu (Настройки Ghostgram)
+// MARK: - Menu (Настройки Princegram)
 
 enum GGNickBadgeMenu {
     static func register() {
         // Вкладки «Значок у ника» больше нет: экран с ценами и кнопкой бота в меню не показывается.
         GGMenuRegistry.register(GGMenuRow(
             id: "nickBadge.isEnabled",
-            section: .ghostgramSettingsData,
+            section: .princegramSettingsData,
             order: 900,
             title: { GGStrings.NickBadge.Menu.show },
             subtitle: { GGStrings.NickBadge.Menu.showInfo },

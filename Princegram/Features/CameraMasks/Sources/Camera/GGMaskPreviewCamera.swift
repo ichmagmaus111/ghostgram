@@ -18,7 +18,7 @@ final class GGMaskPreviewCamera: NSObject, AVCaptureVideoDataOutputSampleBufferD
     }
 
     private let session = AVCaptureSession()
-    private let queue = DispatchQueue(label: "org.ghostgram.masks.previewCamera", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "org.princegram.masks.previewCamera", qos: .userInitiated)
     private let output = AVCaptureVideoDataOutput()
     private var isConfigured = false
     let processor: GGMaskFrameProcessor

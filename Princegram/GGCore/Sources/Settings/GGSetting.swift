@@ -2,8 +2,8 @@ import Foundation
 import SwiftSignalKit
 
 /// Where a non-account setting is stored.
-/// - `global`: `<appGroup>/ghostgram/settings/global.json`, read by the app only.
-/// - `appGroup`: `<appGroup>/ghostgram/settings/shared.json`, small, read by the app and the
+/// - `global`: `<appGroup>/princegram/settings/global.json`, read by the app only.
+/// - `appGroup`: `<appGroup>/princegram/settings/shared.json`, small, read by the app and the
 ///   extensions (declare such settings in GGFeaturesShared with `.extensions`).
 /// Account-scoped settings are `GGAccountSetting`.
 public enum GGSettingScope: Equatable {
@@ -181,7 +181,7 @@ extension GGSetting: GGAnySettingDescriptor {
 }
 
 /// A setting with one value per Telegram account, stored in the account's own directory
-/// (`<account.basePath>/ghostgram/settings.json`), so it leaves together with the account.
+/// (`<account.basePath>/princegram/settings.json`), so it leaves together with the account.
 /// Exceptions, archives, bookmarks and per-account substitutions belong here.
 public final class GGAccountSetting<Value: GGSettingValue> {
     public let key: String

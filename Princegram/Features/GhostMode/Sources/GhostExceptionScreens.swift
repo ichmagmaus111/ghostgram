@@ -18,7 +18,7 @@ import GGFeaturesShared
 
 // «Исключения»: the rows of its «Чаты» and «Папки» segments, one chat's exception and its own
 // status list. Each screen / provider follows one signal (presentation data + the account's
-// settings + Ghostgram's language) and owns its subscriptions; nothing is kept after it closes.
+// settings + Princegram's language) and owns its subscriptions; nothing is kept after it closes.
 
 private func ggGhostLanguageAndSettings(_ setting: Signal<[String: GGGhostException], NoError>) -> Signal<[String: GGGhostException], NoError> {
     return combineLatest(setting, GGLocalization.shared.languageCodeSignal)

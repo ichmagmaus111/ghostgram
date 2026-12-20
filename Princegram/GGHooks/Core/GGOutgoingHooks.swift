@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // The outgoing pipeline: every message sent through `enqueueMessages(account:peerId:messages:)`
 // (text, media, stickers, forwards, voice) passes these points once, in this order:
 //   1. `textStages`  — ordered transformations of text + entities (formatting is preserved);

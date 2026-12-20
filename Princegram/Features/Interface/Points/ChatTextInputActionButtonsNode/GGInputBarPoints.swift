@@ -1,5 +1,5 @@
 // Compiled into ChatTextInputActionButtonsNode (filegroup
-// //Ghostgram/Features/Interface:ChatTextInputActionButtonsNodePointSources). Owner: W2-5.
+// //Princegram/Features/Interface:ChatTextInputActionButtonsNodePointSources). Owner: W2-5.
 // The lowest module of the composers W2-5 owns: the chat panel (ChatTextInputPanelNode) and the
 // story / gift composer (MessageInputPanelComponent) both depend on it.
 

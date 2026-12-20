@@ -18,7 +18,7 @@ public enum GGLifecycleHooks {
     /// feature's per-account UI machinery. Main thread.
     public static let rootControllersDidLoad = GGHookPoint<(AccountContext, NavigationController) -> Void>("lifecycle.rootControllersDidLoad")
 
-    /// Policy: handle an opened URL (`ghostgram://`, `gg://`, or any other) before Telegram does.
+    /// Policy: handle an opened URL (`princegram://`, `gg://`, or any other) before Telegram does.
     /// `true` = handled. Main thread.
     public static let openURL = GGHookPoint<(URL, AccountContext, NavigationController) -> Bool>("lifecycle.openURL")
 

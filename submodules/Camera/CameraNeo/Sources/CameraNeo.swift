@@ -7,7 +7,7 @@ import SwiftSignalKit
 import DeviceModel
 import Camera
 import os.log
-// GHOST: Ghostgram round video settings and frame processor (masks)
+// GHOST: Princegram round video settings and frame processor (masks)
 import GGCameraPipeline
 
 private let cameraCaptureLog = OSLog(subsystem: "org.telegram.CameraNeo", category: "Capture")
@@ -877,7 +877,7 @@ final class CameraNeo: NSObject, CameraProtocol {
     }
 
     private func makeVideoDevice(position: Camera.Position) -> AVCaptureDevice? {
-        // GHOST: Ghostgram's 0.5× zoom of round videos: the back camera as the virtual camera with the
+        // GHOST: Princegram's 0.5× zoom of round videos: the back camera as the virtual camera with the
         // ultra-wide lens (one camera only; the dual-camera session keeps the plain one)
         if self.ggRecording.usesUltraWideCamera, position == .back, !self.useMultiCam, #available(iOS 13.0, *) {
             if let device = AVCaptureDevice.default(.builtInTripleCamera, for: .video, position: .back) {
@@ -1222,7 +1222,7 @@ final class CameraNeo: NSObject, CameraProtocol {
     }
 }
 
-// GHOST: Ghostgram round video settings and frame processor
+// GHOST: Princegram round video settings and frame processor
 extension CameraNeo {
     /// Any other runtime error stops the session for good (a dual-camera session over its hardware
     /// budget, a device it can not run…). Upstream ignored it, so the recording waited for frames that
@@ -1407,7 +1407,7 @@ extension CameraNeo: AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureAudi
             return
         }
 
-        // GHOST: Ghostgram frame processor (masks): once per frame of the visible camera, the same
+        // GHOST: Princegram frame processor (masks): once per frame of the visible camera, the same
         // processed frame goes to the recorder and to the live preview
         let sampleBuffer = self.ggProcessedSampleBuffer(sampleBuffer, position: position)
 

@@ -7,7 +7,7 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: avatar shape point (square avatars, W2-5)
-        "//Ghostgram/Features/Interface:AvatarNodePointSources",
+        "//Princegram/Features/Interface:AvatarNodePointSources",
     ],
     copts = [
         "-warnings-as-errors",
@@ -28,7 +28,7 @@ swift_library(
         "//submodules/TelegramUI/Components/Stories/AvatarStoryIndicatorComponent",
         "//submodules/DirectMediaImageCache",
         # GHOST: hook points
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
         "//submodules/AvatarPlaceholderColors",
     ],
     visibility = [

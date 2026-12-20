@@ -5,7 +5,7 @@ import GGHooks
 import GGSettingsUI
 import GGFeaturesShared
 
-/// Where the Swiftgram-parity features live in the Ghostgram menu (W5-SG): next to the similar rows
+/// Where the Swiftgram-parity features live in the Princegram menu (W5-SG): next to the similar rows
 /// of each tab, in a few sections of their own. No new tab: every feature found its place.
 enum GGExtrasMenu {
     // Own sections.

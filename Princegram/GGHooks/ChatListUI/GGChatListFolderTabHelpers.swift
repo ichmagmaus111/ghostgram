@@ -1,4 +1,4 @@
-// Compiled into ChatListUI (filegroup //Ghostgram/GGHooks:ChatListUIHookSources). Helpers of the GHOST
+// Compiled into ChatListUI (filegroup //Princegram/GGHooks:ChatListUIHookSources). Helpers of the GHOST
 // lines in `ChatListController.reloadFilters` that keep the folder pages in step with the tabs a
 // `GGChatListHooks.filterTabs` handler left (OWN1108-B, item 7).
 

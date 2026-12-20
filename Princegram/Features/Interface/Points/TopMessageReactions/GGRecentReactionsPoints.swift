@@ -1,4 +1,4 @@
-// Compiled into TopMessageReactions (filegroup //Ghostgram/Features/Interface:TopMessageReactionsPointSources).
+// Compiled into TopMessageReactions (filegroup //Princegram/Features/Interface:TopMessageReactionsPointSources).
 // Owner: W2-5 («Свои недавние реакции»).
 
 import Foundation

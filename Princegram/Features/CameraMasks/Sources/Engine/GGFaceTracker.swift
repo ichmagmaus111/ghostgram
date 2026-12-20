@@ -151,7 +151,7 @@ func ggBounds(_ points: [CGPoint]) -> CGRect? {
 /// at most one at a time. Every frame reads the latest result, smoothed toward it, so stickers glide
 /// instead of jumping between detections. A lost face is held for 1.2 s before it disappears.
 final class GGFaceTracker {
-    private let queue = DispatchQueue(label: "org.ghostgram.masks.vision", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "org.princegram.masks.vision", qos: .userInitiated)
     private let lock = NSLock()
 
     private var isDetecting = false

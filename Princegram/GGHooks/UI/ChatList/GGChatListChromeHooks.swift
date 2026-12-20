@@ -17,7 +17,7 @@ public struct GGChatListContainerLayout {
     public let layout: ContainerViewLayout
     public let navigationBarHeight: CGFloat
     public let transition: ContainedViewLayoutTransition
-    /// Height Ghostgram's own bottom chrome takes above `layout.intrinsicInsets.bottom` (the
+    /// Height Princegram's own bottom chrome takes above `layout.intrinsicInsets.bottom` (the
     /// «Папки внизу» strip with its gaps); 0 = none. Floating buttons go above it.
     public let bottomAccessoryHeight: CGFloat
     /// The list itself (the container of the chat list pages), a subview of `node.view`. Decorations

@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 
 // Host tests of the outgoing text pipeline core (compiled together with Sources/Pipeline/Core).
-// Run: ./build-input/bazel-9.2.0-darwin-arm64 test //Ghostgram/Features/Messages:GGMessagesTests
+// Run: ./build-input/bazel-9.2.0-darwin-arm64 test //Princegram/Features/Messages:GGMessagesTests
 
 final class GGTextPipelineTests: XCTestCase {
     private let plain = GGTextPipelineContext(isBot: false, isSavedMessages: false, isVerbatim: false)

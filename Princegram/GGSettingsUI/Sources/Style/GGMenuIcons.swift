@@ -88,7 +88,7 @@ func ggMenuIcon(_ icon: GGMenuIcon, color: UIColor) -> UIImage? {
     return GGMenuIconCache.shared.image(for: icon, color: color)
 }
 
-/// The «Ghostgram» row in Telegram's Settings: the standard 30 pt tile, like its neighbours.
+/// The «Princegram» row in Telegram's Settings: the standard 30 pt tile, like its neighbours.
 public func ggSettingsTileIcon() -> UIImage? {
     return GGMenuIconCache.shared.settingsTile()
 }
@@ -131,7 +131,7 @@ private func ggRenderMenuIcon(_ icon: GGMenuIcon, color: UIColor) -> UIImage? {
     }
 }
 
-/// Name of the «Ghostgram» row's tile in this module's asset catalog: the old Ghostgram's picture
+/// Name of the «Princegram» row's tile in this module's asset catalog: the old Ghostgram's picture
 /// (dark square, white ghost), drawn whole — not a glyph on a generated background.
 private let ggSettingsTileName = "GGSettingsUI/SettingsTile"
 

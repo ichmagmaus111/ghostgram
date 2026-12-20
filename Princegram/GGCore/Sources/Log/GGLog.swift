@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// The one logger of Ghostgram code.
+/// The one logger of Princegram code.
 ///
 /// Release builds: `debug` and `info` do not even evaluate their message; warnings and errors go to
 /// the unified system log with the message marked private. Nothing is written to files. Never log
@@ -101,7 +101,7 @@ final class GGLogSink {
             if let logger = self.loggers[category] {
                 return logger
             }
-            let logger = Logger(subsystem: "org.ghostgram", category: category)
+            let logger = Logger(subsystem: "org.princegram", category: category)
             self.loggers[category] = logger
             return logger
         }

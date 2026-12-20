@@ -5,7 +5,7 @@ import GGCore
 
 // Handlers of the TelegramCore update points. All of them run INSIDE a Postbox transaction
 // (replay of updates, history validation, timers, the notification service): they read the
-// settings snapshot once, read the messages they decide about and mark them with Ghostgram
+// settings snapshot once, read the messages they decide about and mark them with Princegram
 // attributes. The index is written later, outside the transaction (GGAntiDeleteIndexQueue).
 
 enum GGAntiDeleteCapture {
@@ -194,7 +194,7 @@ enum GGAntiDeleteCapture {
 
     // MARK: Edits
 
-    /// The Ghostgram attributes of `previous` that `updated` lacks (the server never sends them).
+    /// The Princegram attributes of `previous` that `updated` lacks (the server never sends them).
     static func carryOverLocalAttributes(from previous: [MessageAttribute], into updated: inout [MessageAttribute]) {
         for attribute in previous where attribute is GGAntiDeleteLocalAttribute {
             let attributeType = type(of: attribute)

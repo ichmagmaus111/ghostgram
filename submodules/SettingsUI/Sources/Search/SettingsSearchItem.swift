@@ -15,7 +15,7 @@ import ChatListSearchItemHeader
 import EdgeEffect
 import ComponentFlow
 import ComponentDisplayAdapters
-// GHOST: Ghostgram tile for Ghostgram search results
+// GHOST: Princegram tile for Princegram search results
 import GGSettingsUI
 
 extension SettingsSearchableItemIcon {
@@ -73,8 +73,8 @@ extension SettingsSearchableItemIcon {
                 return PresentationResourcesSettings.premiumGift
             case .powerSaving:
                 return PresentationResourcesSettings.powerSaving
-            case .ghostgram:
-                // GHOST: the «Ghostgram» tile from GGSettingsUI
+            case .princegram:
+                // GHOST: the «Princegram» tile from GGSettingsUI
                 return ggSettingsTileIcon()
         }
     }

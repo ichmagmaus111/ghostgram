@@ -7,7 +7,7 @@ import GGCore
 // Fake gifts: local copies of any gift, shown only on the user's own profile and only on this
 // device. Nothing goes to the server.
 //
-// Storage is per account: `<account>/ghostgram/fake-gifts.json` (versioned Codable), next to the
+// Storage is per account: `<account>/princegram/fake-gifts.json` (versioned Codable), next to the
 // account's own data, so it leaves with the account. The file is read on this class's queue, and
 // only while the feature is on. What the profile shows is kept in memory already resolved (sender
 // peers looked up once per change), so a gift list push only concatenates.
@@ -65,12 +65,12 @@ final class GGFakeGiftsStore {
         init(id: AccountRecordId, peerId: PeerId, basePath: String, postbox: Postbox) {
             self.id = id
             self.peerId = peerId
-            self.fileURL = URL(fileURLWithPath: basePath).appendingPathComponent("ghostgram", isDirectory: true).appendingPathComponent("fake-gifts.json")
+            self.fileURL = URL(fileURLWithPath: GGStorage.directory(in: basePath)).appendingPathComponent("fake-gifts.json")
             self.postbox = postbox
         }
     }
 
-    private let queue = Queue(name: "org.ghostgram.fakeGifts", qos: .utility)
+    private let queue = Queue(name: "org.princegram.fakeGifts", qos: .utility)
     /// Queue only.
     private var entries: [PeerId: AccountEntry] = [:]
 

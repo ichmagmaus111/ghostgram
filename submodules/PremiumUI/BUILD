@@ -61,7 +61,7 @@ swift_library(
         ":PremiumUIBundle",
     ],
     deps = [
-        "//Ghostgram/GGCore:GGCore", # GHOST: подписи вместо покупки Premium
+        "//Princegram/GGCore:GGCore", # GHOST: подписи вместо покупки Premium
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/Display:Display",

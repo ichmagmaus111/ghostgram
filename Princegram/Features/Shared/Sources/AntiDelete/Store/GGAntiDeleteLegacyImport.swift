@@ -6,7 +6,7 @@ import GGCore
 
 /// One-time import of what the old Ghostgram kept (same bundle id, so its files are in place),
 /// per account, off the main thread:
-/// - an archived deletion becomes the Ghostgram attribute of the very message it describes
+/// - an archived deletion becomes the Princegram attribute of the very message it describes
 ///   (same chat, id, date and text) — never of another account's message with the same id;
 ///   without such a message it becomes an archive entry of a chat this account knows;
 /// - previous versions, local edits, bookmarks go to their messages (replaced reactions are not
@@ -14,7 +14,7 @@ import GGCore
 /// The plain-text files (secret chat content included) are deleted once every account imported
 /// them: from then on everything lives in the encrypted database of its account.
 public enum GGAntiDeleteLegacyImport {
-    private static let stashName = "ghostgram_antidelete_legacy.bin"
+    private static let stashName = "princegram_antidelete_legacy.bin"
     private static let chunkSize = 300
 
     private struct Sources {

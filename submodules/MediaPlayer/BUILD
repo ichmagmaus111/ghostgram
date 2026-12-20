@@ -9,7 +9,7 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: playback equalizer instances (W3-1)
-        "//Ghostgram/Features/Voice:UniversalMediaPlayerSources",
+        "//Princegram/Features/Voice:UniversalMediaPlayerSources",
     ],
     copts = [
         "-warnings-as-errors",
@@ -29,7 +29,7 @@ swift_library(
         "//submodules/ManagedFile",
         "//submodules/HLSPlayback:HLSPlayback",
         # GHOST: playback equalizer DSP (W3-1)
-        "//Ghostgram/Features/Voice:GGVoiceDSP",
+        "//Princegram/Features/Voice:GGVoiceDSP",
         "//submodules/AudioFeatureExtraction",
     ],
     visibility = [

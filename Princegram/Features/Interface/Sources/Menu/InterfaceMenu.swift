@@ -272,7 +272,7 @@ enum InterfaceMenu {
             return GGIconsPreviewView(frame: CGRect())
         }))))
 
-        // No «Иконка приложения» row: Ghostgram ships one app icon, the ghost (the duck was removed by
+        // No «Иконка приложения» row: Princegram ships one app icon, the ghost (the duck was removed by
         // the owner, 2026-10-28), so there is nothing to choose.
         GGMenuRegistry.register(GGMenuRow(id: "interface.iconPacks", section: main, order: 200, title: { GGStrings.Interface.IconPacks.title }, subtitle: { GGStrings.Interface.Menu.iconPacksInfo }, icon: .bundle("Chat/Context Menu/Apps"), kind: .action({ menu in
             menu.push(GGIconPackScreens.makeListScreen(context: menu.context))

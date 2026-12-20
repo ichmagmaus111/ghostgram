@@ -36,7 +36,7 @@ final class GGChatExportJob {
     let id: String
     let directory: URL
     let context: AccountContext
-    private let queue = Queue(name: "org.ghostgram.chatExport", qos: .utility)
+    private let queue = Queue(name: "org.princegram.chatExport", qos: .utility)
     private let environment: GGChatExportEnvironment
     private let format: GGChatExportFormat
     private let progressPromise: ValuePromise<GGChatExportProgress>

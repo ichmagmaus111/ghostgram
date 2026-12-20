@@ -1,4 +1,4 @@
-// Compiled into AvatarNode (filegroup //Ghostgram/Features/Interface:AvatarNodePointSources).
+// Compiled into AvatarNode (filegroup //Princegram/Features/Interface:AvatarNodePointSources).
 // Owner: W2-5 (square avatars). One shape for every avatar the app draws: the clip style is
 // resolved once where an avatar is set, the rounded-rect radius comes from one function.
 

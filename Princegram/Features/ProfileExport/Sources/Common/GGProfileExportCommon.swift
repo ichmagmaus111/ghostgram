@@ -1,4 +1,5 @@
 import Foundation
+import GGCore
 import os
 import UIKit
 import SwiftSignalKit
@@ -32,22 +33,22 @@ final class GGProfileExportLock {
 
 /// Where this feature keeps its own files.
 enum GGProfileExportPaths {
-    /// `Library/Caches/ghostgram/<name>`: data that can always be fetched again (badge table,
+    /// `Library/Caches/princegram/<name>`: data that can always be fetched again (badge table,
     /// badge pictures). Never backed up; the system may purge it.
     static func cachesDirectory(_ name: String) -> URL? {
         guard let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
             return nil
         }
-        return base.appendingPathComponent("ghostgram", isDirectory: true).appendingPathComponent(name, isDirectory: true)
+        return GGStorage.directoryURL(in: base).appendingPathComponent(name, isDirectory: true)
     }
 
-    /// `Library/Application Support/ghostgram/<name>`: work that must survive a relaunch (export jobs).
+    /// `Library/Application Support/princegram/<name>`: work that must survive a relaunch (export jobs).
     /// Excluded from backup.
     static func supportDirectory(_ name: String) -> URL? {
         guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             return nil
         }
-        return base.appendingPathComponent("ghostgram", isDirectory: true).appendingPathComponent(name, isDirectory: true)
+        return GGStorage.directoryURL(in: base).appendingPathComponent(name, isDirectory: true)
     }
 
     @discardableResult

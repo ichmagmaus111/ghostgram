@@ -209,7 +209,7 @@ public final class GGGhostPresence {
         return self.state.with { $0[account]?.isOnline ?? false }
     }
 
-    /// When Ghostgram last stopped showing the account online in this launch (unix time), nil if it did not.
+    /// When Princegram last stopped showing the account online in this launch (unix time), nil if it did not.
     public func lastOnlineSent(account: GGAccountID) -> Double? {
         let value = self.state.with { $0[account]?.lastOnlineAt ?? 0.0 }
         return value > 0.0 ? value : nil

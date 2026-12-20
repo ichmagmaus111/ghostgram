@@ -9,7 +9,7 @@ NS_ASSUME_NONNULL_BEGIN
 typedef CVPixelBufferRef _Nullable (^GGCallFrameProcessorBlock)(CVPixelBufferRef pixelBuffer, BOOL isFrontCamera, int rotation);
 
 /// The one hook tgcalls knows about: the camera capturer hands every frame to the processor that
-/// Ghostgram installs (call masks). Depends on Foundation and CoreVideo only, so TgVoipWebrtc can
+/// Princegram installs (call masks). Depends on Foundation and CoreVideo only, so TgVoipWebrtc can
 /// link it without seeing Swift or the camera modules.
 @interface GGCallFrameBridge : NSObject
 

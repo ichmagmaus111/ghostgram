@@ -200,11 +200,11 @@ enum InterfaceSettings {
 
     // MARK: Badge under the cutout (app_icons_badges, SG-I2)
 
-    /// On by default, as in the old client: the Ghostgram badge takes the place of Telegram's,
+    /// On by default, as in the old client: the Princegram badge takes the place of Telegram's,
     /// which is never shown (`GGIslandBadge`).
     static let islandBadge = GGSetting<Bool>("interface.islandBadge.enabled", default: true)
-    /// "ghostgram" (bundled) or the id of a studio badge.
-    static let islandBadgeSelection = GGSetting<String>("interface.islandBadge.selection", default: "ghostgram")
+    /// "princegram" (bundled) or the id of a studio badge.
+    static let islandBadgeSelection = GGSetting<String>("interface.islandBadge.selection", default: "princegram")
 
     // MARK: Telegram's Settings tab (settings_structure)
 

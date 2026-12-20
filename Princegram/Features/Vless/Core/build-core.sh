@@ -3,12 +3,12 @@
 # the app never links against: GGVless opens it with dlopen when the user switches the VPN on, so
 # the Go runtime inside it does not start for anyone else.
 #
-#   Ghostgram/Features/Vless/Core/build-core.sh              # device slice
-#   Ghostgram/Features/Vless/Core/build-core.sh --simulator  # device + simulator slices
-#   Ghostgram/Features/Vless/Core/build-core.sh --force      # rebuild even if up to date
+#   Princegram/Features/Vless/Core/build-core.sh              # device slice
+#   Princegram/Features/Vless/Core/build-core.sh --simulator  # device + simulator slices
+#   Princegram/Features/Vless/Core/build-core.sh --force      # rebuild even if up to date
 #
 # Outputs (gitignored): build/<slice>/GGXrayCore.framework.zip, slice = ios_arm64 | ios_sim_arm64.
-# The Bazel post-processor //Ghostgram/Features/Vless:EmbedXrayCore copies the matching slice into
+# The Bazel post-processor //Princegram/Features/Vless:EmbedXrayCore copies the matching slice into
 # Telegram.app/Frameworks before signing. Without the outputs the app builds and the VPN screen
 # says that the core is not bundled.
 #
@@ -23,7 +23,7 @@ readonly GO_DIR="$HERE/go"
 readonly OUT_ROOT="$HERE/build"
 readonly NAME="GGXrayCore"
 readonly MIN_IOS="15.0"
-readonly BUNDLE_ID="org.ghostgram.app.GGXrayCore"
+readonly BUNDLE_ID="org.princegram.app.GGXrayCore"
 
 # Temporary directories of every slice, removed however the script ends.
 WORK_DIRS=()

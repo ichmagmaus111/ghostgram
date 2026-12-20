@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of generate.py and check.py on small fixture trees.
 
-    python3 Ghostgram/Strings/tests/test_tools.py
+    python3 Princegram/Strings/tests/test_tools.py
 """
 
 import json
@@ -20,7 +20,7 @@ import strings_model  # noqa: E402
 
 
 class Fixture:
-    """Ghostgram/{Strings,GGCore/Sources/Strings/Generated,Code} in a temporary directory."""
+    """Princegram/{Strings,GGCore/Sources/Strings/Generated,Code} in a temporary directory."""
 
     def __init__(self):
         self.base = tempfile.mkdtemp(prefix="gg-strings-")

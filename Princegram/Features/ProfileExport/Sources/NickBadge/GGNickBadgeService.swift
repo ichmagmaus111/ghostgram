@@ -55,7 +55,7 @@ final class GGNickBadgeService {
         let body: Data
     }
 
-    private let queue = Queue(name: "org.ghostgram.nickBadge", qos: .utility)
+    private let queue = Queue(name: "org.princegram.nickBadge", qos: .utility)
     private let lock = GGProfileExportLock()
     private var table = GGNickBadgeTable.empty
 

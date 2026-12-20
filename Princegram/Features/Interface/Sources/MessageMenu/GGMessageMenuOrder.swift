@@ -13,7 +13,7 @@ import GGSettingsUI
 import GGFeaturesShared
 
 /// «Пункты меню» of the message menu (OWN1108-B item 12): every item of the long-press menu of a message
-/// — Telegram's and Ghostgram's — in a list ordered by its grip ≡, with show / hide for the ones that can
+/// — Telegram's and Princegram's — in a list ordered by its grip ≡, with show / hide for the ones that can
 /// be hidden. The screen lives here because this zone owns the reorderable list; the hiding itself stays
 /// GGMessages' filter (`GGMessageMenuCustomization`), this file only orders.
 ///
@@ -45,7 +45,7 @@ struct GGMessageMenuCatalogItem {
 }
 
 enum GGMessageMenuOrder {
-    /// Telegram's order, Ghostgram's items where they appear by default (top ones first, bottom ones last).
+    /// Telegram's order, Princegram's items where they appear by default (top ones first, bottom ones last).
     static let catalog: [GGMessageMenuCatalogItem] = [
         GGMessageMenuCatalogItem(id: "gg.read", title: { _ in GGStrings.GhostMode.Action.read }),
         GGMessageMenuCatalogItem(id: "gg.markOpened", title: { _ in GGStrings.Restrictions.KeptMedia.markOpened }),
@@ -176,7 +176,7 @@ enum GGMessageMenuOrder {
                 ids.append(nil)
                 continue
             }
-            // Ghostgram's own items carry their id; Telegram's are known by their text.
+            // Princegram's own items carry their id; Telegram's are known by their text.
             if let ownId = action.id?.base as? String, rank[ownId] != nil {
                 ids.append(ownId)
             } else {

@@ -2490,7 +2490,7 @@ private final class GiftViewSheetContent: CombinedComponent {
             let sourceView = rightItemView.menuSourceView
             
             guard let arguments = self.subject.arguments else {
-                // GHOST: a gift without arguments: «…» holds only Ghostgram items (GGGiftViewHooks.menuItems)
+                // GHOST: a gift without arguments: «…» holds only Princegram items (GGGiftViewHooks.menuItems)
                 let ggItems = ggGiftViewMenuItems(context: self.context, subject: self.subject, controller: controller)
                 if !ggItems.isEmpty { controller.presentInGlobalOverlay(makeContextController(presentationData: self.context.sharedContext.currentPresentationData.with { $0 }, source: .reference(GiftViewContextReferenceContentSource(controller: controller, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(ggItems))), gesture: nil)) }
                 return
@@ -2511,7 +2511,7 @@ private final class GiftViewSheetContent: CombinedComponent {
                         }))
                     )
                 }
-                items.append(contentsOf: ggGiftViewMenuItems(context: self.context, subject: self.subject, controller: controller)) // GHOST: Ghostgram items (GGGiftViewHooks.menuItems)
+                items.append(contentsOf: ggGiftViewMenuItems(context: self.context, subject: self.subject, controller: controller)) // GHOST: Princegram items (GGGiftViewHooks.menuItems)
                 if !items.isEmpty {
                     let contextController = makeContextController(presentationData: presentationData, source: .reference(GiftViewContextReferenceContentSource(controller: controller, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), gesture: nil)
                     controller.presentInGlobalOverlay(contextController)
@@ -2676,7 +2676,7 @@ private final class GiftViewSheetContent: CombinedComponent {
                     })))
                 }
                 
-                items.append(contentsOf: ggGiftViewMenuItems(context: self.context, subject: self.subject, controller: controller)) // GHOST: Ghostgram items (GGGiftViewHooks.menuItems)
+                items.append(contentsOf: ggGiftViewMenuItems(context: self.context, subject: self.subject, controller: controller)) // GHOST: Princegram items (GGGiftViewHooks.menuItems)
                 let contextController = makeContextController(presentationData: presentationData, source: .reference(GiftViewContextReferenceContentSource(controller: controller, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), gesture: nil)
                 controller.presentInGlobalOverlay(contextController)
             })
@@ -6604,7 +6604,7 @@ private final class GiftViewSheetContent: CombinedComponent {
             ))
             
             var rightControlItems: [GlassControlGroupComponent.Item] = []
-            if (uniqueGift != nil || ggGiftViewHasMenu(context: component.context, subject: state.subject)) && !showWearPreview && !isDismantled { // GHOST: «…» also for plain gifts with Ghostgram items (GGGiftViewHooks.menuItems)
+            if (uniqueGift != nil || ggGiftViewHasMenu(context: component.context, subject: state.subject)) && !showWearPreview && !isDismantled { // GHOST: «…» also for plain gifts with Princegram items (GGGiftViewHooks.menuItems)
                 if let _ = component.subject.arguments?.canCraftDate {
                     rightControlItems.append(GlassControlGroupComponent.Item(
                         id: AnyHashable("craft"),
@@ -6629,7 +6629,7 @@ private final class GiftViewSheetContent: CombinedComponent {
                     }
                 ))
             }
-            if uniqueGift == nil && !showUpgradePreview && state.canDeleteGift && !rightControlItems.contains(where: { $0.id == AnyHashable("more") }) { // GHOST: one «…» when Ghostgram items already added it
+            if uniqueGift == nil && !showUpgradePreview && state.canDeleteGift && !rightControlItems.contains(where: { $0.id == AnyHashable("more") }) { // GHOST: one «…» when Princegram items already added it
                 rightControlItems.append(GlassControlGroupComponent.Item(
                     id: AnyHashable("more"),
                     content: .animation("anim_morewide"),

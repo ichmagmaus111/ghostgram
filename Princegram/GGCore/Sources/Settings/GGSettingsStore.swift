@@ -5,9 +5,9 @@ import SwiftSignalKit
 ///
 /// | scope    | file                                              | who reads                 |
 /// |----------|---------------------------------------------------|---------------------------|
-/// | global   | `<appGroup>/ghostgram/settings/global.json`        | the app                   |
-/// | appGroup | `<appGroup>/ghostgram/settings/shared.json`        | the app and extensions    |
-/// | account  | `<account.basePath>/ghostgram/settings.json`       | the app; NSE for its push |
+/// | global   | `<appGroup>/princegram/settings/global.json`        | the app                   |
+/// | appGroup | `<appGroup>/princegram/settings/shared.json`        | the app and extensions    |
+/// | account  | `<account.basePath>/princegram/settings.json`       | the app; NSE for its push |
 ///
 /// Format: `{"version": 1, "values": {"<key>": <JSON>}}`. Keys this build does not know are kept
 /// when the file is rewritten; values equal to the default are not written. Writes happen on the
@@ -33,7 +33,7 @@ public final class GGSettingsStore {
     private var reportedExtensionReads = Set<String>()
     #endif
 
-    private let ioQueue = DispatchQueue(label: "org.ghostgram.settings", qos: .utility)
+    private let ioQueue = DispatchQueue(label: "org.princegram.settings", qos: .utility)
     private let revisionCell = GGValueCell<UInt64>(0)
 
     private init() {
@@ -205,7 +205,7 @@ public final class GGSettingsStore {
     // MARK: - Export / import / reset
 
     /// All registered settings without `.noExport`, plus the account settings of `accounts`.
-    /// `{"format": "ghostgram.settings", "version": 1, "global": {...}, "appGroup": {...},
+    /// `{"format": "princegram.settings", "version": 1, "global": {...}, "appGroup": {...},
     ///   "accounts": {"<account id>": {...}}}`
     public func exportData(accounts: [GGAccountID]) -> Data {
         let (descriptors, registered) = self.lock.withLock { () -> ([GGAnySettingDescriptor], Set<GGAccountID>) in
@@ -252,7 +252,7 @@ public final class GGSettingsStore {
         guard let object = (try? JSONSerialization.jsonObject(with: data, options: [])) as? [String: Any] else {
             throw GGSettingsImportError.invalidFormat
         }
-        guard let format = object["format"] as? String, format == GGSettingsStore.exportFormat else {
+        guard let format = object["format"] as? String, (format == GGSettingsStore.exportFormat || format == GGSettingsStore.previousExportFormat) else {
             throw GGSettingsImportError.invalidFormat
         }
         guard let version = object["version"] as? Int, version >= 1 else {
@@ -370,11 +370,13 @@ public final class GGSettingsStore {
 
     // MARK: - Internal: registry
 
-    static let exportFormat = "ghostgram.settings"
+    static let exportFormat = "princegram.settings"
+    /// Format name written by the builds before the rename; still accepted on import.
+    static let previousExportFormat = "ghostgram.settings"
     static let exportVersion = 1
 
     static func accountFilePath(basePath: String) -> String {
-        let directory = (basePath as NSString).appendingPathComponent("ghostgram")
+        let directory = GGStorage.directory(in: basePath)
         return (directory as NSString).appendingPathComponent("settings.json")
     }
 
@@ -636,7 +638,7 @@ public final class GGSettingsStore {
         }
     }
 
-    /// `<account.basePath>/ghostgram`, the directory of the account's settings file, while the
+    /// `<account.basePath>/princegram`, the directory of the account's settings file, while the
     /// account is registered.
     func accountDirectory(_ account: GGAccountID) -> String? {
         return self.lock.withLock { () -> String? in
@@ -929,7 +931,7 @@ public enum GGSettingsImportError: Error, Equatable {
     case invalidFormat
     case unsupportedVersion(Int)
 
-    /// Text for the alert, in the current Ghostgram language.
+    /// Text for the alert, in the current Princegram language.
     public var localizedText: String {
         switch self {
         case .invalidFormat:

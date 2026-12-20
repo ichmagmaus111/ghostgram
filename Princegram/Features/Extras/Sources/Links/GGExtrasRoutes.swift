@@ -5,13 +5,13 @@ import GGCore
 import GGHooks
 
 /// Shortcut links (Swiftgram's `tg://sg/…` routes, the ones a user has a use for):
-/// `ghostgram://contacts` (also `gg://contacts`) opens the contacts, `ghostgram://ios_settings` the
-/// app's page in the iOS Settings. Handy for Shortcuts and widgets. `ghostgram://settings` (the menu)
+/// `princegram://contacts` (also `gg://contacts`) opens the contacts, `princegram://ios_settings` the
+/// app's page in the iOS Settings. Handy for Shortcuts and widgets. `princegram://settings` (the menu)
 /// is GGSettingsUI's own.
 enum GGExtrasRoutes {
     static func register() {
         GGLifecycleHooks.openURL.register({ url, context, _ in
-            guard let scheme = url.scheme?.lowercased(), scheme == "ghostgram" || scheme == "gg" else {
+            guard let scheme = url.scheme?.lowercased(), scheme == "princegram" || scheme == "gg" else {
                 return false
             }
             switch url.host?.lowercased() ?? "" {

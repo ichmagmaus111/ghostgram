@@ -2,7 +2,7 @@ import Foundation
 import CoreImage
 
 // The catalog of studio layers ("filter" effects): 105 ids in 9 categories, the same ids older
-// Ghostgram versions wrote into masks, so their `.ggmask` files and catalog masks keep working.
+// Princegram versions wrote into masks, so their `.ggmask` files and catalog masks keep working.
 // One descriptor = parameters (kind, range, default), cost in budget units (1 unit ≈ 0.25 ms of a
 // 720p frame on an A13), what it needs from Vision, how the governor simplifies it, and the render.
 

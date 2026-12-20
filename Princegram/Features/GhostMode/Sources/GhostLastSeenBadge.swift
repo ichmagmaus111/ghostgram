@@ -15,7 +15,7 @@ import GGFeaturesShared
 /// mode and «Не показывать онлайн» are on. A tap tells when other people last saw the account online —
 /// what they see while ghost mode hides it. The source is the server (the account's own `was_online`,
 /// asked once per tap: the client keeps no presence of its own); if it does not answer, the moment
-/// Ghostgram last stopped showing the account online in this launch.
+/// Princegram last stopped showing the account online in this launch.
 enum GGGhostLastSeenBadge {
     private static var refreshDisposables: [GGAccountID: Disposable] = [:]
 

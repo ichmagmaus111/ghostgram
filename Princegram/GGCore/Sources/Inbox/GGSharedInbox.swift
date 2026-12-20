@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 /// An append-only inbox in the App Group: an extension appends records, the app drains them.
-/// File: `<appGroup>/ghostgram/inbox/<name>`. Each record is a 4-byte big-endian length and the
+/// File: `<appGroup>/princegram/inbox/<name>`. Each record is a 4-byte big-endian length and the
 /// bytes. Both sides hold `flock(LOCK_EX)` on the file, so an append and a drain never interleave.
 /// The file is capped (8 MB by default): when the app does not drain for a long time, new records
 /// are dropped instead of growing the container without bound.
@@ -20,7 +20,7 @@ public final class GGSharedInbox {
         self.init(name: name, directoryPath: nil, maximumSize: GGSharedInbox.defaultMaximumSize)
     }
 
-    /// `directoryPath` nil: `<appGroup>/ghostgram/inbox` of the bootstrapped environment.
+    /// `directoryPath` nil: `<appGroup>/princegram/inbox` of the bootstrapped environment.
     init(name: String, directoryPath: String?, maximumSize: Int) {
         assert(GGSharedInbox.isValidName(name), "Invalid inbox name \(name)")
         self.name = name

@@ -1,4 +1,4 @@
-// Compiled into TabBarComponent (filegroup //Ghostgram/Features/Interface:TabBarComponentPointSources),
+// Compiled into TabBarComponent (filegroup //Princegram/Features/Interface:TabBarComponentPointSources),
 // used by TabBarComponent and TabBarUI. Owner: W2-5 (tab bar organizer, labels, wide bar, height).
 // One style snapshot per layout of the bar; no reads per item.
 

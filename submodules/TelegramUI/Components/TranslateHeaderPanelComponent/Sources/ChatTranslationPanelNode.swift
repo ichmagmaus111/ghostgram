@@ -21,7 +21,7 @@ import ComponentDisplayAdapters
 import LocalMediaResources
 import AppBundle
 import TranslationLanguagesContextMenuContent
-import GGFeaturesShared // GHOST: Ghostgram translation settings (W2-3)
+import GGFeaturesShared // GHOST: Princegram translation settings (W2-3)
 
 final class ChatTranslationPanelNode: ASDisplayNode {
     private let context: AccountContext

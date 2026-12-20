@@ -1,4 +1,4 @@
-// Compiled into ChatMessageItemImpl (filegroup //Ghostgram/Features/Appearance:ChatMessageItemImplSources,
+// Compiled into ChatMessageItemImpl (filegroup //Princegram/Features/Appearance:ChatMessageItemImplSources,
 // owner W2-4). «Сеть человека в чате» (appearance.messages.authorOnline): an online dot on the avatar
 // next to a group member's messages.
 //

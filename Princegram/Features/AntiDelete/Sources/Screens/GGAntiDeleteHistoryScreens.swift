@@ -303,7 +303,7 @@ private func ggExportHistory(context: AccountContext, controller: ViewController
         guard let data else {
             return nil
         }
-        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("ghostgram-history-\(Int(Date().timeIntervalSince1970)).json")
+        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("princegram-history-\(Int(Date().timeIntervalSince1970)).json")
         do {
             try data.write(to: url, options: [.atomic, .completeFileProtection])
             return url

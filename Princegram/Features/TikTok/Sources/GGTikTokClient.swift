@@ -73,7 +73,7 @@ final class GGTikTokClient: NSObject, URLSessionDataDelegate, URLSessionDownload
     private init(proxy: GGProxy?) {
         self.delegateQueue = OperationQueue()
         self.delegateQueue.maxConcurrentOperationCount = 1
-        self.delegateQueue.name = "org.ghostgram.tikTok.network"
+        self.delegateQueue.name = "org.princegram.tikTok.network"
         super.init()
 
         let configuration = URLSessionConfiguration.ephemeral

@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // What leaves the device about the user's own activity: online status, "typing",
 // read receipts (messages, threads, stories), consumption of media content.
 

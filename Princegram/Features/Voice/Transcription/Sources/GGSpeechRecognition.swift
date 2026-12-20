@@ -168,7 +168,7 @@ enum GGSpeechRecognition {
 /// One recognition of one file with one locale. Everything runs on its own serial queue, including the
 /// recognizer's callbacks; the reader decodes at most one piece ahead of the recognizer.
 private final class GGSpeechPass {
-    private static let queue = DispatchQueue(label: "org.ghostgram.speech", qos: .userInitiated)
+    private static let queue = DispatchQueue(label: "org.princegram.speech", qos: .userInitiated)
 
     private let path: String
     private let locale: Locale

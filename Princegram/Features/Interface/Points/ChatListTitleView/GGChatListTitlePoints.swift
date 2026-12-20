@@ -1,4 +1,4 @@
-// Compiled into ChatListTitleView (filegroup //Ghostgram/Features/Interface:ChatListTitleViewPointSources).
+// Compiled into ChatListTitleView (filegroup //Princegram/Features/Interface:ChatListTitleViewPointSources).
 // Owner: W2-5. The lowest module of the chat list chrome W2-5 owns, so the points here serve the
 // title (connection text), the header component and the chat list search
 // (ChatListUI, ChatListHeaderComponent and StoryPeerListComponent all depend on this module).

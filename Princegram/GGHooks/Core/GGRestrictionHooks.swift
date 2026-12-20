@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // Server-imposed restrictions that features may relax on this device: copy protection,
 // platform restriction texts (bots/channels), the right to write to a chat, the screenshot
 // notice in secret chats. Each predicate is answered once at the source, so every screen that

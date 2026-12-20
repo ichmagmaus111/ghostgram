@@ -5,8 +5,8 @@
 #   3. no binary other than the core carries Go runtime or bridge symbols (nothing linked it statically).
 # If all three hold, the only way the runtime gets into the process is GGVless's dlopen.
 #
-#   Ghostgram/Features/Vless/Core/verify-core.sh bazel-bin/Telegram/Telegram.ipa
-#   Ghostgram/Features/Vless/Core/verify-core.sh path/to/Telegram.app
+#   Princegram/Features/Vless/Core/verify-core.sh bazel-bin/Telegram/Telegram.ipa
+#   Princegram/Features/Vless/Core/verify-core.sh path/to/Telegram.app
 
 set -euo pipefail
 

@@ -2,7 +2,7 @@ import Foundation
 import CoreMedia
 import GGVoiceDSP
 
-// Compiled into UniversalMediaPlayer (filegroup //Ghostgram/Features/Voice:UniversalMediaPlayerSources),
+// Compiled into UniversalMediaPlayer (filegroup //Princegram/Features/Voice:UniversalMediaPlayerSources),
 // owner W3-1. The parameters are published by GGVoice (`GGAudioEqualizerSetParameters`); the players
 // only own their instances. No C type leaks into UniversalMediaPlayer's public API.
 

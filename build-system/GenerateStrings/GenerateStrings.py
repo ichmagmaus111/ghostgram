@@ -446,7 +446,7 @@ static NSString * _Nonnull getPluralizationSuffix(uint32_t lc, int32_t value) {
 }
 
 
-// GHOST: client branding. «Telegram» is replaced by the app's display name (Ghostgram) only in
+// GHOST: client branding. «Telegram» is replaced by the app's display name (Princegram) only in
 // strings where it means this app on this device: permission texts, passcode, local cache, calls,
 // the intro, update and widget texts. Where it means the service, the company, servers, accounts,
 // products (Premium, Stars, Passport, Business) or legal text, it stays. Keyed, so it works for the

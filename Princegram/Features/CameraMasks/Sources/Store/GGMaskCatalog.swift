@@ -34,7 +34,7 @@ private struct GGMaskCatalogFile: Codable {
     let masks: [GGMaskCatalogEntry]
 }
 
-/// The catalog of masks on Ghostgram's server and the cache of downloaded masks.
+/// The catalog of masks on Princegram's server and the cache of downloaded masks.
 ///
 /// - Only `GGNetwork`: an ephemeral session, the user's SOCKS5 proxy, nothing about the user in the
 ///   request, nothing sent while an MTProxy / WEB proxy is on.
@@ -42,7 +42,7 @@ private struct GGMaskCatalogFile: Codable {
 ///   assets come only from the catalog's own host and are checked against the hashes it lists.
 /// - Conditional GET (ETag), at most every 6 h, and only while masks are in use; the screens ask for
 ///   it, nothing polls.
-/// - Everything lives in Caches (`ghostgram/masks/`), never in UserDefaults or Documents, with a
+/// - Everything lives in Caches (`princegram/masks/`), never in UserDefaults or Documents, with a
 ///   size limit (least recently used masks go first).
 /// - A mask that failed to download is not retried until it is picked again.
 final class GGMaskCatalog {
@@ -57,7 +57,7 @@ final class GGMaskCatalog {
     static let refreshInterval: Double = 6.0 * 60.0 * 60.0
     static let minimumCacheLimitMB = 50
 
-    private let queue = Queue(name: "org.ghostgram.masks.catalog")
+    private let queue = Queue(name: "org.princegram.masks.catalog")
     private let entriesPromise = ValuePromise<[GGMaskCatalogEntry]>([], ignoreRepeated: true)
     private var entriesValue: [GGMaskCatalogEntry] = []
     private var didLoadCache = false
@@ -68,7 +68,7 @@ final class GGMaskCatalog {
 
     var root: URL {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        return base.appendingPathComponent("ghostgram/masks", isDirectory: true)
+        return GGStorage.directoryURL(in: base).appendingPathComponent("masks", isDirectory: true)
     }
 
     private var catalogFile: URL {

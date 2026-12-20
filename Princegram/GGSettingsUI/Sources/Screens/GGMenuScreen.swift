@@ -106,9 +106,9 @@ final class GGMenuScreenArguments {
 
 /// The project's public chats: shown on the root and in «О приложении».
 let ggMenuLinks: [(id: String, url: String, username: String, icon: GGMenuIcon)] = [
-    (id: "channel", url: "https://t.me/ghostgrama", username: "@ghostgrama", icon: .bundle("Chat/Context Menu/Channels")),
-    (id: "chat", url: "https://t.me/ghostgramchat", username: "@ghostgramchat", icon: .bundle("Chat/Context Menu/Groups")),
-    (id: "forum", url: "https://t.me/ghostgramforum", username: "@ghostgramforum", icon: .bundle("Chat/Context Menu/Replies"))
+    (id: "channel", url: "https://t.me/princegrama", username: "@princegrama", icon: .bundle("Chat/Context Menu/Channels")),
+    (id: "chat", url: "https://t.me/princegramchat", username: "@princegramchat", icon: .bundle("Chat/Context Menu/Groups")),
+    (id: "forum", url: "https://t.me/princegramforum", username: "@princegramforum", icon: .bundle("Chat/Context Menu/Replies"))
 ]
 
 func ggMenuLinkTitle(_ id: String) -> String {
@@ -122,7 +122,7 @@ func ggMenuLinkTitle(_ id: String) -> String {
     }
 }
 
-/// Root of the Ghostgram menu.
+/// Root of the Princegram menu.
 public func ggMakeSettingsController(context: AccountContext) -> ViewController {
     return ggMakeGeneratedMenuScreen(context: context, screen: .root, tabDescriptor: nil, focusRowId: nil)
 }

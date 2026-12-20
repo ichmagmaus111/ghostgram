@@ -263,7 +263,7 @@ enum InterfaceMigrations {
         // Telegram 13's chat bars) into centres in the free area (GGQuickButtonsLayout), so on any
         // phone the buttons land proportionally where they stood.
         GGMigrations.registerGlobal(id: "interface.bindButtons.positions.v1") { legacy in
-            let key = "ghostgram.bindButtons.positions.v1"
+            let key = "princegram.bindButtons.positions.v1"
             guard let data = legacy.data(key) else {
                 return
             }
@@ -326,7 +326,7 @@ enum InterfaceMigrations {
         GGMigrations.registerGlobal(id: "interface.islandBadge.v1") { legacy in
             // The old client registered both keys as defaults: only the one the user changed is stored,
             // so each is carried over on its own (the old badge was on by default, like this one).
-            // A bundled old badge is not kept (only Ghostgram's own ghost is, owner 2026-10-28).
+            // A bundled old badge is not kept (only Princegram's own ghost is, owner 2026-10-28).
             if let show = legacy.bool("showCustomAppBadge") {
                 InterfaceSettings.islandBadge.set(show)
             }

@@ -8,7 +8,7 @@ import Vision
 import VideoToolbox
 import TelegramCore
 import Camera
-// GHOST: Ghostgram round video settings and frame processor (masks)
+// GHOST: Princegram round video settings and frame processor (masks)
 import GGCameraPipeline
 
 final class CameraOutput: NSObject {
@@ -698,7 +698,7 @@ extension CameraOutput: AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureA
         guard CMSampleBufferDataIsReady(sampleBuffer) else {
             return
         }
-        // GHOST: Ghostgram frame processor (masks): once per frame of the visible camera, before both
+        // GHOST: Princegram frame processor (masks): once per frame of the visible camera, before both
         // the recorder and the preview see it
         let sampleBuffer = self.ggProcessedSampleBuffer(sampleBuffer, connection: connection)
                         
@@ -722,7 +722,7 @@ extension CameraOutput: AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureA
     }
 }
 
-// GHOST: Ghostgram round video settings and frame processor
+// GHOST: Princegram round video settings and frame processor
 extension CameraOutput {
     private func ggStabilizationMode(connection: AVCaptureConnection) -> AVCaptureVideoStabilizationMode {
         guard self.isVideoMessage else {

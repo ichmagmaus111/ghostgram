@@ -1353,7 +1353,7 @@ public class Account {
     public let hiddenStorySubscriptionsContext: StorySubscriptionsContext?
     
     public init(accountManager: AccountManager<TelegramAccountManagerTypes>, id: AccountRecordId, basePath: String, testingEnvironment: Bool, postbox: Postbox, network: Network, networkArguments: NetworkInitializationArguments, peerId: PeerId, auxiliaryMethods: AccountAuxiliaryMethods, supplementary: Bool, isSupportUser: Bool, useLeanSyncCore: Bool = false) {
-        // GHOST: load the account's Ghostgram settings before its managers start (GGAccountHooks.accountWillStart)
+        // GHOST: load the account's Princegram settings before its managers start (GGAccountHooks.accountWillStart)
         ggAccountWillStart(id: id, basePath: basePath, peerId: peerId, supplementary: supplementary, postbox: postbox, network: network)
         self.accountManager = accountManager
         self.id = id
@@ -1933,7 +1933,7 @@ public func standaloneStateManager(
                             return .single(nil)
                         case let authorizedState as AuthorizedAccountState:
                             Logger.shared.log("StandaloneStateManager", "state is valid")
-                            // GHOST: load the account's Ghostgram settings in the extension, before its network starts (GGAccountHooks)
+                            // GHOST: load the account's Princegram settings in the extension, before its network starts (GGAccountHooks)
                             ggStandaloneAccountWillStart(id: id, basePath: path, peerId: authorizedState.peerId)
                             
                             return postbox.transaction { transaction -> String? in

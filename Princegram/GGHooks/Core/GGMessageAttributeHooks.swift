@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // Features declare their own Postbox-coded types (message attributes: deleted, versions,
 // local edit, bookmark, previous reactions…) in the same place TelegramCore declares its own,
 // before any Postbox opens — in the app and in every extension.

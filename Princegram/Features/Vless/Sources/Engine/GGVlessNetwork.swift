@@ -129,7 +129,7 @@ enum GGVlessSubscriptionFetcher {
             }
             let session = URLSession(configuration: configuration)
             var request = URLRequest(url: url)
-            request.setValue("Ghostgram/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
+            request.setValue("Princegram/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
             request.setValue("*/*", forHTTPHeaderField: "Accept")
             if GGVlessSettings.sendHwid.value {
                 request.setValue(GGVlessSettings.installationId(), forHTTPHeaderField: "x-hwid")

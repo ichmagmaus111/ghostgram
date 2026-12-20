@@ -192,7 +192,7 @@ class DefaultIntentHandler: INExtension, INSendMessageIntentHandling, INSearchFo
         }
         
         self.appGroupUrl = environment.appGroupUrl
-        ggSiriIntentsDidStart(appGroupPath: environment.appGroupUrl.path) // GHOST: Ghostgram core and the shared part of the features (ghost mode for Siri reads), before any account opens
+        ggSiriIntentsDidStart(appGroupPath: environment.appGroupUrl.path) // GHOST: Princegram core and the shared part of the features (ghost mode for Siri reads), before any account opens
         
         let rootPath = environment.rootPath
         self.rootPath = rootPath

@@ -90,7 +90,7 @@ extension GGMenuTabID {
     // More
     public static let moreVpn = GGMenuTabID("more.vpn")
     public static let moreFakeGifts = GGMenuTabID("more.fakeGifts")
-    public static let moreGhostgramSettings = GGMenuTabID("more.ghostgramSettings")
+    public static let morePrincegramSettings = GGMenuTabID("more.princegramSettings")
     public static let moreAbout = GGMenuTabID("more.about")
 }
 
@@ -107,9 +107,9 @@ extension GGMenuSectionID {
     public static let appearanceTabs = GGMenuSectionID("appearance.tabs")
     public static let securityTabs = GGMenuSectionID("security.tabs")
     public static let moreTabs = GGMenuSectionID("more.tabs")
-    // «Настройки Ghostgram» and «О приложении»
-    public static let ghostgramSettingsLanguage = GGMenuSectionID("more.ghostgramSettings.language")
-    public static let ghostgramSettingsData = GGMenuSectionID("more.ghostgramSettings.data")
+    // «Настройки Princegram» and «О приложении»
+    public static let princegramSettingsLanguage = GGMenuSectionID("more.princegramSettings.language")
+    public static let princegramSettingsData = GGMenuSectionID("more.princegramSettings.data")
     public static let aboutInfo = GGMenuSectionID("more.about.info")
     public static let aboutLinks = GGMenuSectionID("more.about.links")
     public static let aboutLicense = GGMenuSectionID("more.about.license")
@@ -167,7 +167,7 @@ private func ggSkeletonTabs() -> [GGSkeletonTab] {
 
         GGSkeletonTab(id: .moreVpn, section: .moreTabs, order: 100, title: { GGStrings.Menu.Tab.More.vpn }, info: { GGStrings.Menu.Tab.More.vpnInfo }, icon: .bundle("Chat/Context Menu/Globe"), emoji: "🛡"),
         GGSkeletonTab(id: .moreFakeGifts, section: .moreTabs, order: 300, title: { GGStrings.Menu.Tab.More.fakeGifts }, info: { GGStrings.Menu.Tab.More.fakeGiftsInfo }, icon: .bundle("Chat/Context Menu/Gift"), emoji: "🎁"),
-        GGSkeletonTab(id: .moreGhostgramSettings, section: .moreTabs, order: 400, title: { GGStrings.Menu.Tab.More.ghostgramSettings }, info: { GGStrings.Menu.Tab.More.ghostgramSettingsInfo }, icon: .bundle("Chat/Context Menu/Settings"), emoji: "⚙️"),
+        GGSkeletonTab(id: .morePrincegramSettings, section: .moreTabs, order: 400, title: { GGStrings.Menu.Tab.More.princegramSettings }, info: { GGStrings.Menu.Tab.More.princegramSettingsInfo }, icon: .bundle("Chat/Context Menu/Settings"), emoji: "⚙️"),
         GGSkeletonTab(id: .moreAbout, section: .moreTabs, order: 500, title: { GGStrings.Menu.Tab.More.about }, info: { GGStrings.Menu.Tab.More.aboutInfo }, icon: .bundle("Chat/Context Menu/Info"), emoji: "👻")
     ]
 }
@@ -209,9 +209,9 @@ func ggRegisterMenuSkeleton() {
         GGMenuRegistry.register(section: GGMenuSectionDescriptor(id: .main(of: tab.id), screen: .tab(tab.id), order: 200))
     }
 
-    // «Настройки Ghostgram» and «О приложении» carry W1-3's own rows (see GGSettingsDataScreens.swift).
-    GGMenuRegistry.register(section: GGMenuSectionDescriptor(id: .ghostgramSettingsLanguage, screen: .tab(.moreGhostgramSettings), order: 300, header: { GGStrings.Menu.Settings.languageHeader }, footer: { _ in GGStrings.Menu.Settings.languageFooter }))
-    GGMenuRegistry.register(section: GGMenuSectionDescriptor(id: .ghostgramSettingsData, screen: .tab(.moreGhostgramSettings), order: 400, header: { GGStrings.Menu.Settings.dataHeader }, footer: { _ in GGStrings.Menu.Settings.dataFooter }))
+    // «Настройки Princegram» and «О приложении» carry W1-3's own rows (see GGSettingsDataScreens.swift).
+    GGMenuRegistry.register(section: GGMenuSectionDescriptor(id: .princegramSettingsLanguage, screen: .tab(.morePrincegramSettings), order: 300, header: { GGStrings.Menu.Settings.languageHeader }, footer: { _ in GGStrings.Menu.Settings.languageFooter }))
+    GGMenuRegistry.register(section: GGMenuSectionDescriptor(id: .princegramSettingsData, screen: .tab(.morePrincegramSettings), order: 400, header: { GGStrings.Menu.Settings.dataHeader }, footer: { _ in GGStrings.Menu.Settings.dataFooter }))
     GGMenuRegistry.register(section: GGMenuSectionDescriptor(id: .aboutInfo, screen: .tab(.moreAbout), order: 300))
     GGMenuRegistry.register(section: GGMenuSectionDescriptor(id: .aboutLinks, screen: .tab(.moreAbout), order: 400, header: { GGStrings.Menu.Root.links }))
     GGMenuRegistry.register(section: GGMenuSectionDescriptor(id: .aboutLicense, screen: .tab(.moreAbout), order: 500, header: { GGStrings.Menu.About.licenseHeader }, footer: { _ in GGStrings.Menu.About.licenseFooter }))

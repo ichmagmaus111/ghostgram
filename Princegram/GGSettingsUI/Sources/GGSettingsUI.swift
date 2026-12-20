@@ -18,10 +18,10 @@ public enum GGSettingsUI {
         }
         self.isRegistered = true
 
-        // The «Ghostgram» row in Telegram's Settings: a section of its own right after «My Profile»
+        // The «Princegram» row in Telegram's Settings: a section of its own right after «My Profile»
         // (owner, 2026-10-28), the standard 30 pt tile.
         GGSettingsTabHooks.rows.register(GGSettingsTabRow(
-            id: "ghostgram.menu",
+            id: "princegram.menu",
             placement: .ownSectionAfterMyProfile,
             order: 0,
             icon: { _ in
@@ -58,7 +58,7 @@ public final class GGSettingsUIEnvironment {
     public static let shared = GGSettingsUIEnvironment()
 
     /// Telegram's own language screen (`SettingsUI.LocalizationListController`), linked from
-    /// «Настройки Ghostgram › Язык»: Ghostgram's language follows Telegram's by default.
+    /// «Настройки Princegram › Язык»: Princegram's language follows Telegram's by default.
     public var makeTelegramLanguageController: ((AccountContext) -> ViewController)?
 
     private init() {

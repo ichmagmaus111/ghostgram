@@ -693,7 +693,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             self.mainWindow?.presentNative(UIAlertController(title: nil, message: "Error 2", preferredStyle: .alert))
             return true
         }
-        // GHOST: Ghostgram core and feature modules, before the AccountManager and the accounts (FOUNDATION_SPEC §2)
+        // GHOST: Princegram core and feature modules, before the AccountManager and the accounts (FOUNDATION_SPEC §2)
         ggApplicationDidLaunch(appGroupPath: appGroupUrl.path)
         
         var isDebugConfiguration = false
@@ -999,8 +999,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             self.window?.rootViewController?.dismiss(animated: true, completion: nil)
         }, getAvailableAlternateIcons: {
             if #available(iOS 10.3, *) {
-                // GHOST: client branding — only Ghostgram's ghost; Telegram's icons and the duck are not shipped (owner, 2026-10-27, 2026-10-28)
-                let icons = [PresentationAppIcon(name: "Ghost", imageName: "GhostgramIcon@3x", isDefault: true)]
+                // GHOST: client branding — only Princegram's ghost; Telegram's icons and the duck are not shipped (owner, 2026-10-27, 2026-10-28)
+                let icons = [PresentationAppIcon(name: "Ghost", imageName: "PrincegramIcon@3x", isDefault: true)]
                 return icons
             } else {
                 return []
@@ -1048,7 +1048,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             try resetWalletLocalSecrets()
         })
         self.accountManager = accountManager
-        // GHOST: Ghostgram's own requests follow the user's SOCKS5 proxy (GGNetwork, W1-1 bridge)
+        // GHOST: Princegram's own requests follow the user's SOCKS5 proxy (GGNetwork, W1-1 bridge)
         ggCoreAttachProxySettings(accountManager: accountManager)
 
         telegramUIDeclareEncodables()
@@ -2835,7 +2835,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             if let authContext = authContext, let confirmationCode = parseConfirmationCodeUrl(sharedContext: sharedContext, url: url) {
                 authContext.rootController.applyConfirmationCode(confirmationCode)
             } else if let context = context {
-                // GHOST: ghostgram:// and gg:// links, features first (GGLifecycleHooks.openURL)
+                // GHOST: princegram:// and gg:// links, features first (GGLifecycleHooks.openURL)
                 if GGLifecycleHooks.handleURL(url, context: context.context, navigationController: context.rootController) { return }
                 if (WalletContext.isTonConnectUrl(url.absoluteString) || url.scheme?.lowercased() == "ton"), !WalletConfiguration.with(appConfiguration: context.context.currentAppConfiguration.with { $0 }).isAvailable {
                     self.presentWalletUnavailable(in: context)

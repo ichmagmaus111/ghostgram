@@ -7,7 +7,7 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: composer points of W2-5 (input bar geometry, formatting toolbar)
-        "//Ghostgram/Features/Interface:ChatTextInputActionButtonsNodePointSources",
+        "//Princegram/Features/Interface:ChatTextInputActionButtonsNodePointSources",
     ],
     copts = [
         "-warnings-as-errors",
@@ -31,7 +31,7 @@ swift_library(
         "//submodules/TelegramUI/Components/GlassBackgroundComponent",
         "//submodules/TelegramUI/Components/StarsParticleEffect",
         # GHOST: hook points
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
     ],
     visibility = [
         "//visibility:public",

@@ -19,7 +19,7 @@ import AccessoryPanelNode
 import TelegramNotices
 import AppBundle
 import CompositeTextNode
-import GGFeaturesShared // GHOST: Ghostgram message settings (W2-3)
+import GGFeaturesShared // GHOST: Princegram message settings (W2-3)
 
 public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
     private let messageDisposable = MetaDisposable()

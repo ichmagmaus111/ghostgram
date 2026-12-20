@@ -10,7 +10,7 @@ import Darwin
 // Every call here blocks (dlopen, core start/stop): call only from GGVlessController's queue.
 
 enum GGXrayCoreError: Error, Equatable {
-    /// This build has no core framework (see Ghostgram/Features/Vless/README.md).
+    /// This build has no core framework (see Princegram/Features/Vless/README.md).
     case notBundled
     case loadFailed(String)
     case missingSymbol(String)

@@ -112,9 +112,9 @@ enum GGPinnedTailStore {
     static func key(_ list: GGPinnedList) -> ValueBoxKey {
         switch list {
         case let .chats(groupId):
-            return ValueBoxKey("ghostgram.pinnedChats.tail.\(groupId.rawValue)")
+            return ValueBoxKey("princegram.pinnedChats.tail.\(groupId.rawValue)")
         case .savedMessages:
-            return ValueBoxKey("ghostgram.pinnedChats.tail.saved")
+            return ValueBoxKey("princegram.pinnedChats.tail.saved")
         }
     }
 

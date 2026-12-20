@@ -14,7 +14,7 @@ load("@rules_cc//cc:objc_library.bzl", "objc_library")
 #                          videos / calls, equalizer parameters, auto-transcription, migrations.
 #
 # Filegroups compiled INTO upstream modules (their BUILD lists the label in srcs), so the code stays
-# under Ghostgram/:
+# under Princegram/:
 #   TelegramAudioPoints                 — the built-in microphone policy (ManagedAudioSession).
 #   UniversalMediaPlayerSources         — the equalizer instance of the audio renderers.
 #   ChatMessageInteractiveFileNodeSources — the word bubbles layer of the transcription.

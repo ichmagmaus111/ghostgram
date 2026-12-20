@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // Lets a feature answer Telegram's translation requests with another service (Google JSON
 // endpoint, system translation). First provider that returns a signal wins; nil = Telegram.
 

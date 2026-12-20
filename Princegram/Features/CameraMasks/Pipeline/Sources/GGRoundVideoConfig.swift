@@ -20,7 +20,7 @@ public struct GGRoundVideoRecordingConfig: Equatable {
     /// The recording gets no audio track.
     public let muteAudio: Bool
     /// The back camera is the virtual camera with the ultra-wide lens, so the zoom reaches 0.5×:
-    /// only while a zoom feature of Ghostgram can use it and the device has that lens.
+    /// only while a zoom feature of Princegram can use it and the device has that lens.
     public let usesUltraWideCamera: Bool
 
     public static let standard = GGRoundVideoRecordingConfig(side: nil, bitrateKbps: nil, useHEVC: false, frameRate: 30, stabilization: .standard, muteAudio: false, usesUltraWideCamera: false)

@@ -243,7 +243,7 @@ __unused static CGSize TGFitSize(CGSize size, CGSize maxSize) {
                                 return;
                             }
                             
-                            // GHOST: Ghostgram's outgoing photo settings: ShareItems scales, marks and compresses the decoded picture
+                            // GHOST: Princegram's outgoing photo settings: ShareItems scales, marks and compresses the decoded picture
                             if (ggMaxPixelSize > 0.0) {
                                 UIImage *decoded = [UIImage imageWithCGImage:image];
                                 CGImageRelease(image);

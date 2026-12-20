@@ -6,7 +6,7 @@ import GGCore
 
 /// The anti-delete index inside the account's own Postbox (ItemCache): encrypted like the rest of
 /// the account, removed together with it, readable reactively through `combinedView`.
-/// Collection ids 120–124 belong to Ghostgram (upstream uses 0…59, `Namespaces.CachedItemCollection`).
+/// Collection ids 120–124 belong to Princegram (upstream uses 0…59, `Namespaces.CachedItemCollection`).
 public enum GGAntiDeleteIndexStore {
     static let deletedLogsCollection: Int8 = 120
     static let editedLogsCollection: Int8 = 121

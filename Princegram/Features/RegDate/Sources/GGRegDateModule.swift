@@ -1,7 +1,7 @@
 import Foundation
 
 /// Entry point of GGRegDate, «Дата регистрации» (owner's decision 2026-11-01): when an account was
-/// created, in the profile of every user and bot. Swiftgram's layers in Ghostgram's architecture:
+/// created, in the profile of every user and bot. Swiftgram's layers in Princegram's architecture:
 ///
 /// | Swiftgram | here |
 /// |---|---|

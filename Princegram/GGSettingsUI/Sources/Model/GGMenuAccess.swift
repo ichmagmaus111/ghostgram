@@ -8,7 +8,7 @@ import GGCore
 /// What the menu is about to open (`GGMenuAccessGates.gate`).
 public struct GGMenuAccessRequest {
     public enum Target: Equatable {
-        /// A category or a tab: a tap in the menu, a result of the Ghostgram search or of Telegram's
+        /// A category or a tab: a tap in the menu, a result of the Princegram search or of Telegram's
         /// settings search (which may jump straight into a tab deep inside a category).
         case screen(GGMenuScreenID)
         /// An `.action` row (export, import, a feature's own action).

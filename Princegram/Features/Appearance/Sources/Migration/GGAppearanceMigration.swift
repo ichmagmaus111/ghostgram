@@ -175,6 +175,8 @@ enum GGAppearanceMigration {
         }
         if let applicationSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
             GGAppearanceMigration.removeInBackground(applicationSupport.appendingPathComponent("ghostgram/appearance/fonts", isDirectory: true))
+            // the same directory after GGStorage has moved `ghostgram` to `princegram`
+            GGAppearanceMigration.removeInBackground(applicationSupport.appendingPathComponent("princegram/appearance/fonts", isDirectory: true))
         }
     }
 

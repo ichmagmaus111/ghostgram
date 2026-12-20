@@ -818,7 +818,7 @@ private final class NotificationServiceHandler {
             return nil
         }
 
-        // GHOST: Ghostgram core and the shared part of the features, before any account opens (FOUNDATION_SPEC §2)
+        // GHOST: Princegram core and the shared part of the features, before any account opens (FOUNDATION_SPEC §2)
         ggNotificationServiceDidStart(appGroupPath: appGroupUrl.path)
 
         let rootPath = rootPathForBasePath(appGroupUrl.path)
@@ -837,7 +837,7 @@ private final class NotificationServiceHandler {
         let appVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "unknown"
 
         self.accountManager = setupAccountManager(basePath: rootPath + "/accounts-metadata", isTemporary: true, isReadOnly: false, useCaches: false, removeDatabaseOnError: false)
-        // GHOST: Ghostgram's own requests follow the user's SOCKS5 proxy (GGNetwork, W1-1 bridge)
+        // GHOST: Princegram's own requests follow the user's SOCKS5 proxy (GGNetwork, W1-1 bridge)
         ggCoreAttachProxySettings(accountManager: self.accountManager)
 
         let deviceSpecificEncryptionParameters = BuildConfig.deviceSpecificEncryptionParameters(rootPath, baseAppBundleId: baseAppBundleId)

@@ -381,14 +381,14 @@ final class GGSettingsStoreTests: XCTestCase {
         XCTAssertThrowsError(try GGSettingsStore.shared.importPreview(Data("{\"format\":\"other\",\"version\":1}".utf8))) { error in
             XCTAssertEqual(error as? GGSettingsImportError, .invalidFormat)
         }
-        XCTAssertThrowsError(try GGSettingsStore.shared.importPreview(Data("{\"format\":\"ghostgram.settings\",\"version\":2}".utf8))) { error in
+        XCTAssertThrowsError(try GGSettingsStore.shared.importPreview(Data("{\"format\":\"princegram.settings\",\"version\":2}".utf8))) { error in
             XCTAssertEqual(error as? GGSettingsImportError, .unsupportedVersion(2))
         }
     }
 
     func testImportSortsOutUnknownSecretAndMistypedKeys() {
         let text = """
-        {"format":"ghostgram.settings","version":1,
+        {"format":"princegram.settings","version":1,
          "global":{"test.counter":"many","test.secret":"stolen","nobody.knows":1,"test.toggle":true},
          "appGroup":{},"accounts":{}}
         """
@@ -408,7 +408,7 @@ final class GGSettingsStoreTests: XCTestCase {
         let here = GGAccountID(rawValue: 1000)
         GGSettingsStore.shared.registerAccount(here, basePath: self.directory.makeDirectory("acc1000"))
         let text = """
-        {"format":"ghostgram.settings","version":1,"global":{},"appGroup":{},
+        {"format":"princegram.settings","version":1,"global":{},"appGroup":{},
          "accounts":{"555":{"test.accountToggle":true}}}
         """
         guard let diff = try? GGSettingsStore.shared.importPreview(Data(text.utf8)) else {

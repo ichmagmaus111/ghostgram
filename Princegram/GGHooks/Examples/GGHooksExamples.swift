@@ -1,6 +1,6 @@
 // Examples of registering into GGHooks points. NOT part of any BUILD target and never registered in
 // a real launch: it only shows the shapes. Real handlers live in the feature modules
-// (Ghostgram/Features/<Zone>) and are registered from their `register()`.
+// (Princegram/Features/<Zone>) and are registered from their `register()`.
 
 import Foundation
 import UIKit

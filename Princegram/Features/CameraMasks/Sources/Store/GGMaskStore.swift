@@ -20,7 +20,7 @@ enum GGMaskStoreError: Error {
     case asset
 }
 
-/// The user's own masks: `Application Support/ghostgram/masks/user/<id>/` with `manifest.json`,
+/// The user's own masks: `Application Support/princegram/masks/user/<id>/` with `manifest.json`,
 /// `assets/` and `preview.jpg`. Own masks are user data, so they live in Application Support (not
 /// Documents, not Caches). Disk work runs on the store's queue; the lists read the in-memory
 /// `entries` signal, so no screen re-reads the disk on every state change.
@@ -31,7 +31,7 @@ final class GGMaskStore {
     static let packageVersion = 1
     static let packageExtension = "ggmask"
 
-    private let queue = Queue(name: "org.ghostgram.masks.store")
+    private let queue = Queue(name: "org.princegram.masks.store")
     private let entriesPromise = Promise<[GGMaskStoreEntry]>()
     private var entriesValue: [GGMaskStoreEntry] = []
     private var didLoad = false
@@ -44,7 +44,7 @@ final class GGMaskStore {
 
     var root: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        return base.appendingPathComponent("ghostgram/masks/user", isDirectory: true)
+        return GGStorage.directoryURL(in: base).appendingPathComponent("masks/user", isDirectory: true)
     }
 
     func directory(id: String) -> URL {

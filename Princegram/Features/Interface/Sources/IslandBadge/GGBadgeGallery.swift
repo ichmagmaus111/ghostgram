@@ -11,12 +11,12 @@ import PresentationDataUtils
 import ZipArchive
 import GGCore
 
-/// «Бейджи»: the bundled Ghostgram badge plus the user's own, selection, the studio, sharing
+/// «Бейджи»: the bundled Princegram badge plus the user's own, selection, the studio, sharing
 /// (`.ggbadge` = the old Ghostgram's JSON package, `GGBadgePackage`; the zip of earlier builds is
 /// still read), import from a file, a link or a chat. Thumbnails are
 /// the badges' `render.png`, decoded once into the store's cache — never per rebuild.
 enum GGBadgeGallery {
-    static let bundledId = "ghostgram"
+    static let bundledId = "princegram"
     private static let maxImportBytes = 8 * 1024 * 1024
 
     static func makeScreen(context: AccountContext) -> ViewController {

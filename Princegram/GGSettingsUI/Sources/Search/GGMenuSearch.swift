@@ -9,7 +9,7 @@ import GGCore
 struct GGMenuSearchEntry {
     let id: String
     let title: String
-    /// «Категория › Вкладка» (without «Ghostgram» and without the title itself).
+    /// «Категория › Вкладка» (without «Princegram» and without the title itself).
     let path: [String]
     let keywords: [String]
     let icon: GGMenuIcon?
@@ -18,7 +18,7 @@ struct GGMenuSearchEntry {
 }
 
 /// For Telegram's own settings search (`SettingsUI/Sources/Search`): the same places as the
-/// Ghostgram search, with breadcrumbs that start at «Ghostgram».
+/// Princegram search, with breadcrumbs that start at «Princegram».
 public struct GGMenuSearchItem {
     public let id: String
     public let title: String
@@ -37,7 +37,7 @@ public func ggSettingsSearchItems(context: AccountContext) -> [GGMenuSearchItem]
         let target = entry.target
         let focusRowId = entry.focusRowId
         return GGMenuSearchItem(
-            id: "ghostgram." + entry.id,
+            id: "princegram." + entry.id,
             title: entry.title,
             breadcrumbs: [appName] + entry.path,
             keywords: entry.keywords,

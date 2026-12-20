@@ -49,7 +49,7 @@ public final class GGRoundVideoImport {
 /// «Save a copy to the gallery»: the sent clips (after audio processing), trimmed, as one video.
 /// Runs in the background and never delays sending; a refusal of photo access is silent.
 public enum GGRoundVideoGallerySaver {
-    private static let queue = DispatchQueue(label: "org.ghostgram.roundVideoGallery", qos: .utility)
+    private static let queue = DispatchQueue(label: "org.princegram.roundVideoGallery", qos: .utility)
 
     public static func saveIfEnabled(paths: [String], trimRange: ClosedRange<Double>?) {
         guard GGRoundVideoSettings.saveCopyToGallery.value, !paths.isEmpty else {

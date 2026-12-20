@@ -11,7 +11,7 @@ import GGFeaturesShared
 
 /// `GGMessageDecorationHooks.decorations`: computed once per message version (the point caches it)
 /// for every cell type. Everything comes from the message's own attributes and the settings
-/// snapshot; a message without Ghostgram attributes costs one pass over its attribute list.
+/// snapshot; a message without Princegram attributes costs one pass over its attribute list.
 enum GGAntiDeleteDecorations {
     static func decorate(_ decoration: inout GGMessageDecoration, _ context: GGMessageDecorationContext) {
         let message = context.message

@@ -1,6 +1,6 @@
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 
-# Ghostgram extension points (owner: W1-2; frozen after wave 1, changes via the orchestrator).
+# Princegram extension points (owner: W1-2; frozen after wave 1, changes via the orchestrator).
 # The point containers (GGHookPoint) live in GGCore. Each point lives in the lowest module that
 # calls it (FOUNDATION_SPEC §1.1, §4), so most of this directory compiles INTO upstream modules:
 #

@@ -1,5 +1,5 @@
 // Compiled into NotificationServiceExtensionLib (filegroup
-// //Ghostgram/GGHooks:NotificationServiceHookSources). Launch of Ghostgram in the notification
+// //Princegram/GGHooks:NotificationServiceHookSources). Launch of Princegram in the notification
 // service extension and the content point applied to what is handed to the system.
 
 import Foundation
@@ -13,7 +13,7 @@ private var ggNotificationServiceStarted = false
 private let ggNotificationServiceLock = NSLock()
 
 /// GHOST hook target: at the start of every push, before `initializeAccountManagement()` (feature
-/// attribute declarations) and before any account is opened. The first call starts Ghostgram in the
+/// attribute declarations) and before any account is opened. The first call starts Princegram in the
 /// process; iOS keeps the process alive and reuses it for the next pushes, so every later call reads
 /// the settings files again (chat protection, notification modes, «Удалённые» changed in the app).
 func ggNotificationServiceDidStart(appGroupPath: String) {

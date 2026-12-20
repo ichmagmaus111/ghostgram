@@ -8,7 +8,7 @@ import TelegramCore
 import SwiftUI
 import Translation
 import Combine
-import GGFeaturesShared // GHOST: Ghostgram translation settings (W2-3)
+import GGFeaturesShared // GHOST: Princegram translation settings (W2-3)
 
 // Incuding at least one Objective-C class in a swift file ensures that it doesn't get stripped by the linker
 private final class LinkHelperClass: NSObject {

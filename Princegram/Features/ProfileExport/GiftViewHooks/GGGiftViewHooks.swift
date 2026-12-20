@@ -1,4 +1,4 @@
-// Compiled INTO GiftViewScreen (filegroup //Ghostgram/Features/ProfileExport:GiftViewScreenHookSources).
+// Compiled INTO GiftViewScreen (filegroup //Princegram/Features/ProfileExport:GiftViewScreenHookSources).
 // Items a feature adds to the "…" menu of a gift's screen (fake gifts: "Add to my profile",
 // "Edit", "Delete"). Upstream shows "…" only for collectible gifts; with a feature that has
 // items it is shown for plain gifts too. Without handlers GiftViewScreen is unchanged.

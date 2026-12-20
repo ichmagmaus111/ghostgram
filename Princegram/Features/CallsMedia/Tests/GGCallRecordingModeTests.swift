@@ -3,7 +3,7 @@ import XCTest
 
 // Host tests of «Записывать звонки» as one choice (2026-10-27), compiled together with
 // Sources/Settings/GGCallRecordingMode.swift only.
-// Run: ./build-input/bazel-9.2.0-darwin-arm64 test //Ghostgram/Features/CallsMedia:GGCallRecordingModeTests
+// Run: ./build-input/bazel-9.2.0-darwin-arm64 test //Princegram/Features/CallsMedia:GGCallRecordingModeTests
 
 final class GGCallRecordingModeTests: XCTestCase {
     func testMergeOfTheTwoOldSwitches() {

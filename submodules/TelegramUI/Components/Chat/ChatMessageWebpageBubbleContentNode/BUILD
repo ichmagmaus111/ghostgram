@@ -30,7 +30,7 @@ swift_library(
         "//submodules/TelegramUI/Components/Chat/ChatHistoryEntry",
         "//submodules/TelegramUI/Components/ChatControllerInteraction",
         # GHOST: Swiftgram-parity settings (W5-SG)
-        "//Ghostgram/Features/Shared:GGFeaturesShared",
+        "//Princegram/Features/Shared:GGFeaturesShared",
     ],
     visibility = [
         "//visibility:public",

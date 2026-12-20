@@ -9,7 +9,7 @@ import GGCallAudio // GHOST: call audio effects reset on reuse
 public final class SharedCallAudioContext {
     private static weak var current: SharedCallAudioContext? 
 
-    public let audioDevice: OngoingCallContext.AudioDevice? // GHOST: public for Ghostgram call features (silent mute, soundboard, recording)
+    public let audioDevice: OngoingCallContext.AudioDevice? // GHOST: public for Princegram call features (silent mute, soundboard, recording)
     let callKitIntegration: CallKitIntegration?
     
     /// What the owning call asked for: the loudspeaker unless a headset is connected.

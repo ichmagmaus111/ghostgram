@@ -1,7 +1,7 @@
-// Compiled into Display (filegroup //Ghostgram/GGHooks:DisplayHookSources).
+// Compiled into Display (filegroup //Princegram/GGHooks:DisplayHookSources).
 // The glass behind a navigation bar's buttons is a capsule (NavigationBarComponent). A button that is
 // not round — the chat's avatar or the account button with square avatars — answers its own corner
-// radius, so the glass stays concentric with it. Display has no Ghostgram settings: the button decides.
+// radius, so the glass stays concentric with it. Display has no Princegram settings: the button decides.
 //
 // The shape holds everywhere the bar draws that glass: its layout, its in-place animations (the shape is
 // kept on the capsule's glass container), push and pop (the transition draws copies of the glass, shaped

@@ -17,8 +17,8 @@ import GGHooks
 import GGFeaturesShared
 
 /// SG-G1, «Своё меню сообщения»: Telegram's own items the user turned off are taken out of the
-/// menu, and Ghostgram adds «Сохранить в Избранное», «Переслать без автора» and «Ограничить».
-/// There is no «Ghostgram» submenu (owner, 2026-10-29). Everything goes through
+/// menu, and Princegram adds «Сохранить в Избранное», «Переслать без автора» and «Ограничить».
+/// There is no «Princegram» submenu (owner, 2026-10-29). Everything goes through
 /// `GGMessageMenuHooks` (one place at the end of the menu builder) instead of ten `if`s inside the
 /// 3000-line upstream function. With the master off the menu is exactly Telegram's.
 enum GGMessageMenuCustomization {

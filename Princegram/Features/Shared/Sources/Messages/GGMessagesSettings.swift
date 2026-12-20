@@ -53,7 +53,7 @@ public enum GGMessagesSettings {
     // MARK: Message menu and gestures («Меню и жесты»)
     // Defaults follow Swiftgram (W6-SGD, owner's decision 2026-10-29): its menu always has «В Избранное»,
     // «Без автора» and «Ограничить» (`contextShow…` = true), so the custom menu and these items are on;
-    // Telegram's own items stay shown. Turned-off items are hidden — no «Ghostgram» submenu, and no
+    // Telegram's own items stay shown. Turned-off items are hidden — no «Princegram» submenu, and no
     // «Выбрать от автора» (both removed by the owner, 2026-10-29).
     public static let customMessageMenu = GGSetting<Bool>("messageMenu.custom", default: true)
     public static let menuShowReply = GGSetting<Bool>("messageMenu.reply", default: true)

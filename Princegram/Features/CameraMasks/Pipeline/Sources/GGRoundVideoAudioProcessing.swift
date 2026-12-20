@@ -19,7 +19,7 @@ public enum GGRoundVideoAudioProcessor {
     /// Below this the clip is silence: nothing to normalise.
     static let silenceFloor: Float = 0.001
 
-    private static let queue = DispatchQueue(label: "org.ghostgram.roundVideoAudio", qos: .userInitiated)
+    private static let queue = DispatchQueue(label: "org.princegram.roundVideoAudio", qos: .userInitiated)
 
     /// Whether `process` would change anything for this account right now.
     public static func isNeeded(accountId: GGAccountID?) -> Bool {

@@ -218,7 +218,7 @@ public func deleteAccountOptionsController(context: AccountContext, navigationCo
                 }
             }
 
-            // GHOST: one account limit for every check (GGLimitHooks.accountLimit; Ghostgram: 100 with and without Premium)
+            // GHOST: one account limit for every check (GGLimitHooks.accountLimit; Princegram: 100 with and without Premium)
             maximumAvailableAccounts = GGLimitHooks.maximumNumberOfAccounts(upstream: maximumAvailableAccounts)
             if count >= maximumAvailableAccounts {
                 var replaceImpl: ((ViewController) -> Void)?

@@ -43,7 +43,7 @@ public enum GGRetiredSettings {
     }
 
     /// Deletes files a removed feature kept next to the account's settings
-    /// (`<account.basePath>/ghostgram/<name>`), on a utility queue. Plain file names only.
+    /// (`<account.basePath>/princegram/<name>`), on a utility queue. Plain file names only.
     public static func removeAccountFiles(_ names: [String], account: GGAccountID) {
         if let process = GGSettingsStore.shared.processKind, !process.isApp {
             return

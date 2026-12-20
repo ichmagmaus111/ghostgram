@@ -91,7 +91,7 @@ struct GGBadgeDocument: Codable, Equatable {
     }
 }
 
-/// Badges on disk: `<appGroup>/ghostgram/interface/badges/<id>/{badge.json, render.png, assets/}`.
+/// Badges on disk: `<appGroup>/princegram/interface/badges/<id>/{badge.json, render.png, assets/}`.
 /// `render.png` is the flattened badge, written once on save — the window and the selection grid
 /// only ever load that file (once, cached).
 final class GGBadgeStore {
@@ -149,10 +149,10 @@ final class GGBadgeStore {
         } |> runOn(ggInterfaceQueue))
     }
 
-    /// The flattened badge of a selection: the bundled Ghostgram badge or a saved one.
+    /// The flattened badge of a selection: the bundled Princegram badge or a saved one.
     func image(selection: String) -> UIImage? {
         if !GGBadgeStore.isValidId(selection) {
-            return UIImage(bundleImageName: "GGInterface/IslandBadgeGhostgram")
+            return UIImage(bundleImageName: "GGInterface/IslandBadgePrincegram")
         }
         if let cached = self.renders.with({ $0[selection] }) {
             return cached
@@ -162,7 +162,7 @@ final class GGBadgeStore {
         }
         let path = (directory as NSString).appendingPathComponent("render.png")
         guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)), let image = UIImage(data: data, scale: 3.0) else {
-            return UIImage(bundleImageName: "GGInterface/IslandBadgeGhostgram")
+            return UIImage(bundleImageName: "GGInterface/IslandBadgePrincegram")
         }
         let _ = self.renders.modify { current in
             var updated = current

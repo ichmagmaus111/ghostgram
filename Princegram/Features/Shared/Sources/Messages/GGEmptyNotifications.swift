@@ -15,7 +15,7 @@ import UserNotifications
 public enum GGEmptyNotifications {
     public static let threadIdentifier = "empty-notification"
 
-    private static let queue = DispatchQueue(label: "org.ghostgram.emptyNotifications", qos: .utility)
+    private static let queue = DispatchQueue(label: "org.princegram.emptyNotifications", qos: .utility)
 
     /// Nothing visible: no title, subtitle, text (`attributedBody` included — custom emoji, iOS 18)
     /// or attachment.

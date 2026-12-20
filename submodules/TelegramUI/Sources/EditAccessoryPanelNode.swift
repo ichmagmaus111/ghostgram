@@ -17,7 +17,7 @@ import AnimationCache
 import MultiAnimationRenderer
 import TextFormat
 import AccessoryPanelNode
-import GGFeaturesShared // GHOST: Ghostgram message settings (W2-3)
+import GGFeaturesShared // GHOST: Princegram message settings (W2-3)
 
 final class EditAccessoryPanelNode: AccessoryPanelNode {
     let dateTimeFormat: PresentationDateTimeFormat

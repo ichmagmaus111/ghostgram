@@ -2,7 +2,7 @@ import Foundation
 
 // The outgoing text pipeline without TelegramCore: plain text + entities with UTF-16 ranges (the
 // unit Telegram's MessageTextEntity uses). The host test compiles this directory on its own
-// (//Ghostgram/Features/Messages:GGMessagesTests), so nothing here may import app modules.
+// (//Princegram/Features/Messages:GGMessagesTests), so nothing here may import app modules.
 //
 // Every stage produces a list of non-overlapping edits; `GGPipelineText.applying(_:)` rewrites the
 // text once and moves every entity with it, so formatting and custom emoji survive any stage.

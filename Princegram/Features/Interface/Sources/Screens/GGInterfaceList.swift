@@ -210,7 +210,7 @@ private struct GGListEntry: ItemListNodeEntry {
 }
 
 /// A list screen of this zone. `sections` is re-evaluated whenever the presentation data, the
-/// Ghostgram language, a setting (`revision`) or `update` changes. Right button optional.
+/// Princegram language, a setting (`revision`) or `update` changes. Right button optional.
 /// `.reorderable` rows are dragged by their grip, within their own section only.
 func ggMakeInterfaceList(
     context: AccountContext,

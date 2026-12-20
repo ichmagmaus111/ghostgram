@@ -1,4 +1,4 @@
-// Compiled into PeerInfoScreen (filegroup //Ghostgram/GGHooks:PeerInfoScreenHookSources):
+// Compiled into PeerInfoScreen (filegroup //Princegram/GGHooks:PeerInfoScreenHookSources):
 // maps the public points (GGSettingsTabHooks, GGPeerInfoHooks) to PeerInfoScreen's internal
 // item types. No feature logic.
 
@@ -14,7 +14,7 @@ import GGCore
 import GGHooks
 import PeerInfoData // PeerInfoScreenData lives there since Telegram 13.5
 
-/// Sections Ghostgram adds to the Settings tab.
+/// Sections Princegram adds to the Settings tab.
 struct GGSettingsTabSections {
     /// Right below «Мой профиль» (shortcuts).
     var afterMyProfile: [(AnyHashable, [PeerInfoScreenItem])] = []
@@ -23,10 +23,10 @@ struct GGSettingsTabSections {
 }
 
 /// GHOST hook target: `settingsItems(...)` in PeerInfoSettingsItems.swift, before the sections are
-/// assembled: hides Telegram's rows features asked to hide, reorders them, adds Ghostgram's rows.
+/// assembled: hides Telegram's rows features asked to hide, reorders them, adds Princegram's rows.
 func ggApplySettingsTabHooks(_ items: inout [SettingsSection: [PeerInfoScreenItem]], context: AccountContext, presentationData: PresentationData) -> GGSettingsTabSections {
     var sections = GGSettingsTabSections()
-    // Rows with a section of their own come first after «Мой профиль» (the «Ghostgram» entry).
+    // Rows with a section of their own come first after «Мой профиль» (the «Princegram» entry).
     for row in GGSettingsTabHooks.visibleRows(placement: .ownSectionAfterMyProfile, context: context) {
         sections.afterMyProfile.append(("gg.section.\(row.id)" as AnyHashable, [PeerInfoScreenDisclosureItem(id: "gg.\(row.id)", text: row.title(), icon: row.icon(presentationData.theme), action: {
             row.action(context, context.sharedContext.mainWindow?.viewController as? NavigationController)
@@ -96,7 +96,7 @@ func ggApplySettingsTabHooks(_ items: inout [SettingsSection: [PeerInfoScreenIte
     return sections
 }
 
-/// GHOST hook target: the end of `settingsItems(...)`: Ghostgram's sections go to their places.
+/// GHOST hook target: the end of `settingsItems(...)`: Princegram's sections go to their places.
 func ggInsertSettingsTabSections(_ result: inout [(AnyHashable, [PeerInfoScreenItem])], _ sections: GGSettingsTabSections) {
     if !sections.afterMyProfile.isEmpty {
         var index = 0

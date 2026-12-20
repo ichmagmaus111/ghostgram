@@ -12,7 +12,7 @@ import GGCore
 // stores the message again, the local attributes of the previous version are carried over, and
 // a removed attribute must not come back that way.
 
-/// Marker of the Ghostgram attributes that are carried over when a message is stored again.
+/// Marker of the Princegram attributes that are carried over when a message is stored again.
 public protocol GGAntiDeleteLocalAttribute: MessageAttribute {
 }
 
@@ -202,7 +202,7 @@ public final class GGBookmarkMessageAttribute: GGAntiDeleteLocalAttribute, Equat
     }
 }
 
-/// The Ghostgram state of a message, read in one pass over its attributes.
+/// The Princegram state of a message, read in one pass over its attributes.
 public struct GGAntiDeleteMessageState {
     public var deleted: GGDeletedMessageAttribute?
     /// Only a non-empty history.

@@ -217,7 +217,7 @@ kernel void compositeRoundVideo(
         uniforms
     );
     float3 darkenedBlur = blurred.sample(textureSampler, outputCoordinate).rgb * 0.25;
-    // GHOST: the decoration is laid out for a 480 px frame; Ghostgram's round video resolution scales it (1 at 480: upstream exactly)
+    // GHOST: the decoration is laid out for a 480 px frame; Princegram's round video resolution scales it (1 at 480: upstream exactly)
     float decorationScale = min(outputSize.x, outputSize.y) / 480.0;
     float circleRadius = 202.0 * decorationScale;
     float circleMask = 1.0 - smoothstep(circleRadius - 0.5, circleRadius + 0.5, distance(pixelCoordinate, outputSize * 0.5));

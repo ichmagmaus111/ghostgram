@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // Network points: initConnection parameters (device spoofing), upload / download part
 // tuning, whether the configured proxy is used right now (VPN).
 

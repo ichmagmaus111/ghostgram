@@ -76,7 +76,7 @@ final class GGRetiredSettingsTests: XCTestCase {
         let basePath = self.directory.makeDirectory("telegram-data", "account-77")
         let settingsPath = GGSettingsStore.accountFilePath(basePath: basePath)
         self.directory.writeFile(settingsPath, "{\"version\":1,\"values\":{\"feed.peers\":[\"0:1\"],\"old.seconds\":30,\"test.accountToggle\":true}}")
-        let historyPath = self.directory.subpath("telegram-data", "account-77", "ghostgram", "feed-history.json")
+        let historyPath = self.directory.subpath("telegram-data", "account-77", "princegram", "feed-history.json")
         self.directory.writeFile(historyPath, "[]")
         let outsidePath = self.directory.subpath("telegram-data", "account-77", "keep.json")
         self.directory.writeFile(outsidePath, "{}")
@@ -93,7 +93,7 @@ final class GGRetiredSettingsTests: XCTestCase {
         XCTAssertNil(stored?["old.seconds"])
         XCTAssertEqual(stored?["test.accountToggle"] as? Bool, true)
 
-        // Plain names only: «../keep.json» does not leave the account's ghostgram directory.
+        // Plain names only: «../keep.json» does not leave the account's princegram directory.
         GGRetiredSettings.removeAccountFiles(["feed-history.json", "../keep.json", ""], account: account)
         let removed = self.expectation(description: "history file removed")
         func poll(_ attempt: Int) {

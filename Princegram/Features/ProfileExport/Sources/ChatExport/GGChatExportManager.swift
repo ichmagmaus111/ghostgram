@@ -18,7 +18,7 @@ final class GGChatExportManager {
     private static let staleFinishedAge: Double = 24.0 * 60.0 * 60.0
     private static let staleAnyAge: Double = 7.0 * 24.0 * 60.0 * 60.0
 
-    private let ioQueue = Queue(name: "org.ghostgram.chatExport.io", qos: .utility)
+    private let ioQueue = Queue(name: "org.princegram.chatExport.io", qos: .utility)
 
     // Main thread only.
     private(set) var current: GGChatExportJob?
@@ -168,7 +168,7 @@ final class GGChatExportManager {
         if self.backgroundTask != .invalid {
             return
         }
-        self.backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "ghostgram.chatExport", expirationHandler: { [weak self] in
+        self.backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "princegram.chatExport", expirationHandler: { [weak self] in
             // The system wants the app suspended: the job continues on return, or from its journal.
             self?.endBackgroundTask()
         })

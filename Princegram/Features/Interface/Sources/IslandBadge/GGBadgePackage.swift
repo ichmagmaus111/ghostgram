@@ -19,7 +19,7 @@ enum GGBadgePackage {
     static let fileExtension = "ggbadge"
 
     /// Names a `format` field may carry; another name is not a badge (a `.ggmask` is rejected).
-    private static let acceptedFormats: Set<String> = ["ggbadge", "badge", "gg-badge", "ghostgram-badge"]
+    private static let acceptedFormats: Set<String> = ["ggbadge", "badge", "gg-badge", "princegram-badge"]
     /// The studio's own limit: a badge made here is read back whole.
     private static let maxLayers = GGBadgeDocument.maxLayers
     private static let maxAssetBytes = 4 * 1024 * 1024
@@ -180,7 +180,7 @@ enum GGBadgePackage {
             if let isRounded = content["isRounded"] as? Bool {
                 layer.isRounded = isRounded
             }
-            // Ghostgram Remake's own key (the old client has no font choice and ignores it).
+            // Princegram Remake's own key (the old client has no font choice and ignores it).
             if let fontName = content["fontName"] as? String, !fontName.isEmpty, fontName.count <= 64 {
                 layer.fontName = fontName
             }

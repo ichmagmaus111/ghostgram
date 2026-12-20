@@ -7,7 +7,7 @@ import GGCore
 import GGSettingsUI
 import GGAppearanceSettings
 
-/// The appearance rows of the Ghostgram menu (PLAN §2.4): tabs «Сообщения», «Тема и фон» and the
+/// The appearance rows of the Princegram menu (PLAN §2.4): tabs «Сообщения», «Тема и фон» and the
 /// «Профиль» part of «Профиль и Настройки». Every setting has exactly one row; titles are computed
 /// at display time; sliders write once, on release (the preview follows the finger).
 enum GGAppearanceMenu {

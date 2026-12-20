@@ -18,7 +18,7 @@ import TelegramVoip
 import MetalEngine
 import DeviceAccess
 import LibYuvBinding
-import GGCallsMediaHooks // GHOST: Ghostgram call overlay (GGCallsMediaHooks.screenOverlay)
+import GGCallsMediaHooks // GHOST: Princegram call overlay (GGCallsMediaHooks.screenOverlay)
 import TelegramUIPreferences
 
 final class CallControllerNodeV2: ViewControllerTracingNode, CallControllerNodeProtocol, ASGestureRecognizerDelegate {
@@ -129,7 +129,7 @@ final class CallControllerNodeV2: ViewControllerTracingNode, CallControllerNodeP
         self.view.addSubview(self.containerView)
         self.containerView.addSubview(self.callScreen)
         
-        // GHOST: Ghostgram call overlay above the call screen (GGCallsMediaHooks.screenOverlay)
+        // GHOST: Princegram call overlay above the call screen (GGCallsMediaHooks.screenOverlay)
         self.ggOverlay = GGCallsMediaHooks.makeScreenOverlay(GGCallScreen(context: call.context, call: call, groupCall: nil, audioDevice: (call as? PresentationCallImpl)?.sharedAudioContext?.audioDevice, present: { [weak self] controller in self?.present?(controller) }))
         if let ggOverlay = self.ggOverlay { self.containerView.addSubview(ggOverlay.view) }
         

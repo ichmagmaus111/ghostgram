@@ -82,7 +82,7 @@ final class GGNetworkTests: XCTestCase {
         XCTAssertFalse(urlRequest.httpShouldHandleCookies)
         XCTAssertEqual(urlRequest.cachePolicy, .reloadIgnoringLocalCacheData)
         XCTAssertEqual(urlRequest.value(forHTTPHeaderField: "If-None-Match"), "\"v1\"")
-        XCTAssertEqual(urlRequest.value(forHTTPHeaderField: "User-Agent"), "Ghostgram")
+        XCTAssertEqual(urlRequest.value(forHTTPHeaderField: "User-Agent"), "Princegram")
         XCTAssertEqual(urlRequest.allHTTPHeaderFields?.count, 3)
 
         let configuration = GGNetwork.makeConfiguration(proxy: nil)

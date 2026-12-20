@@ -54,7 +54,7 @@ public enum GGMenuIcon: Equatable {
     case bundle(String)
     /// An SF Symbol available on iOS 15.
     case system(String)
-    /// The Ghostgram ghost from this module's assets.
+    /// The Princegram ghost from this module's assets.
     case ghost
 }
 

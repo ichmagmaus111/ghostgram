@@ -2,7 +2,7 @@
 #define OngoingCallContext_h
 
 #import <Foundation/Foundation.h>
-#import <GGCallAudio/GGCallAudio.h> // GHOST: call audio effects of SharedCallAudioDevice (Ghostgram calls)
+#import <GGCallAudio/GGCallAudio.h> // GHOST: call audio effects of SharedCallAudioDevice (Princegram calls)
 #import <TgVoipWebrtc/BroadcastAudioCoreC.h>
 
 #if TARGET_OS_IOS

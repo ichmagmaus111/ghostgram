@@ -1,4 +1,4 @@
-// Compiled into GlassBackgroundComponent (filegroup //Ghostgram/Features/Appearance:GlassBackgroundSources).
+// Compiled into GlassBackgroundComponent (filegroup //Princegram/Features/Appearance:GlassBackgroundSources).
 // «Жидкое стекло» (OWN1108; colour, style, rounding, press and blur since 2026-11-09): which glass the views
 // are made of, and how a glass view is drawn while «Как в системе» is off. With the settings at their
 // defaults every helper answers exactly what upstream does.

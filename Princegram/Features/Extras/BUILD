@@ -1,7 +1,7 @@
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 
-# Feature module GGExtras (W5-SG): the Swiftgram user features Ghostgram did not have yet, written as
-# Ghostgram features. Settings and the policy read by upstream call sites live in GGFeaturesShared
+# Feature module GGExtras (W5-SG): the Swiftgram user features Princegram did not have yet, written as
+# Princegram features. Settings and the policy read by upstream call sites live in GGFeaturesShared
 # (Sources/Extras). May depend on everything below TelegramUI; never on TelegramUI or another
 # GG<Feature> module (FOUNDATION_SPEC §1.1).
 swift_library(

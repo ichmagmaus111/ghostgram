@@ -38,11 +38,11 @@ final class GGTestDirectory {
     }
 
     var globalFilePath: String {
-        return self.subpath("ghostgram", "settings", "global.json")
+        return self.subpath("princegram", "settings", "global.json")
     }
 
     var sharedFilePath: String {
-        return self.subpath("ghostgram", "settings", "shared.json")
+        return self.subpath("princegram", "settings", "shared.json")
     }
 
     func writeFile(_ path: String, _ text: String) {

@@ -1,4 +1,4 @@
-// Compiled into TelegramUI (filegroup //Ghostgram/GGHooks:TelegramUIHookSources). Call-site helpers of
+// Compiled into TelegramUI (filegroup //Princegram/GGHooks:TelegramUIHookSources). Call-site helpers of
 // `SharedAccountContextImpl.makeShareScreen`: since Telegram 13.5 every share goes through `ShareScreen`
 // (the old `ShareController` with its `immediateExternalShare` was removed), so the share features of
 // «Ещё» are applied where that screen is made. No feature logic here: the decisions are GGExtrasPolicy's.

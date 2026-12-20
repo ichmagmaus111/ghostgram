@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // How many accounts can be signed in at once. It is a client-side UI limit only (the server does
 // not count the accounts of a device), and upstream spells it in several places: the constants of
 // AccountUtils (settings search, the delete-account options), literal 3 / 4 in the three

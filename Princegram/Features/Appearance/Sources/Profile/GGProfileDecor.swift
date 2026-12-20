@@ -15,7 +15,7 @@ import GGAppearanceSettings
 
 /// Profile appearance (profile_ui_toggles, SG-C1/C2/C4):
 /// - ID, data center, dates of creation / joining and «mutual contact» as info rows — all from the
-///   peer record on the device, no network, texts from Ghostgram's own strings;
+///   peer record on the device, no network, texts from Princegram's own strings;
 /// - the own animated header background (gif_wallpapers);
 /// - no star-rating («level») badge (`GGPeerInfoHooks.hidesItem(.starRating)`, GGAppearancePendingPoints:
 ///   the header then keeps no room for it).

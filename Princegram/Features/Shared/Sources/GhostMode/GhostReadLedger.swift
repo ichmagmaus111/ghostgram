@@ -25,7 +25,7 @@ public final class GGGhostReadLedger {
     }
 
     private let tables = Atomic<[GGAccountID: Tables]>(value: [:])
-    private let queue = Queue(name: "org.ghostgram.ghostMode.readLedger", qos: .utility)
+    private let queue = Queue(name: "org.princegram.ghostMode.readLedger", qos: .utility)
     private var flushScheduled = Set<GGAccountID>()
 
     private let maxAge: Int32 = 30 * 24 * 60 * 60

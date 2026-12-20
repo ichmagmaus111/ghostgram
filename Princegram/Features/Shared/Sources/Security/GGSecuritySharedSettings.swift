@@ -16,7 +16,7 @@ public enum GGSecuritySharedSettings {
     /// («Защищать чаты папки»). Kept by the app from a live view of the folder, read by the
     /// notification service; derived data, so never exported.
     public static let secretFolderPeers = GGAccountSetting<Set<GGPeerKey>>("security.secretFolder.peers", default: [], flags: [.extensions, .noExport])
-    /// The app's resolved Ghostgram language, for the texts the notification service writes (the
+    /// The app's resolved Princegram language, for the texts the notification service writes (the
     /// extension does not know Telegram's language). Written by the app, never exported.
     public static let extensionLanguage = GGSetting<String>("security.extensionLanguage", default: "", scope: .appGroup, flags: [.extensions, .noExport])
 

@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // Account lifecycle points. Called from Account.swift / AccountManager.swift.
 
 import Foundation
@@ -18,7 +18,7 @@ public struct GGAccountStartContext {
 }
 
 public enum GGAccountHooks {
-    /// Observer. An account's state machinery is about to start; its Ghostgram settings
+    /// Observer. An account's state machinery is about to start; its Princegram settings
     /// (`GGAccountSetting`) are already loaded. Runs on the thread that creates the account.
     public static let accountWillStart = GGHookPoint<(GGAccountStartContext) -> Void>("account.willStart")
 
@@ -37,7 +37,7 @@ private let ggAccountIdsByPeerId = Atomic<[PeerId: AccountRecordId]>(value: [:])
 
 /// GHOST hook target: first statement of `Account.init`, before the account's managers start.
 func ggAccountWillStart(id: AccountRecordId, basePath: String, peerId: PeerId, supplementary: Bool, postbox: Postbox, network: Network) {
-    // GGCore bridge (W1-1): loads <basePath>/ghostgram/settings.json and runs account migrations.
+    // GGCore bridge (W1-1): loads <basePath>/princegram/settings.json and runs account migrations.
     ggCoreAccountDidLoad(id: id, basePath: basePath)
     // Then the migrations of old data keyed by the account's peer: before the handlers below, which
     // may already read what they moved (fake gifts).

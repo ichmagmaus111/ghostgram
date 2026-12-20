@@ -59,13 +59,13 @@ enum GGAnimatedBackgroundKind {
 }
 
 enum GGAnimatedBackgrounds {
-    private static let queue = Queue(name: "org.ghostgram.appearance.backgrounds", qos: .utility)
+    private static let queue = Queue(name: "org.princegram.appearance.backgrounds", qos: .utility)
 
     static var directory: URL? {
         guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             return nil
         }
-        return base.appendingPathComponent("ghostgram/appearance", isDirectory: true)
+        return GGStorage.directoryURL(in: base).appendingPathComponent("appearance", isDirectory: true)
     }
 
     /// The converted file, if there is one.
@@ -180,7 +180,7 @@ enum GGAnimatedBackgrounds {
         var index = 0
         let done = DispatchSemaphore(value: 0)
         var failed = false
-        let inputQueue = DispatchQueue(label: "org.ghostgram.appearance.gifFrames")
+        let inputQueue = DispatchQueue(label: "org.princegram.appearance.gifFrames")
         input.requestMediaDataWhenReady(on: inputQueue) {
             while input.isReadyForMoreMediaData {
                 if index >= frameCount {

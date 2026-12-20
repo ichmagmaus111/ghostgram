@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 import SwiftSignalKit
 
-/// The proxy Ghostgram's own requests go through. Only SOCKS5 can carry a `URLSession` request;
+/// The proxy Princegram's own requests go through. Only SOCKS5 can carry a `URLSession` request;
 /// MTProxy and WEB proxies can not (see `GGNetwork.isDirectConnectionAllowedProvider`).
 public enum GGProxy: Equatable {
     case socks5(host: String, port: Int, username: String?, password: String?)
@@ -51,7 +51,7 @@ public enum GGNetworkError: Error, Equatable {
     case cancelled
 }
 
-/// The one HTTP client for Ghostgram's own catalogs (masks, badges, …).
+/// The one HTTP client for Princegram's own catalogs (masks, badges, …).
 ///
 /// - Ephemeral `URLSession`: no cookies, no cache, no credential storage; a fixed user agent.
 /// - Only `https`, redirects only to `https`.
@@ -67,7 +67,7 @@ public final class GGNetwork {
 
     /// The default signature header of `GGNetworkRequest`.
     public static let signatureHeader = "X-GG-Signature"
-    static let userAgent = "Ghostgram"
+    static let userAgent = "Princegram"
     static let timeout: Double = 30.0
 
     private let lock = GGUnfairLock()
@@ -281,7 +281,7 @@ private final class GGNetworkSessionBox {
         self.delegate = GGNetworkSessionDelegate()
         let queue = OperationQueue()
         queue.maxConcurrentOperationCount = 1
-        queue.name = "org.ghostgram.network"
+        queue.name = "org.princegram.network"
         self.session = URLSession(configuration: GGNetwork.makeConfiguration(proxy: proxy), delegate: self.delegate, delegateQueue: queue)
     }
 }

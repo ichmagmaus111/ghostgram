@@ -282,7 +282,7 @@ private final class GGSpeechStreamRecognizer {
 
     private let url: URL
     private let localePreference: String
-    private let queue = Queue(name: "org.ghostgram.subtitles")
+    private let queue = Queue(name: "org.princegram.subtitles")
 
     private var reader: AVAssetReader?
     private var output: AVAssetReaderTrackOutput?

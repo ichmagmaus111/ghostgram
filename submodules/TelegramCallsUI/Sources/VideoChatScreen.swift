@@ -38,7 +38,7 @@ import GlassBackgroundComponent
 import PremiumUI
 import VideoChatMicButtonComponent
 import AlertComponent
-import GGCallsMediaHooks // GHOST: Ghostgram call overlay (GGCallsMediaHooks.screenOverlay)
+import GGCallsMediaHooks // GHOST: Princegram call overlay (GGCallsMediaHooks.screenOverlay)
 import GGCallCameraHooks // GHOST: virtual camera capturer (W3-2)
 
 extension VideoChatCall {
@@ -4181,7 +4181,7 @@ final class VideoChatScreenComponent: Component {
                 transition.setFrame(view: messagesListView, frame: messagesListFrame)
             }
             
-            // GHOST: Ghostgram call overlay (GGCallsMediaHooks.screenOverlay)
+            // GHOST: Princegram call overlay (GGCallsMediaHooks.screenOverlay)
             if self.ggOverlay == nil, case let .group(groupCall) = call {
                 self.ggOverlay = GGCallsMediaHooks.makeScreenOverlay(GGCallScreen(context: groupCall.accountContext, call: nil, groupCall: groupCall, audioDevice: (groupCall as? PresentationGroupCallImpl)?.ggAudioDevice, present: { [weak self] controller in self?.environment?.controller()?.present(controller, in: .window(.root)) }))
             }

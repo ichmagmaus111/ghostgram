@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // The account's Stars balance as features show it («Локальные звёзды»: a number shown on this
 // device only). TON balances are never touched.
 

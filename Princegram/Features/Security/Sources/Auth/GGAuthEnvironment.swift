@@ -52,7 +52,7 @@ final class GGAuthEnvironment {
                 GGSecuritySettings.passcodeIsSet.set(accessChallengeData.data.isLockable)
             }
         })
-        // The notification service writes its own texts in the app's Ghostgram language.
+        // The notification service writes its own texts in the app's Princegram language.
         self.languageDisposable = (GGLocalization.shared.languageCodeSignal
         |> deliverOnMainQueue).start(next: { code in
             if GGSecuritySharedSettings.extensionLanguage.value != code {

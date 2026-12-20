@@ -7,7 +7,7 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: chat list chrome points of W2-5 (title, search by id)
-        "//Ghostgram/Features/Interface:ChatListTitleViewPointSources",
+        "//Princegram/Features/Interface:ChatListTitleViewPointSources",
     ],
     copts = [
         "-warnings-as-errors",
@@ -27,7 +27,7 @@ swift_library(
         "//submodules/TelegramUI/Components/MultiAnimationRenderer:MultiAnimationRenderer",
         "//submodules/Components/ComponentDisplayAdapters:ComponentDisplayAdapters",
         # GHOST: hook points
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
     ],
     visibility = [
         "//visibility:public",

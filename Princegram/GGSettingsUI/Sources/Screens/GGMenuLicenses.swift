@@ -4,9 +4,9 @@ import Display
 import AccountContext
 import GGCore
 
-/// A third-party component bundled with Ghostgram (a library), listed on «О приложении › Сторонние
+/// A third-party component bundled with Princegram (a library), listed on «О приложении › Сторонние
 /// компоненты» with its license. Registered by the feature that ships it. Fonts are not among them:
-/// Ghostgram uses only the fonts of iOS (owner decision 2026-10-22).
+/// Princegram uses only the fonts of iOS (owner decision 2026-10-22).
 public struct GGMenuLicense {
     /// Unique, "<feature>.<component>".
     public let id: String
@@ -16,7 +16,7 @@ public struct GGMenuLicense {
     public let license: String
     /// The license text or the component's source, opened on tap.
     public let url: String
-    /// What it is in Ghostgram, localized at display time («Ядро «VPN по подписке»»).
+    /// What it is in Princegram, localized at display time («Ядро «VPN по подписке»»).
     public let note: (() -> String)?
     /// Sparse, step 100.
     public let order: Int

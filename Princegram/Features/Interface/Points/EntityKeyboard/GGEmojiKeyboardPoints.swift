@@ -1,4 +1,4 @@
-// Compiled into EntityKeyboard (filegroup //Ghostgram/Features/Interface:EntityKeyboardPointSources).
+// Compiled into EntityKeyboard (filegroup //Princegram/Features/Interface:EntityKeyboardPointSources).
 // Owner: W2-5 (SG-G9). Used by EntityKeyboard, ChatEntityKeyboardInputNode and TelegramUI's
 // ChatInterfaceInputContexts (they all depend on EntityKeyboard).
 

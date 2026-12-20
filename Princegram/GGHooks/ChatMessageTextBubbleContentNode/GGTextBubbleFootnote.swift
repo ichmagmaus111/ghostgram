@@ -1,5 +1,5 @@
 // Compiled into ChatMessageTextBubbleContentNode (filegroup
-// //Ghostgram/GGHooks:ChatMessageTextBubbleContentNodeHookSources): the footnote under a text
+// //Princegram/GGHooks:ChatMessageTextBubbleContentNodeHookSources): the footnote under a text
 // bubble's text (`GGMessageDecoration.footnote`, e.g. previous versions of an edited message).
 // It is a separate TextNode: text selection and copying never include it, it has its own opacity.
 

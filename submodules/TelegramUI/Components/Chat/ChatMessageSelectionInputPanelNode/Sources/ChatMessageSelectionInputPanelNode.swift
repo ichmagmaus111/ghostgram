@@ -15,7 +15,7 @@ import TopMessageReactions
 import GlassBackgroundComponent
 import ComponentFlow
 import ComponentDisplayAdapters
-import GGCore // GHOST: Ghostgram strings (W5-SG)
+import GGCore // GHOST: Princegram strings (W5-SG)
 import GGFeaturesShared // GHOST: Swiftgram-parity settings (W5-SG)
 import GGExtrasHooks // GHOST: Swiftgram-parity points (W5-SG)
 

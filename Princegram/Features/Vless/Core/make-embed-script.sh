@@ -1,5 +1,5 @@
 #!/bin/bash
-# Generates the ipa_post_processor of the Telegram app (genrule //Ghostgram/Features/Vless:EmbedXrayCore).
+# Generates the ipa_post_processor of the Telegram app (genrule //Princegram/Features/Vless:EmbedXrayCore).
 #
 #   make-embed-script.sh <output script> [<slice zip> ...]
 #

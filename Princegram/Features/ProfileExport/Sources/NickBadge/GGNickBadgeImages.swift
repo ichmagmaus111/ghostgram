@@ -18,7 +18,7 @@ final class GGNickBadgeImages {
     private static let maxBytes = 2 * 1024 * 1024
     private static let maxSourceCount = 64
 
-    private let queue = Queue(name: "org.ghostgram.nickBadge.images", qos: .utility)
+    private let queue = Queue(name: "org.princegram.nickBadge.images", qos: .utility)
     private let lock = GGProfileExportLock()
     /// Decoded, downscaled pictures. Read from any thread.
     private var sources: [String: UIImage] = [:]

@@ -1,4 +1,4 @@
-// The «Settings» tab: Ghostgram's rows (the «Ghostgram» entry, shortcuts) and hiding of
+// The «Settings» tab: Princegram's rows (the «Princegram» entry, shortcuts) and hiding of
 // Telegram's own rows. Applied by `ggSettingsTabItems` (filegroup PeerInfoScreen/) inside
 // `settingsItems(...)` in PeerInfoSettingsItems.swift. Signature fixed by FOUNDATION_SPEC §4.1.
 

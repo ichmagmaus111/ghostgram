@@ -1,4 +1,4 @@
-// Compiled into TelegramUI (filegroup //Ghostgram/GGHooks:TelegramUIHookSources): call-site helpers
+// Compiled into TelegramUI (filegroup //Princegram/GGHooks:TelegramUIHookSources): call-site helpers
 // of `GGAppShortcutHooks` (home-screen quick actions, OWN1108-B item 4) in AppDelegate.
 
 import Foundation
@@ -12,7 +12,7 @@ private let ggQuickActionLimit = 4
 
 /// GHOST hook target: AppDelegate's quick actions — the features' items of the active account go first,
 /// nearest to the icon; when the total passes four, Telegram's least needed ones make room: «App Icon»
-/// (Ghostgram ships one icon), then «New Message». Re-emits whenever a feature's list changes. Without
+/// (Princegram ships one icon), then «New Message». Re-emits whenever a feature's list changes. Without
 /// providers: Telegram's items unchanged.
 func ggApplicationShortcutItems(_ items: [ApplicationShortcutItem], context: AccountContext) -> Signal<[ApplicationShortcutItem], NoError> {
     if GGAppShortcutHooks.items.isEmpty {

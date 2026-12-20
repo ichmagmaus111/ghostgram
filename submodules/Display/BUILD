@@ -11,7 +11,7 @@ swift_library(
         "Source/**/*.swift",
     ]) + [
         # GHOST: font substitution point (GGFontHooks)
-        "//Ghostgram/GGHooks:DisplayHookSources",
+        "//Princegram/GGHooks:DisplayHookSources",
     ],
     copts = [
         "-warnings-as-errors",
@@ -24,7 +24,7 @@ swift_library(
         "//submodules/Markdown:Markdown",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         # GHOST: hook points
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
     ],
     visibility = [
         "//visibility:public",

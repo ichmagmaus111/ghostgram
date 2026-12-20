@@ -86,7 +86,7 @@ final class GGDownloadStatusService {
     }
 
     private weak var context: AccountContext?
-    private let queue = Queue(name: "org.ghostgram.downloadStatus")
+    private let queue = Queue(name: "org.princegram.downloadStatus")
 
     // Service queue only.
     private var entries: [FetchManagerLocationEntryId: EntryContext] = [:]

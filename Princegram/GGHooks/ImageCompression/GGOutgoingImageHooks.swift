@@ -1,4 +1,4 @@
-// Compiled into ImageCompression (filegroup //Ghostgram/GGHooks:ImageCompressionHookSources).
+// Compiled into ImageCompression (filegroup //Princegram/GGHooks:ImageCompressionHookSources).
 // Outgoing photos: size and JPEG quality (photo quality / "large photos") and a pixel
 // transform (watermark). Lives in ImageCompression because both sending paths — the legacy
 // picker (LegacyMediaPickerUI) and photo-library resources (LocalMediaResources) — import it,

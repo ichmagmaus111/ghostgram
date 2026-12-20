@@ -31,7 +31,7 @@ swift_library(
 
 # Compiled INTO GlassBackgroundComponent (its BUILD lists this label in srcs): «Жидкое стекло» (OWN1108) —
 # the glass kind of the launch and the panels' transparency. Kept here so the feature's code stays under
-# Ghostgram/.
+# Princegram/.
 filegroup(
     name = "GlassBackgroundSources",
     srcs = glob([

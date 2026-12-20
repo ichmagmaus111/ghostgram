@@ -194,7 +194,7 @@ final class GGLoopingVideoView: UIView {
 /// is installed and removed on `queue` only: a view that restarts stops the old feeder before it
 /// starts the new one, so the old removal always runs before the new installation.
 private final class GGLoopingVideoFeeder {
-    private static let queue = DispatchQueue(label: "org.ghostgram.appearance.loopingVideo", qos: .userInitiated)
+    private static let queue = DispatchQueue(label: "org.princegram.appearance.loopingVideo", qos: .userInitiated)
 
     private let url: URL
     private let layer: AVSampleBufferDisplayLayer

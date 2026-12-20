@@ -1,5 +1,5 @@
-// Compiled INTO VideoMessageCameraScreen (filegroup //Ghostgram/Features/CameraMasks:VideoMessageCameraScreenSources).
-// The video part of Ghostgram's round-video settings for the camera screen: rear camera at start,
+// Compiled INTO VideoMessageCameraScreen (filegroup //Princegram/Features/CameraMasks:VideoMessageCameraScreenSources).
+// The video part of Princegram's round-video settings for the camera screen: rear camera at start,
 // start zoom / remembered zoom / zoom slider, 3-2-1 countdown, the camera flip animation, the masks
 // extension (frame processor, live preview, panel), audio post-processing of the clips, microphone
 // mode. The screen keeps one instance per presentation and calls it from short `// GHOST:` lines.

@@ -22,8 +22,8 @@ swift_library(
         "//submodules/LottieBinding:LottieBinding",
         "//submodules/AppBundle",
         "//submodules/GZip",
-        # GHOST: Ghostgram round video settings and frame processor
-        "//Ghostgram/Features/CameraMasks:GGCameraPipeline",
+        # GHOST: Princegram round video settings and frame processor
+        "//Princegram/Features/CameraMasks:GGCameraPipeline",
     ],
     visibility = [
         "//visibility:public",

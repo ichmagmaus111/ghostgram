@@ -1,4 +1,4 @@
-// Compiled into TelegramCore (filegroup //Ghostgram/GGHooks:TelegramCoreHookSources).
+// Compiled into TelegramCore (filegroup //Princegram/GGHooks:TelegramCoreHookSources).
 // Content of protected chats outside the chat screen (in-app banners, the widget's data, Siri
 // reading messages) and the app lock on a cold start. Handlers are registered from
 // `GG<Zone>Shared.register()` so that the extensions (Siri) see them too; callers only need
