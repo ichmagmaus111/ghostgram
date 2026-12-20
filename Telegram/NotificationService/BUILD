@@ -14,7 +14,7 @@ swift_library(
     deps = [
         # GHOST: Ghostgram core and the light shared part of the features
         "//Princegram/GGCore:GGCore",
-        "//Ghostgram/Features/Shared:GGFeaturesShared",
+        "//Princegram/Features/Shared:GGFeaturesShared",
         "//submodules/Postbox:Postbox",
         "//submodules/TelegramCore:TelegramCore",
         "//submodules/BuildConfig:BuildConfig",
