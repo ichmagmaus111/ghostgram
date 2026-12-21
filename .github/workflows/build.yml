@@ -12,7 +12,7 @@ jobs:
     runs-on: xcode-27
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           submodules: 'recursive'
           fetch-depth: '0'
@@ -55,66 +55,52 @@ jobs:
             --configurationPath="build-system/appstore-configuration.json" \
             --codesigningInformationPath=build-system/fake-codesigning \
             --configuration=release_arm64 \
-            --buildNumber="$BUILD_NUMBER"
+            --buildNumber="$BUILD_NUMBER" \
+            --outputBuildArtifactsPath="$SOURCE_DIR/build/artifacts"
 
-          OUTPUT_PATH="build/artifacts"
-          rm -rf "$OUTPUT_PATH"
-          mkdir -p "$OUTPUT_PATH"
-
-          shopt -s nullglob
-          IPA_FILES=(bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa)
-          if [[ ${#IPA_FILES[@]} -ne 1 ]]; then
-            echo "Expected exactly one Telegram.ipa, found ${#IPA_FILES[@]}."
-            printf '%s\n' "${IPA_FILES[@]}"
-            exit 1
+          OUTPUT_PATH="$SOURCE_DIR/build/artifacts"
+          if [[ -f "$OUTPUT_PATH/Telegram.ipa" ]]; then
+            cp "$OUTPUT_PATH/Telegram.ipa" "$OUTPUT_PATH/Princegram.ipa"
+          elif [[ -f "bazel-bin/Telegram/Telegram.ipa" ]]; then
+            cp "bazel-bin/Telegram/Telegram.ipa" "$OUTPUT_PATH/Princegram.ipa"
+          else
+            shopt -s nullglob
+            IPA_FILES=(bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa)
+            if [[ ${#IPA_FILES[@]} -ne 1 ]]; then
+              echo "Expected exactly one Telegram.ipa, found ${#IPA_FILES[@]}."
+              printf '%s\n' "${IPA_FILES[@]}"
+              exit 1
+            fi
+            cp "${IPA_FILES[0]}" "$OUTPUT_PATH/Princegram.ipa"
           fi
-          cp "${IPA_FILES[0]}" "$OUTPUT_PATH/Princegram.ipa"
           test -s "$OUTPUT_PATH/Princegram.ipa"
 
-          mkdir -p build/DSYMs
-          DSYM_FILES=(bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/*.dSYM)
+          mkdir -p "$OUTPUT_PATH/DSYMs"
+          shopt -s nullglob
+          DSYM_FILES=(bazel-bin/Telegram/*.dSYM bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/*.dSYM)
           if [[ ${#DSYM_FILES[@]} -eq 0 ]]; then
             echo "No dSYM bundles were produced by Bazel."
             exit 1
           fi
           for f in "${DSYM_FILES[@]}"; do
-            cp -R "$f" build/DSYMs/
+            cp -R "$f" "$OUTPUT_PATH/DSYMs/"
           done
+          shopt -u nullglob
 
-          zip -r "./$OUTPUT_PATH/Princegram.DSYMs.zip" build/DSYMs 1>/dev/null
+          zip -r "$OUTPUT_PATH/Princegram.DSYMs.zip" "$OUTPUT_PATH/DSYMs" 1>/dev/null
           test -s "$OUTPUT_PATH/Princegram.DSYMs.zip"
 
-      - name: Create Princegram Release
-        id: create_release
-        uses: actions/create-release@v1
+      - name: Create and upload Princegram Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: build-${{ env.BUILD_NUMBER }}
-          release_name: Princegram ${{ env.APP_VERSION }} (${{ env.BUILD_NUMBER }})
-          body: |
-            An unsigned build of Princegram for iOS ${{ env.APP_VERSION }} (${{ env.BUILD_NUMBER }})
-          draft: false
-          prerelease: false
-
-      - name: Upload Princegram IPA
-        id: upload-release-ipa
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: /Users/Shared/telegram-ios/build/artifacts/Princegram.ipa
-          asset_name: Princegram.ipa
-          asset_content_type: application/zip
-
-      - name: Upload Princegram DSYM
-        id: upload-release-dsym
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: /Users/Shared/telegram-ios/build/artifacts/Princegram.DSYMs.zip
-          asset_name: Princegram.DSYMs.zip
-          asset_content_type: application/zip
+        run: |
+          TAG="build-${BUILD_NUMBER}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "Princegram ${APP_VERSION} (${BUILD_NUMBER})" \
+              --notes "An unsigned build of Princegram for iOS ${APP_VERSION} (${BUILD_NUMBER})"
+          fi
+          gh release upload "$TAG" \
+            "/Users/Shared/telegram-ios/build/artifacts/Princegram.ipa" \
+            "/Users/Shared/telegram-ios/build/artifacts/Princegram.DSYMs.zip" \
+            --clobber
