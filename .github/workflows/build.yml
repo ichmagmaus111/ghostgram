@@ -52,8 +52,8 @@ jobs:
             build \
             --configurationPath="build-system/appstore-configuration.json" \
             --codesigningInformationPath=build-system/fake-codesigning \
-            --configuration=release_sim_arm64 \\
-            --disableProvisioningProfiles \\
+            --configuration=release_sim_arm64 \
+            --disableProvisioningProfiles \
             --buildNumber="$BUILD_NUMBER" \
             --outputBuildArtifactsPath="$SOURCE_DIR/build/artifacts"
 
