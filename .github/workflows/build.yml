@@ -49,10 +49,18 @@ jobs:
 
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
 
+          # Match the checked-in test profiles only for this re-signable build.
+          python3 - <<'PY'
+          import json, pathlib
+          config = json.loads(pathlib.Path("build-system/appstore-configuration.json").read_text())
+          config["bundle_id"] = "ph.telegra.Telegraph"
+          pathlib.Path("build-system/ci-device.json").write_text(json.dumps(config))
+          PY
+
           python3 -u build-system/Make/Make.py \
             --bazelUserRoot="$BAZEL_USER_ROOT" \
             build \
-            --configurationPath="build-system/appstore-configuration.json" \
+            --configurationPath="build-system/ci-device.json" \
             --codesigningInformationPath=build-system/fake-codesigning \
             --configuration=release_arm64 \
             --buildNumber="$BUILD_NUMBER" \
