@@ -7,6 +7,10 @@ on:
 
   workflow_dispatch:
 
+concurrency:
+  group: princegram-device-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: xcode-27
@@ -66,26 +70,32 @@ jobs:
             --buildNumber="$BUILD_NUMBER" \
             --outputBuildArtifactsPath="$SOURCE_DIR/build/artifacts"
 
-          OUTPUT_PATH="$SOURCE_DIR/build/artifacts"
-          if [[ -f "$OUTPUT_PATH/Telegram.ipa" ]]; then
-            cp "$OUTPUT_PATH/Telegram.ipa" "$OUTPUT_PATH/Princegram.ipa"
-          elif [[ -f "bazel-bin/Telegram/Telegram.ipa" ]]; then
-            cp "bazel-bin/Telegram/Telegram.ipa" "$OUTPUT_PATH/Princegram.ipa"
-          else
-            shopt -s nullglob
-            IPA_FILES=(bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa)
-            if [[ ${#IPA_FILES[@]} -ne 1 ]]; then
-              echo "Expected exactly one Telegram.ipa, found ${#IPA_FILES[@]}."
-              printf '%s\n' "${IPA_FILES[@]}"
-              exit 1
-            fi
-            cp "${IPA_FILES[0]}" "$OUTPUT_PATH/Princegram.ipa"
-          fi
-          test -s "$OUTPUT_PATH/Princegram.ipa"
+          mv "$SOURCE_DIR/build/artifacts/Telegram.ipa" "$GITHUB_WORKSPACE/Princegram.ipa"
+
+      - name: Verify iPhone package
+        run: |
+          python3 - <<'PY'
+          import plistlib, re, zipfile
+          with zipfile.ZipFile("Princegram.ipa") as ipa:
+              bad = ipa.testzip()
+              if bad is not None:
+                  raise SystemExit(f"Corrupt IPA member: {bad}")
+              paths = [p for p in ipa.namelist() if re.fullmatch(r"Payload/[^/]+[.]app/Info[.]plist", p)]
+              if len(paths) != 1:
+                  raise SystemExit("Expected one main application")
+              info = plistlib.loads(ipa.read(paths[0]))
+              if info.get("CFBundleDisplayName") != "Princegram":
+                  raise SystemExit("Wrong display name")
+              if "iPhoneOS" not in info.get("CFBundleSupportedPlatforms", []):
+                  raise SystemExit("Not an iPhone device build")
+              binary = paths[0].rsplit("/", 1)[0] + "/" + info["CFBundleExecutable"]
+              if not ipa.getinfo(binary).file_size:
+                  raise SystemExit("Empty app binary")
+          PY
 
       - name: Save device IPA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: Princegram
-          path: /Users/Shared/telegram-ios/build/artifacts/Princegram.ipa
+          archive: false
+          path: Princegram.ipa
           if-no-files-found: error

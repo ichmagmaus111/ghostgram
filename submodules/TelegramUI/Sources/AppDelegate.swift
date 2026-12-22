@@ -1584,10 +1584,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                     |> filter { $0 == accountId }
                     |> take(1)
                     |> deliverOnMainQueue).start(next: { _ in
-                        Queue.mainQueue().after(0.75) {
-                            authContextValue.rootController.view.endEditing(true)
-                            authContextValue.rootController.dismiss()
-                        }
+                        authContextValue.rootController.view.endEditing(true)
+                        authContextValue.rootController.dismiss()
                     })
                 } else {
                     authContextValue.rootController.view.endEditing(true)
@@ -1615,8 +1613,11 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 authContextReadyDisposable.set((isReady
                 |> filter { $0 }
                 |> take(1)
-                |> deliverOnMainQueue).start(next: { _ in
+                |> deliverOnMainQueue
+                |> afterDisposed {
+                    // A new auth context may cancel this wait before readiness.
                     progressDisposable.dispose()
+                }).start(next: { _ in
                     self.mainWindow.present(context.rootController, on: .root)
                 }))
             } else {
