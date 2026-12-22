@@ -9,7 +9,7 @@
 			<string>INSendMessageIntent</string>
 			<key>IntentExamples</key>
 			<array>
-				<string>Sende Lisa eine Telegram-Nachricht, dass ich in 15 Minuten da bin.</string>
+				<string>Sende Lisa eine Princegram-Nachricht, dass ich in 15 Minuten da bin.</string>
 			</array>
 		</dict>
 		<dict>
@@ -17,7 +17,7 @@
 			<string>INStartCallIntent</string>
 			<key>IntentExamples</key>
 			<array>
-				<string>Ruf Lisa über Telegram an</string>
+				<string>Ruf Lisa über Princegram an</string>
 			</array>
 		</dict>
 		<dict>
@@ -25,7 +25,7 @@
 			<string>INSearchForMessagesIntent</string>
 			<key>IntentExamples</key>
 			<array>
-				<string>Lies meine ungelesenen Nachrichten in Telegram vor</string>
+				<string>Lies meine ungelesenen Nachrichten in Princegram vor</string>
 			</array>
 		</dict>
 		<dict>
@@ -33,7 +33,7 @@
 			<string>INSetMessageAttributeIntent</string>
 			<key>IntentExamples</key>
 			<array>
-				<string>Markiere meine Nachrichten in Telegram als gelesen</string>
+				<string>Markiere meine Nachrichten in Princegram als gelesen</string>
 			</array>
 		</dict>
 		<dict>
@@ -41,7 +41,7 @@
 			<string>INSearchCallHistoryIntent</string>
 			<key>IntentExamples</key>
 			<array>
-				<string>Zeige meine verpassten Anrufe in Telegram</string>
+				<string>Zeige meine verpassten Anrufe in Princegram</string>
 			</array>
 		</dict>
 	</array>

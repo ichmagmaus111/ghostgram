@@ -451,8 +451,6 @@ static NSString * _Nonnull getPluralizationSuffix(uint32_t lc, int32_t value) {
 // the intro, update and widget texts. Where it means the service, the company, servers, accounts,
 // products (Premium, Stars, Passport, Business) or legal text, it stays. Keyed, so it works for the
 // bundled English and for every language pack downloaded from the server alike.
-// GHOST: the intro's «keeps your messages safe / multiple devices / unlimited cloud» and the contacts
-// permission («uploads to its encrypted cloud») are about the service: they keep «Telegram».
 static NSString * _Nonnull ggBrandedString(NSString * _Nonnull key, NSString * _Nonnull value) {
     static NSSet<NSString *> *brandedKeys = nil;
     static NSString *brandName = nil;
@@ -471,6 +469,11 @@ static NSString * _Nonnull ggBrandedString(NSString * _Nonnull key, NSString * _
             @"Tour.Title1",
             @"Tour.Text2",
             @"Tour.Text3",
+            @"Tour.Text4",
+            @"Tour.Text5",
+            @"Tour.Text6",
+            @"Premium.AppIconInfo",
+            @"Gift.Transfer.UpdateRequired.Text",
             @"Contacts.AccessDeniedError",
             @"Contacts.AccessDeniedHelpLandscape",
             @"Contacts.AccessDeniedHelpPortrait",

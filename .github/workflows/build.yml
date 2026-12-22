@@ -47,13 +47,14 @@ jobs:
           echo "BUILD_NUMBER=$BUILD_NUMBER" >> $GITHUB_ENV
           echo "APP_VERSION=$APP_VERSION" >> $GITHUB_ENV
 
+          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+
           python3 -u build-system/Make/Make.py \
             --bazelUserRoot="$BAZEL_USER_ROOT" \
             build \
             --configurationPath="build-system/appstore-configuration.json" \
             --codesigningInformationPath=build-system/fake-codesigning \
-            --configuration=release_sim_arm64 \
-            --disableProvisioningProfiles \
+            --configuration=release_arm64 \
             --buildNumber="$BUILD_NUMBER" \
             --outputBuildArtifactsPath="$SOURCE_DIR/build/artifacts"
 
@@ -64,7 +65,7 @@ jobs:
             cp "bazel-bin/Telegram/Telegram.ipa" "$OUTPUT_PATH/Princegram.ipa"
           else
             shopt -s nullglob
-            IPA_FILES=(bazel-out/applebin_ios-ios_*-opt-ST-*/bin/Telegram/Telegram.ipa)
+            IPA_FILES=(bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa)
             if [[ ${#IPA_FILES[@]} -ne 1 ]]; then
               echo "Expected exactly one Telegram.ipa, found ${#IPA_FILES[@]}."
               printf '%s\n' "${IPA_FILES[@]}"
@@ -74,18 +75,9 @@ jobs:
           fi
           test -s "$OUTPUT_PATH/Princegram.ipa"
 
-          echo "Simulator build: skipping dSYM packaging."
-
-      - name: Create and upload Princegram Release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG="build-${BUILD_NUMBER}"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" \
-              --title "Princegram ${APP_VERSION} (${BUILD_NUMBER})" \
-              --notes "An unsigned build of Princegram for iOS ${APP_VERSION} (${BUILD_NUMBER})"
-          fi
-          gh release upload "$TAG" \
-            "/Users/Shared/telegram-ios/build/artifacts/Princegram.ipa" \
-            --clobber
+      - name: Save device IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Princegram
+          path: /Users/Shared/telegram-ios/build/artifacts/Princegram.ipa
+          if-no-files-found: error

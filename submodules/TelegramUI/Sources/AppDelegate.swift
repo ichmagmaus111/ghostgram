@@ -1482,6 +1482,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             }
         })
         
+        let displayedAccountId = ValuePromise<AccountRecordId?>(nil)
         let contextReadyDisposable = MetaDisposable()
         
         let startTime = CFAbsoluteTimeGetCurrent()
@@ -1519,6 +1520,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
 
                     self.mainWindow.debugAction = nil
                     self.mainWindow.viewController = context.rootController
+                    displayedAccountId.set(context.context.account.id)
                     
                     #if DEBUG
                     if firstTime {
@@ -1553,6 +1555,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             } else {
                 self.mainWindow.viewController = nil
                 self.mainWindow.topLevelOverlayControllers = []
+                displayedAccountId.set(nil)
                 contextReadyDisposable.set(nil)
             }
         }))
@@ -1576,13 +1579,11 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 authContextValue.account.shouldBeServiceTaskMaster.set(.single(.never))
                 if authContextValue.authorizationCompleted {
                     let accountId = authContextValue.account.id
-                    let _ = (self.context.get()
-                    |> filter { context in
-                        return context?.context.account.id == accountId
-                    }
+                    // Keep the login UI visible until this account's root is on screen.
+                    let _ = (displayedAccountId.get()
+                    |> filter { $0 == accountId }
                     |> take(1)
-                    |> timeout(4.0, queue: .mainQueue(), alternate: .complete())
-                    |> deliverOnMainQueue).start(completed: {
+                    |> deliverOnMainQueue).start(next: { _ in
                         Queue.mainQueue().after(0.75) {
                             authContextValue.rootController.view.endEditing(true)
                             authContextValue.rootController.dismiss()
