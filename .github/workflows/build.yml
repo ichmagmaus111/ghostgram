@@ -64,7 +64,7 @@ jobs:
             cp "bazel-bin/Telegram/Telegram.ipa" "$OUTPUT_PATH/Princegram.ipa"
           else
             shopt -s nullglob
-            IPA_FILES=(bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa)
+            IPA_FILES=(bazel-out/applebin_ios-ios_*-opt-ST-*/bin/Telegram/Telegram.ipa)
             if [[ ${#IPA_FILES[@]} -ne 1 ]]; then
               echo "Expected exactly one Telegram.ipa, found ${#IPA_FILES[@]}."
               printf '%s\n' "${IPA_FILES[@]}"
