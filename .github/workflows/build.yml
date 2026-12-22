@@ -52,7 +52,8 @@ jobs:
             build \
             --configurationPath="build-system/appstore-configuration.json" \
             --codesigningInformationPath=build-system/fake-codesigning \
-            --configuration=release_arm64 \
+            --configuration=release_sim_arm64 \\
+            --disableProvisioningProfiles \\
             --buildNumber="$BUILD_NUMBER" \
             --outputBuildArtifactsPath="$SOURCE_DIR/build/artifacts"
 
@@ -87,5 +88,4 @@ jobs:
           fi
           gh release upload "$TAG" \
             "/Users/Shared/telegram-ios/build/artifacts/Princegram.ipa" \
-            "/Users/Shared/telegram-ios/build/artifacts/Princegram.DSYMs.zip" \
             --clobber
