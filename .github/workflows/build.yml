@@ -47,8 +47,6 @@ jobs:
           echo "BUILD_NUMBER=$BUILD_NUMBER" >> $GITHUB_ENV
           echo "APP_VERSION=$APP_VERSION" >> $GITHUB_ENV
 
-          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
-
           python3 -u build-system/Make/Make.py \
             --bazelUserRoot="$BAZEL_USER_ROOT" \
             build \
@@ -75,20 +73,7 @@ jobs:
           fi
           test -s "$OUTPUT_PATH/Princegram.ipa"
 
-          mkdir -p "$OUTPUT_PATH/DSYMs"
-          shopt -s nullglob
-          DSYM_FILES=(bazel-bin/Telegram/*.dSYM bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/*.dSYM)
-          if [[ ${#DSYM_FILES[@]} -eq 0 ]]; then
-            echo "No dSYM bundles were produced by Bazel."
-            exit 1
-          fi
-          for f in "${DSYM_FILES[@]}"; do
-            cp -R "$f" "$OUTPUT_PATH/DSYMs/"
-          done
-          shopt -u nullglob
-
-          zip -r "$OUTPUT_PATH/Princegram.DSYMs.zip" "$OUTPUT_PATH/DSYMs" 1>/dev/null
-          test -s "$OUTPUT_PATH/Princegram.DSYMs.zip"
+          echo "Simulator build: skipping dSYM packaging."
 
       - name: Create and upload Princegram Release
         env:
