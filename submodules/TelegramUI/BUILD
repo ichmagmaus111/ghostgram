@@ -67,8 +67,8 @@ swift_library(
     srcs = glob([
         "Sources/**/*.swift",
     ]) + [
-        # GHOST: Ghostgram core, hook points, menu and feature modules
-        "//Ghostgram/GGHooks:TelegramUIHookSources",
+        # GHOST: Princegram core, hook points, menu and feature modules
+        "//Princegram/GGHooks:TelegramUIHookSources",
     ],
     copts = [
         "-warnings-as-errors",
@@ -85,16 +85,16 @@ swift_library(
         "//conditions:default": [],
     }),
     deps = [
-        # GHOST: Ghostgram core, hook points, menu and feature modules
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/GGHooks:GGHooks",
-        "//Ghostgram/GGSettingsUI:GGSettingsUI",
-        "//Ghostgram/Features:GGFeatures",
+        # GHOST: Princegram core, hook points, menu and feature modules
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/GGHooks:GGHooks",
+        "//Princegram/GGSettingsUI:GGSettingsUI",
+        "//Princegram/Features:GGFeatures",
         # GHOST: imported directly by upstream files the features own (W2-3, W2-4)
-        "//Ghostgram/Features/Shared:GGFeaturesShared",
-        "//Ghostgram/Features/Appearance:GGAppearanceSettings",
+        "//Princegram/Features/Shared:GGFeaturesShared",
+        "//Princegram/Features/Appearance:GGAppearanceSettings",
         # GHOST: Swiftgram-parity points imported by OpenUrl and the link menu (W5-SG)
-        "//Ghostgram/Features/Extras:GGExtrasHooks",
+        "//Princegram/Features/Extras:GGExtrasHooks",
         "//submodules/CrashReporting:CrashReporting",
         "//third-party/recaptcha:RecaptchaEnterprise",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",

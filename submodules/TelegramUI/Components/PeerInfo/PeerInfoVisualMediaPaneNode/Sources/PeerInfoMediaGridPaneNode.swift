@@ -16,7 +16,7 @@ import TelegramNotices
 import TelegramStringFormatting
 import PeerInfoPaneNode
 import MediaGrid
-import GGFeaturesShared // GHOST: Ghostgram message settings (W2-3)
+import GGFeaturesShared // GHOST: Princegram message settings (W2-3)
 import CoreList
 
 private final class MediaGridPaneHostNode: ASDisplayNode {

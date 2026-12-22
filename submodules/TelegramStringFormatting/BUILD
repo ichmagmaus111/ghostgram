@@ -13,7 +13,7 @@ swift_library(
     ],
     deps = [
         # GHOST: appearance snapshot (exact «last seen» time)
-        "//Ghostgram/Features/Appearance:GGAppearanceSettings",
+        "//Princegram/Features/Appearance:GGAppearanceSettings",
         "//submodules/TelegramCore:TelegramCore",
         "//submodules/Display:Display",
         "//submodules/PlatformRestrictionMatching:PlatformRestrictionMatching",

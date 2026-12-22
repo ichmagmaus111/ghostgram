@@ -11,7 +11,7 @@ swift_library(
     ],
     deps = [
         # GHOST: capture protection of shared media (GGChatScreenHooks), moved here with PeerInfoPaneContainerNode.swift in 13.5
-        "//Ghostgram/GGHooks:GGHooks",
+        "//Princegram/GGHooks:GGHooks",
         "//submodules/AccountContext",
         "//submodules/AsyncDisplayKit",
         "//submodules/TelegramUI/Components/BatchVideoRendering",

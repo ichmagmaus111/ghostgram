@@ -308,7 +308,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                     }
                 }
                 
-                let ggIsMenuPreview = item.presentationData.isPreview && GGPreviewMessageDecorations.isMenuPreview(item.message) // GHOST: Ghostgram menu previews look like the chat: time only, «edited» shown
+                let ggIsMenuPreview = item.presentationData.isPreview && GGPreviewMessageDecorations.isMenuPreview(item.message) // GHOST: Princegram menu previews look like the chat: time only, «edited» shown
                 let dateFormat: MessageTimestampStatusFormat
                 if item.presentationData.isPreview && !ggIsMenuPreview { // GHOST: see ggIsMenuPreview
                     dateFormat = .full

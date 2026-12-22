@@ -11,11 +11,11 @@ swift_library(
         #"-Xfrontend", "-debug-time-function-bodies"
     ],
     deps = [
-        # GHOST: Ghostgram hook points
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/GGHooks:GGHooks",
+        # GHOST: Princegram hook points
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/GGHooks:GGHooks",
         # GHOST: transcription for everyone (Premium → Telegram, otherwise Apple Speech), W3-1
-        "//Ghostgram/Features/Voice:GGVoiceTranscription",
+        "//Princegram/Features/Voice:GGVoiceTranscription",
         "//submodules/AsyncDisplayKit",
         "//submodules/Display",
         "//submodules/SSignalKit/SwiftSignalKit",

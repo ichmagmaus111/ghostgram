@@ -5,7 +5,7 @@ import CoreMedia
 import CoreVideo
 import VideoToolbox
 import Camera
-// GHOST: round video bitrate / codec / watermark from the Ghostgram settings
+// GHOST: round video bitrate / codec / watermark from the Princegram settings
 import GGCameraPipeline
 import DeviceModel
 

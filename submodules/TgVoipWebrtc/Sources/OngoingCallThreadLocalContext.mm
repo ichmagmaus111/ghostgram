@@ -159,7 +159,7 @@ public:
         GGCallAudioCoreRelease(_ggAudioCore); // GHOST: see ggSetAudioCore
     }
 
-    // GHOST: Ghostgram call audio effects (silent mute, soundboard, voice effect, recording tap), set
+    // GHOST: Princegram call audio effects (silent mute, soundboard, voice effect, recording tap), set
     // once on the worker thread before the device starts; every block below passes through it.
     void ggSetAudioCore(GGCallAudioCore *core) {
         GGCallAudioCoreRetain(core);
@@ -773,7 +773,7 @@ public:
         return webrtc::make_ref_counted<WrappedChildAudioDeviceModule>(_audioDeviceModule, isActive);
     }
     
-    // GHOST: Ghostgram call audio effects of the owning SharedCallAudioDevice
+    // GHOST: Princegram call audio effects of the owning SharedCallAudioDevice
     void ggSetAudioCore(GGCallAudioCore *core) {
         _audioDeviceModule->ggSetAudioCore(core);
     }

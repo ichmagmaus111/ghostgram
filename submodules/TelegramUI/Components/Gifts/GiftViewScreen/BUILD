@@ -7,7 +7,7 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: menu items of a gift's screen (GGGiftViewHooks, fake gifts), owned by W4-1
-        "//Ghostgram/Features/ProfileExport:GiftViewScreenHookSources",
+        "//Princegram/Features/ProfileExport:GiftViewScreenHookSources",
     ],
     copts = [
         "-warnings-as-errors",
@@ -87,7 +87,7 @@ swift_library(
         "//submodules/TextSelectionNode",
         "//submodules/TranslateUI",
         # GHOST: GGHookPoint and ContextMenuItem for GGGiftViewHooks
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
         "//submodules/ContextUI:ContextUI",
     ],
     visibility = [

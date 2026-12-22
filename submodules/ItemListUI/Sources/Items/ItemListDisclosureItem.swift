@@ -65,7 +65,7 @@ public class ItemListDisclosureItem: ListViewItem, ItemListItem, ListItemCompone
     let labelStyle: ItemListDisclosureLabelStyle
     let additionalDetailLabel: String?
     let additionalDetailLabelColor: ItemListDisclosureItemDetailLabelColor
-    let ggAdditionalDetailMaximumNumberOfLines: Int // GHOST: Ghostgram menu rows wrap their description
+    let ggAdditionalDetailMaximumNumberOfLines: Int // GHOST: Princegram menu rows wrap their description
     public let sectionId: ItemListSectionId
     let style: ItemListStyle
     let disclosureStyle: ItemListDisclosureStyle
@@ -94,7 +94,7 @@ public class ItemListDisclosureItem: ListViewItem, ItemListItem, ListItemCompone
         labelStyle: ItemListDisclosureLabelStyle = .text,
         additionalDetailLabel: String? = nil,
         additionalDetailLabelColor: ItemListDisclosureItemDetailLabelColor = .generic,
-        ggAdditionalDetailMaximumNumberOfLines: Int = 1, // GHOST: Ghostgram menu rows wrap their description
+        ggAdditionalDetailMaximumNumberOfLines: Int = 1, // GHOST: Princegram menu rows wrap their description
         sectionId: ItemListSectionId,
         style: ItemListStyle,
         disclosureStyle: ItemListDisclosureStyle = .arrow,

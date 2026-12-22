@@ -9,15 +9,15 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: the footnote under the text (GGMessageDecoration.footnote)
-        "//Ghostgram/GGHooks:ChatMessageTextBubbleContentNodeHookSources",
+        "//Princegram/GGHooks:ChatMessageTextBubbleContentNodeHookSources",
     ],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
-        # GHOST: Ghostgram hook points
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/GGHooks:GGHooks",
+        # GHOST: Princegram hook points
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/GGHooks:GGHooks",
         "//submodules/TelegramPresentationData", # GHOST: named by the footnote helper
         "//submodules/AsyncDisplayKit",
         "//submodules/Display",

@@ -850,7 +850,7 @@ public final class PresentationGroupCallImpl: PresentationGroupCall {
     public let isStream: Bool
     private let streamPeerId: EnginePeer.Id?
     private let sharedAudioContext: SharedCallAudioContext?
-    // GHOST: the shared audio device of this call for Ghostgram call features (soundboard)
+    // GHOST: the shared audio device of this call for Princegram call features (soundboard)
     public var ggAudioDevice: OngoingCallContext.AudioDevice? { return self.sharedAudioContext?.audioDevice }
     
     public let isConference: Bool

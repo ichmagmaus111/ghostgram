@@ -9,7 +9,7 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: built-in microphone policy of the voice zone (W3-1)
-        "//Ghostgram/Features/Voice:TelegramAudioPoints",
+        "//Princegram/Features/Voice:TelegramAudioPoints",
     ],
     copts = [
         "-warnings-as-errors",
@@ -17,7 +17,7 @@ swift_library(
     deps = [
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         # GHOST: hook point container (GGHookPoint)
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
     ],
     visibility = [
         "//visibility:public",

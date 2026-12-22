@@ -7,14 +7,14 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: online dot on authors' avatars (W2-4)
-        "//Ghostgram/Features/Appearance:ChatMessageItemImplSources",
+        "//Princegram/Features/Appearance:ChatMessageItemImplSources",
     ],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
         # GHOST: appearance snapshot, online dot (W2-4)
-        "//Ghostgram/Features/Appearance:GGAppearanceSettings",
+        "//Princegram/Features/Appearance:GGAppearanceSettings",
         "//submodules/PeerOnlineMarkerNode:PeerOnlineMarkerNode",
         "//submodules/TelegramUI/Components/StaticGlassBackground",
         "//submodules/TelegramUI/Components/GlassBackgroundComponent",

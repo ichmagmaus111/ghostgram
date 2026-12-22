@@ -1,13 +1,13 @@
 #!/bin/bash
-# Build Ghostgram for the simulator (debug_sim_arm64), with bazel's progress visible.
+# Build Princegram for the simulator (debug_sim_arm64), with bazel's progress visible.
 #
 #   build-system/GGBuild.sh [extra Make.py args...]      e.g. --continueOnError
 #
-# Config: build-system/ghostgram-configuration.json (gitignored, holds api_id / api_hash /
-# team_id; the committed template is ghostgram-configuration.example.json).
+# Config: build-system/princegram-configuration.json (gitignored, holds api_id / api_hash /
+# team_id; the committed template is princegram-configuration.example.json).
 # Signing: the simulator ignores signatures, but Make.py still resolves aps-environment from a
 # profile whose application-identifier is <team_id>.<bundle_id>. The fake profiles are issued for
-# ph.telegra.Telegraph, so the Ghostgram profiles (build-system/ghostgram-codesigning, gitignored)
+# ph.telegra.Telegraph, so the Princegram profiles (build-system/princegram-codesigning, gitignored)
 # are used when present; GG_CODESIGN overrides.
 #
 # Do not pipe this through grep: bazel's "[N / TOTAL] <action>" line is the only progress
@@ -16,10 +16,10 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-CONFIG="build-system/ghostgram-configuration.json"
-[ -f "$CONFIG" ] || { echo "ERROR: $CONFIG is missing — copy ghostgram-configuration.example.json and fill in the keys." >&2; exit 1; }
+CONFIG="build-system/princegram-configuration.json"
+[ -f "$CONFIG" ] || { echo "ERROR: $CONFIG is missing — copy princegram-configuration.example.json and fill in the keys." >&2; exit 1; }
 
-CODESIGN="${GG_CODESIGN:-build-system/ghostgram-codesigning}"
+CODESIGN="${GG_CODESIGN:-build-system/princegram-codesigning}"
 [ -d "$CODESIGN/profiles" ] || CODESIGN="build-system/fake-codesigning"
 
 LOG="${GG_BUILD_LOG:-/tmp/gg-build.log}"

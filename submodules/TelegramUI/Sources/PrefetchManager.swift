@@ -10,7 +10,7 @@ import UniversalMediaPlayer
 import ChatMessageInteractiveMediaNode
 import ChatMessageAnimatedStickerItemNode
 import TelegramUniversalVideoContent
-import GGFeaturesShared // GHOST: Ghostgram message settings (W2-3)
+import GGFeaturesShared // GHOST: Princegram message settings (W2-3)
 
 private final class PrefetchMediaContext {
     let fetchDisposable = MetaDisposable()

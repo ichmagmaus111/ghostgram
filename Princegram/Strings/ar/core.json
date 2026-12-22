@@ -1,0 +1,8 @@
+{
+  "core.import.invalidFormat": "هذا ليس ملف إعدادات Princegram، أو أن الملف تالف.",
+  "core.import.unsupportedVersion": "أُنشئ هذا الملف بإصدار أحدث من Princegram (التنسيق {version}). حدِّث التطبيق لاستيراده.",
+  "core.language.followTelegram": "كما في Telegram",
+  "core.languageNativeName": "العربية",
+  "core.requiresRestart": "يلزم إعادة التشغيل",
+  "core.requiresRestartFooter": "سيُطبَّق التغيير بعد إعادة تشغيل Princegram."
+}

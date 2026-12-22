@@ -13,7 +13,7 @@ swift_library(
     ],
     deps = [
         # GHOST: bubble editor (fill opacity) — W2-4
-        "//Ghostgram/Features/Appearance:GGAppearanceSettings",
+        "//Princegram/Features/Appearance:GGAppearanceSettings",
         # GHOST: liquid-glass bubbles (2026-11-09) — the system's glass, Telegram's below iOS 26
         "//submodules/ComponentFlow:ComponentFlow",
         "//submodules/Components/ComponentDisplayAdapters:ComponentDisplayAdapters",

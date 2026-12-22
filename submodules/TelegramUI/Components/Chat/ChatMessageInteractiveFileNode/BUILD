@@ -7,7 +7,7 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: word bubbles and the transcription quote (W3-1)
-        "//Ghostgram/Features/Voice:ChatMessageInteractiveFileNodeSources",
+        "//Princegram/Features/Voice:ChatMessageInteractiveFileNodeSources",
     ],
     copts = [
         "-warnings-as-errors",
@@ -51,8 +51,8 @@ swift_library(
         "//submodules/AudioWaveform",
         "//submodules/DeviceProximity",
         # GHOST: transcription for everyone, word timings, quote (W3-1)
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/Features/Voice:GGVoiceTranscription",
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/Features/Voice:GGVoiceTranscription",
         "//submodules/TextFormat:TextFormat",
         "//submodules/LocalizedPeerData:LocalizedPeerData",
         "//submodules/TelegramUI/Components/StaticGlassBackground",

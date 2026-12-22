@@ -18,7 +18,7 @@ import InvisibleInkDustNode
 import TextNodeWithEntities
 import AnimationCache
 import MultiAnimationRenderer
-import GGFeaturesShared // GHOST: Ghostgram message settings (W2-3)
+import GGFeaturesShared // GHOST: Princegram message settings (W2-3)
 
 public final class ChatMessageNotificationItem: NotificationItem {
     public let context: AccountContext

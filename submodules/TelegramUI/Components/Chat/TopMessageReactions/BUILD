@@ -7,7 +7,7 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: own recent reactions point (W2-5)
-        "//Ghostgram/Features/Interface:TopMessageReactionsPointSources",
+        "//Princegram/Features/Interface:TopMessageReactionsPointSources",
     ],
     copts = [
         "-warnings-as-errors",
@@ -18,7 +18,7 @@ swift_library(
         "//submodules/AccountContext",
         "//submodules/ReactionSelectionNode",
         # GHOST: hook points
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
     ],
     visibility = [
         "//visibility:public",

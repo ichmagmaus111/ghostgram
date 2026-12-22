@@ -9,7 +9,7 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: PresentationData transformer chain (GGThemeHooks)
-        "//Ghostgram/GGHooks:TelegramPresentationDataHookSources",
+        "//Princegram/GGHooks:TelegramPresentationDataHookSources",
     ],
     copts = [
         "-warnings-as-errors",
@@ -29,7 +29,7 @@ swift_library(
         "//submodules/Emoji:Emoji",
         "//Telegram:PresentationStrings",
         # GHOST: hook points
-        "//Ghostgram/GGCore:GGCore",
+        "//Princegram/GGCore:GGCore",
     ],
     visibility = [
         "//visibility:public",

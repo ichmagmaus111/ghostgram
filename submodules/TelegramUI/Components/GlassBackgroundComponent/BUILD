@@ -9,14 +9,14 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: «Жидкое стекло» — glass kind and panel transparency (OWN1108)
-        "//Ghostgram/Features/Appearance:GlassBackgroundSources",
+        "//Princegram/Features/Appearance:GlassBackgroundSources",
     ],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
         # GHOST: «Жидкое стекло» settings (OWN1108)
-        "//Ghostgram/Features/Appearance:GGAppearanceSettings",
+        "//Princegram/Features/Appearance:GGAppearanceSettings",
         "//submodules/Display",
         "//submodules/ComponentFlow",
         "//submodules/Components/ComponentDisplayAdapters",

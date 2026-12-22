@@ -33,7 +33,7 @@ import PlainButtonComponent
 import BundleIconComponent
 import AvatarNode
 import EmojiTextAttachmentView
-import GGFeaturesShared // GHOST: Ghostgram message settings (W2-3)
+import GGFeaturesShared // GHOST: Princegram message settings (W2-3)
 
 public enum ChatMessageAttachedContentActionIcon {
     case instant

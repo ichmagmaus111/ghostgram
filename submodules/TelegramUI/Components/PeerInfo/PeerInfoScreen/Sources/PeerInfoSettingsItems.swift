@@ -373,7 +373,7 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
         interaction.openSettings(.tips)
     }))
     
-    // GHOST: Ghostgram rows and hidden Telegram rows of the Settings tab (GGSettingsTabHooks)
+    // GHOST: Princegram rows and hidden Telegram rows of the Settings tab (GGSettingsTabHooks)
     let ggBottomSections = ggApplySettingsTabHooks(&items, context: context, presentationData: presentationData)
     var result: [(AnyHashable, [PeerInfoScreenItem])] = []
     for section in SettingsSection.allCases {

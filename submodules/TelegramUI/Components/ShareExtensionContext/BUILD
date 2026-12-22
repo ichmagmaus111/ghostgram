@@ -6,19 +6,19 @@ swift_library(
     srcs = glob([
         "Sources/**/*.swift",
     ]) + [
-        # GHOST: Ghostgram core and the shared part of the features
-        "//Ghostgram/GGHooks:ShareExtensionHookSources",
+        # GHOST: Princegram core and the shared part of the features
+        "//Princegram/GGHooks:ShareExtensionHookSources",
     ],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
-        # GHOST: Ghostgram core and the shared part of the features
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/Features/Shared:GGFeaturesShared",
+        # GHOST: Princegram core and the shared part of the features
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/Features/Shared:GGFeaturesShared",
         # GHOST: outgoing photo size, quality and watermark (GGShareExtensionPhotos.swift)
         "//submodules/ImageCompression:ImageCompression",
-        "//Ghostgram/Features/CameraMasks:GGCameraPipeline",
+        "//Princegram/Features/CameraMasks:GGCameraPipeline",
         "//submodules/AsyncDisplayKit",
         "//submodules/Display",
         "//submodules/TelegramCore",

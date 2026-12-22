@@ -9,7 +9,7 @@
 			<string>INSendMessageIntent</string>
 			<key>IntentExamples</key>
 			<array>
-				<string>Stuur een Telegram-bericht naar Maartje met ik ben er over 15 minuten.</string>
+				<string>Stuur een Princegram-bericht naar Maartje met ik ben er over 15 minuten.</string>
 			</array>
 		</dict>
 		<dict>
@@ -17,7 +17,7 @@
 			<string>INStartCallIntent</string>
 			<key>IntentExamples</key>
 			<array>
-				<string>Bel Maartje via Telegram</string>
+				<string>Bel Maartje via Princegram</string>
 			</array>
 		</dict>
 		<dict>
@@ -25,7 +25,7 @@
 			<string>INSearchForMessagesIntent</string>
 			<key>IntentExamples</key>
 			<array>
-				<string>Lees mijn ongelezen berichten in Telegram voor</string>
+				<string>Lees mijn ongelezen berichten in Princegram voor</string>
 			</array>
 		</dict>
 		<dict>
@@ -33,7 +33,7 @@
 			<string>INSetMessageAttributeIntent</string>
 			<key>IntentExamples</key>
 			<array>
-				<string>Markeer mijn berichten in Telegram als gelezen</string>
+				<string>Markeer mijn berichten in Princegram als gelezen</string>
 			</array>
 		</dict>
 		<dict>
@@ -41,7 +41,7 @@
 			<string>INSearchCallHistoryIntent</string>
 			<key>IntentExamples</key>
 			<array>
-				<string>Toon mijn gemiste oproepen in Telegram</string>
+				<string>Toon mijn gemiste oproepen in Princegram</string>
 			</array>
 		</dict>
 	</array>

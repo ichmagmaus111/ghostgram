@@ -37,7 +37,7 @@ swift_library(
         "//submodules/TextFormat",
         "//submodules/TelegramUI/Components/TextNodeWithEntities",
         # GHOST: the nick badge slot next to the name (W4-1)
-        "//Ghostgram/Features/ProfileExport:GGNickBadgeSlot",
+        "//Princegram/Features/ProfileExport:GGNickBadgeSlot",
     ],
     visibility = [
         "//visibility:public",

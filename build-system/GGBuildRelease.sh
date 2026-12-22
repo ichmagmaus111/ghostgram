@@ -1,13 +1,13 @@
 #!/bin/bash
-# Build a distribution-signed Ghostgram IPA for TestFlight (release_arm64).
+# Build a distribution-signed Princegram IPA for TestFlight (release_arm64).
 #
 #   build-system/GGBuildRelease.sh <buildNumber> [extra Make.py args...]
 #
-# Config:  build-system/ghostgram-configuration.json (gitignored keys, see GGBuild.sh).
-# Signing: build-system/ghostgram-codesigning/{certs,profiles} — App Store distribution
+# Config:  build-system/princegram-configuration.json (gitignored keys, see GGBuild.sh).
+# Signing: build-system/princegram-codesigning/{certs,profiles} — App Store distribution
 #          certificate (.p12, empty password, as Make.py imports it) and profiles for
-#          org.ghostgram.app and its extensions. Gitignored; never commit it.
-# Output:  build-output/ipa/Ghostgram.ipa
+#          org.princegram.app and its extensions. Gitignored; never commit it.
+# Output:  build-output/ipa/Princegram.ipa
 #
 # The build number must be higher than any build already uploaded for this version.
 
@@ -18,8 +18,8 @@ BUILD_NUMBER="${1:-}"
 [ -n "$BUILD_NUMBER" ] || { echo "usage: $0 <buildNumber> [extra Make.py args...]" >&2; exit 2; }
 shift
 
-CONFIG="build-system/ghostgram-configuration.json"
-CODESIGN="build-system/ghostgram-codesigning"
+CONFIG="build-system/princegram-configuration.json"
+CODESIGN="build-system/princegram-codesigning"
 OUTPUT_DIR="build-output/ipa"
 [ -f "$CONFIG" ] || { echo "ERROR: $CONFIG is missing." >&2; exit 1; }
 [ -d "$CODESIGN/certs" ] && [ -d "$CODESIGN/profiles" ] || { echo "ERROR: $CODESIGN/{certs,profiles} is missing." >&2; exit 1; }
@@ -48,8 +48,8 @@ python3 build-system/Make/Make.py --overrideXcodeVersion \
 status=${PIPESTATUS[0]}
 echo
 if [ "$status" = "0" ] && [ -f "$OUTPUT_DIR/Telegram.ipa" ]; then
-    mv -f "$OUTPUT_DIR/Telegram.ipa" "$OUTPUT_DIR/Ghostgram.ipa"
-    echo "BUILD OK: $OUTPUT_DIR/Ghostgram.ipa"
+    mv -f "$OUTPUT_DIR/Telegram.ipa" "$OUTPUT_DIR/Princegram.ipa"
+    echo "BUILD OK: $OUTPUT_DIR/Princegram.ipa"
 else
     echo "BUILD FAILED (exit $status) — errors:"
     grep -E "^ERROR:|error: " "$LOG" | head -20

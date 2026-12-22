@@ -11,7 +11,7 @@ swift_library(
     ],
     deps = [
         # GHOST: name color saturation — W2-4
-        "//Ghostgram/Features/Appearance:GGAppearanceSettings",
+        "//Princegram/Features/Appearance:GGAppearanceSettings",
         "//submodules/TelegramUI/Components/CoreList:CoreList",
         "//submodules/TelegramAudio:TelegramAudio",
         "//submodules/AudioFeatureExtraction",

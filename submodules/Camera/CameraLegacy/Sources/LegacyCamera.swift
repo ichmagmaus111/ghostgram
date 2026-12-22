@@ -6,7 +6,7 @@ import CoreImage
 import TelegramCore
 import DeviceModel
 import Camera
-// GHOST: Ghostgram round video settings and frame processor (masks)
+// GHOST: Princegram round video settings and frame processor (masks)
 import GGCameraPipeline
 
 final class CameraSession {

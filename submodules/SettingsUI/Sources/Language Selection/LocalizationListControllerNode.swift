@@ -16,7 +16,7 @@ import UndoUI
 import TelegramUIPreferences
 import TranslateUI
 import PremiumUI
-import GGFeaturesShared // GHOST: Ghostgram translation settings (W2-3)
+import GGFeaturesShared // GHOST: Princegram translation settings (W2-3)
 import AlertComponent
 import ContextUI
 

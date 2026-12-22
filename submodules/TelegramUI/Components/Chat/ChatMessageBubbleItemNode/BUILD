@@ -7,15 +7,15 @@ swift_library(
         "Sources/**/*.swift",
     ]) + [
         # GHOST: call-site helpers of the bubble (taps, quick translate button)
-        "//Ghostgram/GGHooks:ChatMessageBubbleItemNodeHookSources",
+        "//Princegram/GGHooks:ChatMessageBubbleItemNodeHookSources",
     ],
     copts = [
         "-warnings-as-errors",
     ],
     deps = [
-        # GHOST: Ghostgram hook points
-        "//Ghostgram/GGCore:GGCore",
-        "//Ghostgram/GGHooks:GGHooks",
+        # GHOST: Princegram hook points
+        "//Princegram/GGCore:GGCore",
+        "//Princegram/GGHooks:GGHooks",
         "//submodules/AsyncDisplayKit",
         "//submodules/Display",
         "//submodules/SSignalKit/SwiftSignalKit",

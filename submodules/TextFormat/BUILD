@@ -13,7 +13,7 @@ swift_library(
     ],
     deps = [
         # GHOST: appearance snapshot (seconds in message times)
-        "//Ghostgram/Features/Appearance:GGAppearanceSettings",
+        "//Princegram/Features/Appearance:GGAppearanceSettings",
         "//submodules/SSignalKit/SwiftSignalKit",
     	"//submodules/TelegramCore:TelegramCore",
         "//submodules/Display:Display",

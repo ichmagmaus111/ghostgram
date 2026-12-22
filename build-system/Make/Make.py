@@ -498,7 +498,11 @@ def resolve_configuration(base_path, bazel_command_line: BazelCommandLine, argum
         provisioning_profiles_path=provisioning_path,
         additional_codesigning_output_path=additional_codesigning_output_path
     )
-    if codesigning_data.aps_environment is None:
+    is_simulator_build = (
+        getattr(arguments, 'commandName', None) == 'build'
+        and getattr(arguments, 'configuration', None) in ('debug_sim_arm64', 'release_sim_arm64')
+    )
+    if codesigning_data.aps_environment is None and not is_simulator_build:
         print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')
         sys.exit(1)
 
@@ -665,8 +669,14 @@ def build(bazel, arguments):
         else:
             print('TelegramBuild: warning: --embedWatchApp requires a device configuration (debug_arm64 or release_arm64); ignored for simulator builds.')
     bazel_command_line.set_build_number(arguments.buildNumber)
+    if arguments.disableProvisioningProfiles:
+        if arguments.configuration not in ('debug_sim_arm64', 'release_sim_arm64'):
+            raise Exception('--disableProvisioningProfiles is supported only for simulator builds.')
+        bazel_command_line.set_disable_provisioning_profiles()
     bazel_command_line.set_custom_target(arguments.target)
-    bazel_command_line.set_continue_on_error(arguments.continueOnError)
+    # Report every failing target in one run instead of stopping at the first one; the build
+    # still fails if any target fails.
+    bazel_command_line.set_continue_on_error(True)
     bazel_command_line.set_show_actions(arguments.showActions)
     bazel_command_line.set_enable_sandbox(arguments.sandbox)
     bazel_command_line.set_profile_swift(arguments.profileSwift)
@@ -1094,6 +1104,12 @@ if __name__ == '__main__':
         metavar='number'
     )
     add_project_and_build_common_arguments(buildParser)
+    buildParser.add_argument(
+        '--disableProvisioningProfiles',
+        action='store_true',
+        default=False,
+        help='Disable provisioning profiles. Simulator builds only; device builds will fail to install.'
+    )
     buildParser.add_argument(
         '--configuration',
         choices=[

@@ -3,7 +3,7 @@ import UIKit
 import AVFoundation
 import CoreMedia
 import SwiftSignalKit
-// GHOST: Ghostgram frame processor (masks) shared by CameraNeo and the legacy camera
+// GHOST: Princegram frame processor (masks) shared by CameraNeo and the legacy camera
 import GGCameraPipeline
 
 public enum Camera {

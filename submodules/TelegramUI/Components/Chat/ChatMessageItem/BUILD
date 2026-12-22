@@ -11,7 +11,7 @@ swift_library(
     ],
     deps = [
         # GHOST: appearance snapshot (hidden channel comments) — W2-4
-        "//Ghostgram/Features/Appearance:GGAppearanceSettings",
+        "//Princegram/Features/Appearance:GGAppearanceSettings",
         "//submodules/AsyncDisplayKit",
         "//submodules/Display",
         "//submodules/SSignalKit/SwiftSignalKit",

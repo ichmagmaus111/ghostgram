@@ -1,6 +1,8 @@
+import collections
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 
@@ -100,11 +102,61 @@ def call_executable(arguments, use_clean_environment=True, check_result=True):
 
     resolved_arguments = [executable_path] + arguments[1:]
 
-    if check_result:
-        subprocess.check_call(resolved_arguments, env=resolved_env)
-    else:
-        subprocess.call(resolved_arguments, env=resolved_env)
+    # Output is streamed unchanged. Error lines and the tail are kept so that a failure can also be
+    # reported as GitHub Actions annotations (readable through the API, unlike the raw job log).
+    tail = collections.deque(maxlen=60)
+    error_lines = []
+    error_seen = set()
+    process = subprocess.Popen(resolved_arguments, env=resolved_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    for raw_line in iter(process.stdout.readline, b''):
+        sys.stdout.buffer.write(raw_line)
+        sys.stdout.buffer.flush()
+        line = raw_line.decode('utf-8', errors='replace').rstrip('\r\n')
+        tail.append(line)
+        if len(error_lines) < 300 and ANNOTATION_MARKERS.search(line):
+            cleaned = ANSI_ESCAPE.sub('', line)[:400]
+            if cleaned not in error_seen:
+                error_seen.add(cleaned)
+                error_lines.append(cleaned)
+    return_code = process.wait()
 
+    if return_code != 0:
+        report_failure_annotation(resolved_arguments, return_code, error_lines, list(tail))
+
+    if check_result and return_code != 0:
+        raise subprocess.CalledProcessError(return_code, resolved_arguments)
+
+
+ANSI_ESCAPE = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
+ANNOTATION_MARKERS = re.compile(r'ERROR:|error:|no such|FAILED|Traceback|Exception|fatal')
+
+
+def report_failure_annotation(arguments, return_code, error_lines, tail_lines):
+    if os.environ.get('GITHUB_ACTIONS') != 'true':
+        return
+
+    def emit(title, text):
+        text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+        sys.stdout.write('::error title={}::{}\n'.format(title, text))
+        sys.stdout.flush()
+
+    # GitHub keeps at most 10 error annotations per step and drops oversized ones, so the error
+    # lines go out in several small chunks followed by one chunk with the end of the output.
+    chunks = []
+    current = ''
+    for line in error_lines:
+        if len(current) + len(line) + 1 > 2500 and current:
+            chunks.append(current)
+            current = ''
+        current += line + '\n'
+    if current:
+        chunks.append(current)
+    chunks = chunks[:6]
+    header = 'exit code {}: {}'.format(return_code, ' '.join(arguments[:3]))[:300]
+    for index, chunk in enumerate(chunks):
+        emit('Build errors {}/{}'.format(index + 1, len(chunks)), (header + '\n' if index == 0 else '') + chunk)
+    tail_text = '\n'.join(ANSI_ESCAPE.sub('', line)[:300] for line in tail_lines[-25:])
+    emit('Build output tail', tail_text[:2500])
 
 def check_run_system(command):
     if os.system(command) != 0:

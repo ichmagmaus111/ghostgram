@@ -1,16 +1,17 @@
-# Ghostgram
+# Princegram
 
 [English](README.md) · **Русский**
 
-Ghostgram — неофициальный клиент Telegram для iOS. Он собран на официальном исходном коде
+Princegram — неофициальный клиент Telegram для iOS. Он собран на официальном исходном коде
 [Telegram iOS](https://github.com/TelegramMessenger/Telegram-iOS) (13.0) и добавляет функции
-приватности, истории сообщений и оформления. Все они в одном меню: **Настройки → Ghostgram**.
+приватности, истории сообщений и оформления. Все они в одном меню: **Настройки → Princegram**.
 
-Ghostgram не связан с Telegram.
+Princegram не связан с Telegram.
 
-- Канал: [@ghostgrama](https://t.me/ghostgrama)
-- Чат: [@ghostgramchat](https://t.me/ghostgramchat)
-- Форум: [@ghostgramforum](https://t.me/ghostgramforum)
+- Канал: [@princegramm](https://t.me/princegramm)
+- Чат: [@princegramChat](https://t.me/princegramChat)
+- TikTok: [@prince_is_not_adequate](https://www.tiktok.com/@prince_is_not_adequate)
+
 
 ## Функции
 
@@ -77,7 +78,7 @@ Ghostgram не связан с Telegram.
 - **Дополнительно:** встроенный Safari или другой браузер, картинка в картинке для YouTube, IP и api_id в
   сеансах, «Недавние действия» и «Администраторы» в меню, больше вариантов отключения звука и кэша, без
   предложений Premium.
-- **Настройки Ghostgram:** язык, экспорт и импорт всех настроек, сброс.
+- **Настройки Princegram:** язык, экспорт и импорт всех настроек, сброс.
 
 Интерфейс на английском, русском, украинском и арабском.
 
@@ -88,8 +89,8 @@ Ghostgram не связан с Telegram.
 1. Склонировать репозиторий с подмодулями:
 
    ```sh
-   git clone --recursive -j8 https://github.com/ichmagmaus111/ghostgram.git
-   cd ghostgram
+   git clone --recursive -j8 https://github.com/prince67676363-prog/Princegram.git
+   cd Princegram
    ```
 
 2. Создать файл конфигурации и заполнить его: `api_id` и `api_hash` с
@@ -97,7 +98,7 @@ Ghostgram не связан с Telegram.
    своим аккаунтом.
 
    ```sh
-   cp build-system/ghostgram-configuration.example.json build-system/ghostgram-configuration.json
+   cp build-system/princegram-configuration.example.json build-system/princegram-configuration.json
    ```
 
 3. Сборка для симулятора:
@@ -107,7 +108,7 @@ Ghostgram не связан с Telegram.
    ```
 
    Симулятор подпись не проверяет, но `Make.py` всё равно читает профиль, совпадающий с `team_id` и
-   `bundle_id`. Положи свои профили в `build-system/ghostgram-codesigning/profiles` или укажи другую папку
+   `bundle_id`. Положи свои профили в `build-system/princegram-codesigning/profiles` или укажи другую папку
    подписи в `GG_CODESIGN`. Без них скрипт берёт `build-system/fake-codesigning`, а там профили только для
    `ph.telegra.Telegraph`.
 
@@ -117,9 +118,9 @@ Ghostgram не связан с Telegram.
    build-system/GGBuildRelease.sh <номер сборки>
    ```
 
-   Нужны сертификат распространения (`.p12` с пустым паролем) в `build-system/ghostgram-codesigning/certs`
-   и профили приложения и его расширений в `build-system/ghostgram-codesigning/profiles`. Результат —
-   `build-output/ipa/Ghostgram.ipa`.
+   Нужны сертификат распространения (`.p12` с пустым паролем) в `build-system/princegram-codesigning/certs`
+   и профили приложения и его расширений в `build-system/princegram-codesigning/profiles`. Результат —
+   `build-output/ipa/Princegram.ipa`.
 
 Оба скрипта привязывают Bazel к Xcode, выбранному через `xcode-select` (`build-system/GGXcodeConfig.sh`),
 и накладывают патчи из `build-system/GGPatches` на подмодули `rules_apple` и `tgcalls`. Файл конфигурации,
@@ -128,7 +129,7 @@ Ghostgram не связан с Telegram.
 ### Ядро VPN (по желанию)
 
 ```sh
-Ghostgram/Features/Vless/Core/build-core.sh
+Princegram/Features/Vless/Core/build-core.sh
 ```
 
 Нужны Go 1.26 или новее и инструменты командной строки Xcode; первый запуск скачивает
@@ -137,16 +138,16 @@ Ghostgram/Features/Vless/Core/build-core.sh
 
 ## Устройство кода
 
-- `Ghostgram/` — всё, что добавляет Ghostgram: `GGCore` (настройки, строки, журнал), `GGHooks` (места, где
-  Ghostgram подключается к коду Telegram), `GGSettingsUI` (меню), `Features/` (функции), `Strings/`
+- `Princegram/` — всё, что добавляет Princegram: `GGCore` (настройки, строки, журнал), `GGHooks` (места, где
+  Princegram подключается к коду Telegram), `GGSettingsUI` (меню), `Features/` (функции), `Strings/`
   (переводы; `generate.py` собирает таблицы строк, `check.py` их проверяет).
 - Остальное дерево — Telegram iOS. Правки в собственных файлах Telegram минимальные и вызывают `GGHooks`.
 
 ## Лицензия
 
-Ghostgram распространяется по [GNU General Public License v2](LICENSE), как и исходный код Telegram iOS,
+Princegram распространяется по [GNU General Public License v2](LICENSE), как и исходный код Telegram iOS,
 на котором он построен. У сторонних компонентов свои лицензии; их список есть в приложении
-(**Настройки → Ghostgram → О приложении → Сторонние компоненты**).
+(**Настройки → Princegram → О приложении → Сторонние компоненты**).
 
 Если собираешь своё приложение из этого кода, соблюдай
 [правила Telegram для разработчиков](https://github.com/TelegramMessenger/Telegram-iOS#creating-your-telegram-application):

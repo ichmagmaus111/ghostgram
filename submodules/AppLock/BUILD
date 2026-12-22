@@ -21,7 +21,7 @@ swift_library(
         "//submodules/ImageBlur:ImageBlur",
         "//submodules/AccountContext:AccountContext",
         # GHOST: Swiftgram-parity settings (W5-SG)
-        "//Ghostgram/Features/Shared:GGFeaturesShared",
+        "//Princegram/Features/Shared:GGFeaturesShared",
         "//submodules/AppLockState:AppLockState",
         "//submodules/PasscodeCore",
     ],
